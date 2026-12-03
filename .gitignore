@@ -46,3 +46,8 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# local agent tooling & handoffs
+.agents/
+skills-lock.json
+*-handoff.md

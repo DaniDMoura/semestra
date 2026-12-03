@@ -1,0 +1,319 @@
+import { describe, it, expect } from 'vitest';
+import {
+  calcularImpactoFechamentoSemestre,
+  calcularResumoHistorico,
+  prepararItensFechamentoSemestre,
+  sugerirProximoSemestre,
+} from './historico';
+import { Curso, Materia, REGRAS_APROVACAO_PADRAO, Semestre } from './types';
+
+function criarCurso(cargaHorariaTotal = 1000): Curso {
+  return {
+    faculdade: 'UFF',
+    nome: 'Engenharia de Software',
+    cargaHorariaTotal,
+    limiteFaltasPercentual: 25,
+    regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+  };
+}
+
+function criarSemestre(overrides: Partial<Semestre> & { id: string; nome: string }): Semestre {
+  return {
+    dataInicio: '2025-03-01',
+    dataFim: '2025-07-15',
+    ativo: false,
+    arquivado: true,
+    criadoEm: '2025-03-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function criarMateria(
+  overrides: Partial<Materia> & { id: string; semestreId: string; nome: string },
+): Materia {
+  return {
+    icone: 'menu_book',
+    cargaHoraria: 60,
+    limiteFaltasPercentual: 25,
+    modoMedia: 'simples',
+    situacao: 'Aprovado',
+    notaFinal: 8.0,
+    encontros: [],
+    avaliacoes: [],
+    trabalhos: [],
+    faltas: [],
+    tarefas: [],
+    ...overrides,
+  };
+}
+
+describe('historico — CR acumulado, evolução semestre a semestre e impacto de fechamento', () => {
+  it('calcula CR geral acumulado, CR individual por semestre, variação vs anterior e horas concluídas para todas as Situações da Matéria', () => {
+    const curso = criarCurso(1000);
+    const sem1 = criarSemestre({
+      id: 'sem_2025_1',
+      nome: '2025.1',
+      dataInicio: '2025-03-03',
+      dataFim: '2025-07-15',
+    });
+    const sem2 = criarSemestre({
+      id: 'sem_2025_2',
+      nome: '2025.2',
+      dataInicio: '2025-08-04',
+      dataFim: '2025-12-18',
+    });
+    const semAtivo = criarSemestre({
+      id: 'sem_2026_1',
+      nome: '2026.1',
+      dataInicio: '2026-03-02',
+      dataFim: '2026-07-15',
+      ativo: true,
+      arquivado: false,
+    });
+
+    // 2025.1:
+    // - Aprovado 8.0 (60h) -> entra CR, soma horas
+    // - Reprovado por nota 3.0 (60h) -> entra CR, NÃO soma horas
+    // - Dispensado null (60h) -> NÃO entra CR, soma horas
+    // - Trancado null (60h) -> NÃO entra CR, NÃO soma horas
+    // CR 2025.1 = (8.0 + 3.0) / 2 = 5.50
+    // Acumulado após 2025.1 = 5.50
+    // Horas concluídas 2025.1 = 120h (2 matérias concluídas)
+    //
+    // 2025.2:
+    // - Aprovado via VS 6.0 (80h) -> entra CR, soma horas
+    // - Reprovado por falta 5.0 (60h) -> entra CR (tem nota), NÃO soma horas
+    // - Aprovado 9.0 (40h) -> entra CR, soma horas
+    // CR 2025.2 = (6.0 + 5.0 + 9.0) / 3 = 6.6666...
+    // Acumulado após 2025.2 = (8.0 + 3.0 + 6.0 + 5.0 + 9.0) / 5 = 31.0 / 5 = 6.20
+    // Variação vs 2025.1 = 6.20 - 5.50 = +0.70
+    // Horas concluídas totais = 60 + 60 + 80 + 40 = 240h (4 matérias concluídas)
+    //
+    // 2026.1 (ativo):
+    // - Em curso (não deve entrar no CR geral nem nas horas concluídas)
+    const materias: Materia[] = [
+      criarMateria({
+        id: 'm1',
+        semestreId: sem1.id,
+        nome: 'Cálculo I',
+        cargaHoraria: 60,
+        situacao: 'Aprovado',
+        notaFinal: 8.0,
+      }),
+      criarMateria({
+        id: 'm2',
+        semestreId: sem1.id,
+        nome: 'Álgebra Linear',
+        cargaHoraria: 60,
+        situacao: 'Reprovado por nota',
+        notaFinal: 3.0,
+      }),
+      criarMateria({
+        id: 'm3',
+        semestreId: sem1.id,
+        nome: 'Inglês Instrumental',
+        cargaHoraria: 60,
+        situacao: 'Dispensado',
+        notaFinal: null,
+      }),
+      criarMateria({
+        id: 'm4',
+        semestreId: sem1.id,
+        nome: 'Física I',
+        cargaHoraria: 60,
+        situacao: 'Trancado',
+        notaFinal: null,
+      }),
+      criarMateria({
+        id: 'm5',
+        semestreId: sem2.id,
+        nome: 'Estruturas de Dados I',
+        cargaHoraria: 80,
+        situacao: 'Aprovado via VS',
+        notaFinal: 6.0,
+      }),
+      criarMateria({
+        id: 'm6',
+        semestreId: sem2.id,
+        nome: 'Arquitetura',
+        cargaHoraria: 60,
+        situacao: 'Reprovado por falta',
+        notaFinal: 5.0,
+      }),
+      criarMateria({
+        id: 'm7',
+        semestreId: sem2.id,
+        nome: 'Engenharia de Requisitos',
+        cargaHoraria: 40,
+        situacao: 'Aprovado',
+        notaFinal: 9.0,
+      }),
+      criarMateria({
+        id: 'm8',
+        semestreId: semAtivo.id,
+        nome: 'Sistemas Operacionais',
+        cargaHoraria: 60,
+        situacao: 'Em curso',
+        notaFinal: null,
+        avaliacoes: [{ id: 'av1', titulo: 'P1', notaMax: 10, nota: 9.5 }],
+      }),
+    ];
+
+    const resumo = calcularResumoHistorico(curso, [sem2, semAtivo, sem1], materias);
+
+    expect(resumo.crGeral).toBeCloseTo(6.2, 4);
+    expect(resumo.variacaoCrAnterior).toBeCloseTo(0.7, 4);
+    expect(resumo.semestreAnteriorNome).toBe('2025.1');
+    expect(resumo.totalMateriasConcluidas).toBe(4);
+    expect(resumo.progressoCurso.horasConcluidas).toBe(240);
+    expect(resumo.progressoCurso.percentualConcluido).toBe(24);
+
+    // Evolução em ordem cronológica (2025.1 -> 2025.2)
+    expect(resumo.evolucaoCr).toHaveLength(2);
+    expect(resumo.evolucaoCr[0]).toMatchObject({
+      semestreId: 'sem_2025_1',
+      semestreNome: '2025.1',
+    });
+    expect(resumo.evolucaoCr[0].crSemestre).toBeCloseTo(5.5, 4);
+    expect(resumo.evolucaoCr[0].crAcumulado).toBeCloseTo(5.5, 4);
+
+    expect(resumo.evolucaoCr[1]).toMatchObject({
+      semestreId: 'sem_2025_2',
+      semestreNome: '2025.2',
+    });
+    expect(resumo.evolucaoCr[1].crSemestre).toBeCloseTo(20 / 3, 4);
+    expect(resumo.evolucaoCr[1].crAcumulado).toBeCloseTo(6.2, 4);
+
+    // Semestres arquivados ordenados do mais recente para o mais antigo para o acordeão
+    expect(resumo.semestresArquivados.map((s) => s.semestre.nome)).toEqual(['2025.2', '2025.1']);
+    expect(resumo.semestresArquivados[0].horasConcluidas).toBe(120);
+    expect(resumo.semestresArquivados[1].horasConcluidas).toBe(120);
+  });
+
+  it('calcula impacto do fechamento de semestre no CR geral e no percentual de conclusão do Curso', () => {
+    const curso = criarCurso(1000);
+    const sem1 = criarSemestre({ id: 'sem_1', nome: '2025.2' });
+    const semAtivo = criarSemestre({
+      id: 'sem_2',
+      nome: '2026.1',
+      ativo: true,
+      arquivado: false,
+    });
+
+    const materias: Materia[] = [
+      criarMateria({
+        id: 'm_hist_1',
+        semestreId: sem1.id,
+        nome: 'Cálculo I',
+        cargaHoraria: 100,
+        situacao: 'Aprovado',
+        notaFinal: 7.0,
+      }),
+      criarMateria({
+        id: 'm_ativa_1',
+        semestreId: semAtivo.id,
+        nome: 'BD',
+        cargaHoraria: 60,
+        situacao: 'Em curso',
+        notaFinal: null,
+      }),
+      criarMateria({
+        id: 'm_ativa_2',
+        semestreId: semAtivo.id,
+        nome: 'Redes',
+        cargaHoraria: 60,
+        situacao: 'Em VS',
+        notaFinal: null,
+      }),
+      criarMateria({
+        id: 'm_ativa_3',
+        semestreId: semAtivo.id,
+        nome: 'Optativa',
+        cargaHoraria: 40,
+        situacao: 'Em curso',
+        notaFinal: null,
+      }),
+    ];
+
+    // Confirmando:
+    // - BD: Aprovado com 9.0 (+60h)
+    // - Redes: Aprovado via VS com 6.0 (+60h)
+    // - Optativa: Trancado (0h, fora do CR)
+    // CR antes = 7.0; CR depois = (7.0 + 9.0 + 6.0) / 3 = 7.3333... (+0.3333)
+    // Horas antes = 100h (10%); Horas depois = 220h (22%, +120h)
+    const impacto = calcularImpactoFechamentoSemestre(curso, materias, semAtivo.id, [
+      { materiaId: 'm_ativa_1', situacao: 'Aprovado', notaFinal: 9.0 },
+      { materiaId: 'm_ativa_2', situacao: 'Aprovado via VS', notaFinal: 6.0 },
+      { materiaId: 'm_ativa_3', situacao: 'Trancado', notaFinal: null },
+    ]);
+
+    expect(impacto.crAntes).toBeCloseTo(7.0, 4);
+    expect(impacto.crDepois).toBeCloseTo(22 / 3, 4);
+    expect(impacto.variacaoCr).toBeCloseTo(1 / 3, 4);
+    expect(impacto.horasAntes).toBe(100);
+    expect(impacto.horasDepois).toBe(220);
+    expect(impacto.horasGanhas).toBe(120);
+    expect(impacto.percentualAntes).toBe(10);
+    expect(impacto.percentualDepois).toBe(22);
+  });
+
+  it('prepara itens padrão para fechamento e sugere nome e datas do próximo semestre', () => {
+    const materiasAtivas: Materia[] = [
+      criarMateria({
+        id: 'm1',
+        semestreId: 'sem_2026_2',
+        nome: 'Banco de Dados',
+        situacao: 'Em curso',
+        notaFinal: null,
+        avaliacoes: [
+          { id: 'a1', titulo: 'P1', notaMax: 10, nota: 8.0 },
+          { id: 'a2', titulo: 'P2', notaMax: 10, nota: 9.0 },
+        ],
+      }),
+      criarMateria({
+        id: 'm2',
+        semestreId: 'sem_2026_2',
+        nome: 'ED II',
+        situacao: 'Em VS',
+        notaFinal: null,
+        avaliacoes: [{ id: 'a3', titulo: 'P1', notaMax: 10, nota: 5.0 }],
+        vs: { nota: 7.0 },
+      }),
+      criarMateria({
+        id: 'm3',
+        semestreId: 'sem_2026_2',
+        nome: 'Física',
+        situacao: 'Reprovado por falta',
+        notaFinal: null,
+        avaliacoes: [{ id: 'a4', titulo: 'P1', notaMax: 10, nota: 6.5 }],
+      }),
+    ];
+
+    const itens = prepararItensFechamentoSemestre(materiasAtivas, REGRAS_APROVACAO_PADRAO);
+    expect(itens[0]).toEqual({ materiaId: 'm1', situacao: 'Aprovado', notaFinal: 8.5 });
+    expect(itens[1]).toEqual({ materiaId: 'm2', situacao: 'Aprovado via VS', notaFinal: 6.0 });
+    expect(itens[2]).toEqual({
+      materiaId: 'm3',
+      situacao: 'Reprovado por falta',
+      notaFinal: 6.5,
+    });
+
+    const prox1 = sugerirProximoSemestre(
+      criarSemestre({ id: 's1', nome: '2026.2', ativo: true, arquivado: false }),
+    );
+    expect(prox1).toEqual({
+      nome: '2027.1',
+      dataInicio: '2027-03-01',
+      dataFim: '2027-07-15',
+    });
+
+    const prox2 = sugerirProximoSemestre(
+      criarSemestre({ id: 's2', nome: '2027.1', ativo: true, arquivado: false }),
+    );
+    expect(prox2).toEqual({
+      nome: '2027.2',
+      dataInicio: '2027-08-01',
+      dataFim: '2027-12-18',
+    });
+  });
+});

@@ -1,0 +1,212 @@
+'use client';
+
+import React, { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
+import { useSemestra } from '@/context/SemestraProvider';
+import { calcularMediaAtual, calcularResumoFaltas } from '@/domain/calculations';
+import {
+  classesBadgeSituacao,
+  formatarHoras,
+  formatarNotaPtBr,
+} from '@/domain/formatters';
+import { MaterialIcon } from '@/components/MaterialIcon';
+import { MateriaNotasTab } from '@/components/MateriaNotasTab';
+import { MateriaFaltasTab } from '@/components/MateriaFaltasTab';
+import { MateriaTarefasInfoTab } from '@/components/MateriaTarefasInfoTab';
+
+type SubAbaMateria = 'notas' | 'faltas' | 'tarefas';
+
+function resolverSubAba(valor: string | null): SubAbaMateria {
+  if (valor === 'faltas' || valor === 'tarefas' || valor === 'notas') {
+    return valor;
+  }
+  return 'notas';
+}
+
+function DetalheMateriaContent() {
+  const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const materiaId = typeof params?.id === 'string' ? params.id : '';
+  const { state, loading } = useSemestra();
+  const [abaAtiva, setAbaAtiva] = useState<SubAbaMateria>(() => resolverSubAba(tabParam));
+
+  useEffect(() => {
+    if (tabParam) {
+      setAbaAtiva(resolverSubAba(tabParam));
+    }
+  }, [tabParam]);
+
+  if (loading) {
+    return null;
+  }
+
+  const materia = state.materias.find((m) => m.id === materiaId);
+
+  if (!materia) {
+    return (
+      <div className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl">
+        <h1 className="font-headline text-headline-md">Matéria não encontrada</h1>
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          A matéria solicitada não existe ou foi removida.
+        </p>
+        <Link
+          href="/"
+          className="self-start rounded bg-navy text-on-navy px-gutter-lg py-gutter-sm font-label text-label-lg"
+        >
+          Voltar ao Início
+        </Link>
+      </div>
+    );
+  }
+
+  const resumoFaltas = calcularResumoFaltas(materia);
+  const mediaAtual = calcularMediaAtual(materia, state.curso?.regrasAprovacao);
+
+  return (
+    <div className="flex flex-col gap-gutter-xl">
+      {/* Contextual Header */}
+      <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+        <div className="flex items-center gap-gutter-md min-w-0">
+          <Link
+            href="/"
+            aria-label="Voltar ao Início"
+            className="w-9 h-9 shrink-0 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+          >
+            <MaterialIcon name="arrow_back" className="text-[20px]" />
+          </Link>
+          <div className="flex flex-col min-w-0">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Detalhe da Matéria
+            </span>
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {state.curso?.faculdade ?? 'Minha Faculdade'}
+            </span>
+          </div>
+        </div>
+
+        <Link
+          href={`/materias/${materia.id}/editar`}
+          aria-label="Editar matéria"
+          className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <MaterialIcon name="edit" className="text-[18px]" />
+          <span>Editar</span>
+        </Link>
+      </header>
+
+      {/* Subject Hero Card */}
+      <section className="rounded-md bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-lg">
+        <div className="flex items-start justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-md min-w-0">
+            <div className="w-11 h-11 shrink-0 rounded border border-navy-muted bg-on-navy/10 flex items-center justify-center text-on-navy">
+              <MaterialIcon name={materia.icone} className="text-[24px]" />
+            </div>
+            <div className="flex flex-col gap-gutter-xs min-w-0">
+              <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-navy truncate">
+                {materia.nome}
+              </h1>
+              <p className="font-body text-body-sm text-light-on-primary-container flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>{formatarHoras(materia.cargaHoraria)}</span>
+                {materia.professor && <span>· {materia.professor}</span>}
+                {materia.sala && <span>· {materia.sala}</span>}
+                {materia.linkRapido && (
+                  <>
+                    <span>·</span>
+                    <a
+                      href={materia.linkRapido}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline text-on-navy hover:opacity-80"
+                    >
+                      Link rápido
+                    </a>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`shrink-0 rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${classesBadgeSituacao(materia.situacao)}`}
+          >
+            {materia.situacao}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-gutter-md border-t border-navy-muted pt-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
+              Média Atual
+            </span>
+            <span className="font-metric text-metric-lg tabular-nums text-on-navy">
+              {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs border-l border-navy-muted pl-gutter-md">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
+              Saldo de Faltas
+            </span>
+            <span className="font-metric text-metric-sm tabular-nums text-on-navy">
+              {resumoFaltas.estourado
+                ? `Limite estourado (${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)})`
+                : `Restam ${formatarHoras(resumoFaltas.horasRestantes)} (${resumoFaltas.encontrosRestantes} ${resumoFaltas.encontrosRestantes === 1 ? 'encontro' : 'encontros'})`}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Sub-abas: Notas | Faltas | Tarefas & Info */}
+      <div
+        role="tablist"
+        aria-label="Seções da Matéria"
+        className="grid grid-cols-3 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
+      >
+        {(
+          [
+            { id: 'notas', label: 'Notas' },
+            { id: 'faltas', label: 'Faltas' },
+            { id: 'tarefas', label: 'Tarefas & Info' },
+          ] as { id: SubAbaMateria; label: string }[]
+        ).map((tab) => {
+          const ativa = abaAtiva === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              onClick={() => setAbaAtiva(tab.id)}
+              className={`rounded-sm px-gutter-sm py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
+                ativa
+                  ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Conteúdo da sub-aba ativa */}
+      <div role="tabpanel">
+        {abaAtiva === 'notas' && <MateriaNotasTab materia={materia} />}
+
+        {abaAtiva === 'faltas' && <MateriaFaltasTab materia={materia} />}
+
+        {abaAtiva === 'tarefas' && <MateriaTarefasInfoTab materia={materia} />}
+      </div>
+    </div>
+  );
+}
+
+export default function DetalheMateriaPage() {
+  return (
+    <Suspense fallback={null}>
+      <DetalheMateriaContent />
+    </Suspense>
+  );
+}
