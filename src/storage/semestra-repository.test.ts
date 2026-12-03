@@ -156,4 +156,85 @@ describe('SemestraRepository (IndexedDB local-first)', () => {
 
     await expect(repoDestino.importarSnapshot({ schemaVersion: 999 })).rejects.toThrow();
   });
+
+  it('cria, edita e exclui Matéria com múltiplos Encontros no Semestre ativo com persistência em IndexedDB', async () => {
+    const idb = new IDBFactory();
+    const repo = createSemestraRepository({ indexedDB: idb, dbName: 'semestra-test-materias' });
+
+    const inicial = await repo.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+    const semestreId = inicial.semestres[0].id;
+
+    const criada = await repo.criarMateria({
+      semestreId,
+      nome: 'Estruturas de Dados II',
+      icone: 'account_tree',
+      cargaHoraria: 60,
+      limiteFaltasPercentual: 25,
+      modoMedia: 'ponderada',
+      professor: 'Prof. Ricardo Mendes',
+      sala: 'Bloco B, Sala 304',
+      linkRapido: 'https://classroom.google.com/ed2',
+      encontros: [
+        { diaSemana: 1, horarioInicio: '08:00', duracaoHoras: 2, local: 'Bloco B, Sala 304' },
+        { diaSemana: 1, horarioInicio: '14:00', duracaoHoras: 4, local: 'Lab 201' },
+        { diaSemana: 3, horarioInicio: '10:00', duracaoHoras: 2, local: 'Bloco B, Sala 304' },
+      ],
+    });
+
+    expect(criada.id).toBeTruthy();
+    expect(criada.semestreId).toBe(semestreId);
+    expect(criada.situacao).toBe('Em curso');
+    expect(criada.encontros).toHaveLength(3);
+    expect(criada.encontros[0].id).toBeTruthy();
+    expect(criada.encontros[1].duracaoHoras).toBe(4);
+
+    // Reabre para confirmar persistência no IndexedDB
+    const repoReaberto = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'semestra-test-materias',
+    });
+    let estado = await repoReaberto.carregarEstado();
+    expect(estado.materias).toHaveLength(1);
+    expect(estado.materias[0].nome).toBe('Estruturas de Dados II');
+    expect(estado.materias[0].encontros).toHaveLength(3);
+
+    // Atualiza a Matéria mantendo dados existentes e alterando Encontros
+    const atualizada = await repoReaberto.atualizarMateria(criada.id, {
+      nome: 'Estruturas de Dados Avançadas',
+      cargaHoraria: 80,
+      modoMedia: 'simples',
+      encontros: [
+        {
+          id: criada.encontros[0].id,
+          diaSemana: 2,
+          horarioInicio: '09:00',
+          duracaoHoras: 4,
+          local: 'Auditório',
+        },
+      ],
+    });
+
+    expect(atualizada.nome).toBe('Estruturas de Dados Avançadas');
+    expect(atualizada.cargaHoraria).toBe(80);
+    expect(atualizada.modoMedia).toBe('simples');
+    expect(atualizada.encontros).toHaveLength(1);
+    expect(atualizada.encontros[0]).toMatchObject({
+      diaSemana: 2,
+      horarioInicio: '09:00',
+      duracaoHoras: 4,
+      local: 'Auditório',
+    });
+
+    // Exclui a Matéria
+    await repoReaberto.excluirMateria(criada.id);
+    estado = await repoReaberto.carregarEstado();
+    expect(estado.materias).toHaveLength(0);
+  });
 });

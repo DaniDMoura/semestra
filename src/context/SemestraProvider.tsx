@@ -2,6 +2,9 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  Materia,
+  MateriaInput,
+  MateriaUpdateInput,
   NovoSemestreInput,
   OnboardingInput,
   PREFERENCIAS_PADRAO,
@@ -21,6 +24,9 @@ interface SemestraContextValue {
   importarBackupJson: (payload: unknown) => Promise<void>;
   criarSemestre: (input: NovoSemestreInput) => Promise<Semestre>;
   alternarSemestreAtivo: (semestreId: string) => Promise<void>;
+  criarMateria: (input: MateriaInput) => Promise<Materia>;
+  atualizarMateria: (materiaId: string, input: MateriaUpdateInput) => Promise<Materia>;
+  excluirMateria: (materiaId: string) => Promise<void>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -133,6 +139,32 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const criarMateria = useCallback(
+    async (input: MateriaInput) => {
+      const nova = await repo.criarMateria(input);
+      await recarregar();
+      return nova;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarMateria = useCallback(
+    async (materiaId: string, input: MateriaUpdateInput) => {
+      const atualizada = await repo.atualizarMateria(materiaId, input);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirMateria = useCallback(
+    async (materiaId: string) => {
+      await repo.excluirMateria(materiaId);
+      await recarregar();
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       const preferencias = await repo.salvarPreferencias({ tema });
@@ -157,6 +189,9 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       importarBackupJson,
       criarSemestre,
       alternarSemestreAtivo,
+      criarMateria,
+      atualizarMateria,
+      excluirMateria,
       alterarTema,
       recarregar,
     }),
@@ -170,6 +205,9 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       importarBackupJson,
       criarSemestre,
       alternarSemestreAtivo,
+      criarMateria,
+      atualizarMateria,
+      excluirMateria,
       alterarTema,
       recarregar,
     ],
