@@ -9,7 +9,7 @@
     <strong>English</strong> · <a href="README.pt-BR.md">Português (Brasil)</a>
   </p>
   <p>
-    <a href="https://semestra.vercel.app"><strong>🚀 Live Demo — semestra.vercel.app</strong></a>
+    <a href="https://semestra-alpha.vercel.app"><strong>🚀 Live Demo — semestra-alpha.vercel.app</strong></a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Next.js-15-071732?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 15" />
