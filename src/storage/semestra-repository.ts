@@ -1,6 +1,10 @@
 import {
   Curso,
+  Encontro,
+  EncontroInput,
   Materia,
+  MateriaInput,
+  MateriaUpdateInput,
   NovoSemestreInput,
   OnboardingInput,
   PREFERENCIAS_PADRAO,
@@ -41,6 +45,9 @@ export interface SemestraRepository {
   carregarDadosDemonstracao(): Promise<SemestraState>;
   criarSemestre(input: NovoSemestreInput): Promise<Semestre>;
   definirSemestreAtivo(semestreId: string): Promise<Semestre[]>;
+  criarMateria(input: MateriaInput): Promise<Materia>;
+  atualizarMateria(materiaId: string, input: MateriaUpdateInput): Promise<Materia>;
+  excluirMateria(materiaId: string): Promise<void>;
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
@@ -282,6 +289,99 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     return gravarEstadoCompleto(estadoNormalizado);
   }
 
+  function normalizarEncontros(encontros: EncontroInput[], salaPadrao?: string): Encontro[] {
+    return encontros.map((enc) => {
+      const localNormalizado = enc.local?.trim() || salaPadrao?.trim() || undefined;
+      return {
+        id: enc.id || gerarId('enc'),
+        diaSemana: enc.diaSemana,
+        horarioInicio: enc.horarioInicio,
+        duracaoHoras: enc.duracaoHoras,
+        ...(localNormalizado ? { local: localNormalizado } : {}),
+      };
+    });
+  }
+
+  async function criarMateria(input: MateriaInput): Promise<Materia> {
+    const salaPadrao = input.sala?.trim() || undefined;
+    const professor = input.professor?.trim() || undefined;
+    const linkRapido = input.linkRapido?.trim() || undefined;
+
+    const nova: Materia = {
+      id: gerarId('mat'),
+      semestreId: input.semestreId,
+      nome: input.nome.trim(),
+      icone: input.icone,
+      cargaHoraria: input.cargaHoraria,
+      limiteFaltasPercentual: input.limiteFaltasPercentual,
+      modoMedia: input.modoMedia,
+      ...(professor ? { professor } : {}),
+      ...(salaPadrao ? { sala: salaPadrao } : {}),
+      ...(linkRapido ? { linkRapido } : {}),
+      situacao: 'Em curso',
+      encontros: normalizarEncontros(input.encontros, salaPadrao),
+      avaliacoes: [],
+      trabalhos: [],
+      faltas: [],
+      tarefas: [],
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).put(nova);
+      await transactionComplete(tx);
+    });
+
+    return nova;
+  }
+
+  async function atualizarMateria(materiaId: string, input: MateriaUpdateInput): Promise<Materia> {
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+
+    const salaFinal =
+      input.sala !== undefined ? input.sala.trim() || undefined : existente.sala;
+    const professorFinal =
+      input.professor !== undefined ? input.professor.trim() || undefined : existente.professor;
+    const linkRapidoFinal =
+      input.linkRapido !== undefined ? input.linkRapido.trim() || undefined : existente.linkRapido;
+
+    const atualizada: Materia = {
+      ...existente,
+      nome: input.nome !== undefined ? input.nome.trim() : existente.nome,
+      icone: input.icone ?? existente.icone,
+      cargaHoraria: input.cargaHoraria ?? existente.cargaHoraria,
+      limiteFaltasPercentual: input.limiteFaltasPercentual ?? existente.limiteFaltasPercentual,
+      modoMedia: input.modoMedia ?? existente.modoMedia,
+      professor: professorFinal,
+      sala: salaFinal,
+      linkRapido: linkRapidoFinal,
+      encontros:
+        input.encontros !== undefined
+          ? normalizarEncontros(input.encontros, salaFinal)
+          : existente.encontros,
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).put(atualizada);
+      await transactionComplete(tx);
+    });
+
+    return atualizada;
+  }
+
+  async function excluirMateria(materiaId: string): Promise<void> {
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).delete(materiaId);
+      await transactionComplete(tx);
+    });
+  }
+
   return {
     carregarEstado,
     salvarOnboarding,
@@ -289,6 +389,9 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     carregarDadosDemonstracao,
     criarSemestre,
     definirSemestreAtivo,
+    criarMateria,
+    atualizarMateria,
+    excluirMateria,
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,

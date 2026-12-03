@@ -1,0 +1,78 @@
+import { DiaSemana, SituacaoMateria } from './types';
+
+export const DIAS_SEMANA_OPTIONS: { id: DiaSemana; curto: string; completo: string }[] = [
+  { id: 1, curto: 'Seg', completo: 'Segunda' },
+  { id: 2, curto: 'Ter', completo: 'Terça' },
+  { id: 3, curto: 'Qua', completo: 'Quarta' },
+  { id: 4, curto: 'Qui', completo: 'Quinta' },
+  { id: 5, curto: 'Sex', completo: 'Sexta' },
+  { id: 6, curto: 'Sáb', completo: 'Sábado' },
+];
+
+export function nomeDiaSemana(dia: DiaSemana): string {
+  return DIAS_SEMANA_OPTIONS.find((d) => d.id === dia)?.completo ?? '';
+}
+
+export function formatarNotaPtBr(valor: number, casasDecimais = 1): string {
+  return valor.toFixed(casasDecimais).replace('.', ',');
+}
+
+export function formatarDataDDMM(isoDate?: string): string {
+  if (!isoDate) return '';
+  const partes = isoDate.split('-');
+  if (partes.length !== 3) return isoDate;
+  return `${partes[2]}/${partes[1]}`;
+}
+
+export function formatarDataCompletaPtBr(data: Date): string {
+  const dias = [
+    'Domingo',
+    'Segunda-feira',
+    'Terça-feira',
+    'Quarta-feira',
+    'Quinta-feira',
+    'Sexta-feira',
+    'Sábado',
+  ];
+  const meses = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
+  const diaSemana = dias[data.getDay()];
+  const diaMes = String(data.getDate()).padStart(2, '0');
+  const mes = meses[data.getMonth()];
+  return `${diaSemana}, ${diaMes} de ${mes} de ${data.getFullYear()}`;
+}
+
+export function formatarHoras(horas: number): string {
+  const arredondado = Number.isInteger(horas) ? String(horas) : horas.toFixed(1).replace('.', ',');
+  return `${arredondado}h`;
+}
+
+export function classesBadgeSituacao(situacao: SituacaoMateria): string {
+  switch (situacao) {
+    case 'Aprovado':
+    case 'Aprovado via VS':
+    case 'Dispensado':
+      return 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container';
+    case 'Em VS':
+      return 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container';
+    case 'Reprovado por nota':
+    case 'Reprovado por falta':
+      return 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container';
+    case 'Em curso':
+    case 'Trancado':
+    default:
+      return 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container';
+  }
+}
