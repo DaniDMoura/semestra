@@ -183,6 +183,11 @@ export interface MateriaInput {
 
 export type MateriaUpdateInput = Partial<Omit<MateriaInput, 'semestreId'>>;
 
+export interface TarefaInput {
+  titulo: string;
+  data?: string; // YYYY-MM-DD
+}
+
 export interface FaltaInput {
   data: string; // YYYY-MM-DD
   horas: number;
@@ -206,7 +211,6 @@ export interface ResultadoFaltaEmLote {
   materiaId: string;
   falta: Falta;
 }
-
 export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
   { id: 'account_tree', label: 'Estruturas / Grafos' },
   { id: 'database', label: 'Banco de Dados' },

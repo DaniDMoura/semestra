@@ -15,6 +15,8 @@ import {
   ResultadoFaltaEmLote,
   SemestraState,
   Semestre,
+  Tarefa,
+  TarefaInput,
   TemaPreferencia,
 } from '@/domain/types';
 import { createSemestraRepository, SemestraRepository } from '@/storage/semestra-repository';
@@ -44,6 +46,9 @@ interface SemestraContextValue {
   removerFalta: (materiaId: string, faltaId: string) => Promise<Materia>;
   registrarFaltasEmLote: (itens: RegistroFaltaEmLoteItem[]) => Promise<ResultadoFaltaEmLote[]>;
   removerFaltasEmLote: (itens: { materiaId: string; faltaId: string }[]) => Promise<void>;
+  adicionarTarefa: (materiaId: string, input: TarefaInput) => Promise<Tarefa>;
+  alternarTarefa: (materiaId: string, tarefaId: string) => Promise<Tarefa>;
+  excluirTarefa: (materiaId: string, tarefaId: string) => Promise<void>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -226,6 +231,32 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const adicionarTarefa = useCallback(
+    async (materiaId: string, input: TarefaInput) => {
+      const nova = await repo.adicionarTarefa(materiaId, input);
+      await recarregar();
+      return nova;
+    },
+    [repo, recarregar],
+  );
+
+  const alternarTarefa = useCallback(
+    async (materiaId: string, tarefaId: string) => {
+      const atualizada = await repo.alternarTarefa(materiaId, tarefaId);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirTarefa = useCallback(
+    async (materiaId: string, tarefaId: string) => {
+      await repo.excluirTarefa(materiaId, tarefaId);
+      await recarregar();
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       const preferencias = await repo.salvarPreferencias({ tema });
@@ -258,6 +289,9 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       removerFalta,
       registrarFaltasEmLote,
       removerFaltasEmLote,
+      adicionarTarefa,
+      alternarTarefa,
+      excluirTarefa,
       alterarTema,
       recarregar,
     }),
@@ -279,6 +313,9 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       removerFalta,
       registrarFaltasEmLote,
       removerFaltasEmLote,
+      adicionarTarefa,
+      alternarTarefa,
+      excluirTarefa,
       alterarTema,
       recarregar,
     ],

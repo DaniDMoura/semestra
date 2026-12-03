@@ -9,10 +9,10 @@ import {
   classesBadgeSituacao,
   formatarHoras,
   formatarNotaPtBr,
-  nomeDiaSemana,
 } from '@/domain/formatters';
 import { MaterialIcon } from '@/components/MaterialIcon';
 import { MateriaFaltasTab } from '@/components/MateriaFaltasTab';
+import { MateriaTarefasInfoTab } from '@/components/MateriaTarefasInfoTab';
 
 type SubAbaMateria = 'notas' | 'faltas' | 'tarefas';
 
@@ -47,10 +47,6 @@ export default function DetalheMateriaPage() {
 
   const resumoFaltas = calcularResumoFaltas(materia);
   const mediaAtual = calcularMediaAtual(materia);
-  const encontrosOrdenados = [...materia.encontros].sort((a, b) => {
-    if (a.diaSemana !== b.diaSemana) return a.diaSemana - b.diaSemana;
-    return a.horarioInicio.localeCompare(b.horarioInicio);
-  });
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -146,7 +142,7 @@ export default function DetalheMateriaPage() {
         </div>
       </section>
 
-      {/* Sub-abas do Detalhe da Matéria */}
+      {/* Sub-abas: Notas | Faltas | Tarefas & Info */}
       <div
         role="tablist"
         aria-label="Seções da Matéria"
@@ -158,22 +154,22 @@ export default function DetalheMateriaPage() {
             { id: 'faltas', label: 'Faltas' },
             { id: 'tarefas', label: 'Tarefas & Info' },
           ] as { id: SubAbaMateria; label: string }[]
-        ).map((aba) => {
-          const selecionada = abaAtiva === aba.id;
+        ).map((tab) => {
+          const ativa = abaAtiva === tab.id;
           return (
             <button
-              key={aba.id}
+              key={tab.id}
               type="button"
               role="tab"
-              aria-selected={selecionada}
-              onClick={() => setAbaAtiva(aba.id)}
-              className={`rounded-sm px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
-                selecionada
-                  ? 'bg-navy text-on-navy'
+              aria-selected={ativa}
+              onClick={() => setAbaAtiva(tab.id)}
+              className={`rounded-sm px-gutter-sm py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
+                ativa
+                  ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
               }`}
             >
-              {aba.label}
+              {tab.label}
             </button>
           );
         })}
@@ -183,55 +179,16 @@ export default function DetalheMateriaPage() {
       <div role="tabpanel">
         {abaAtiva === 'faltas' && <MateriaFaltasTab materia={materia} />}
 
+        {abaAtiva === 'tarefas' && <MateriaTarefasInfoTab materia={materia} />}
+
         {abaAtiva === 'notas' && (
           <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
               Avaliações & Notas
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Acompanhe suas avaliações, trabalhos, VR e VS nesta aba.
+              Acompanhe suas Avaliações, Trabalhos, VR e VS nesta aba.
             </p>
-          </section>
-        )}
-
-        {abaAtiva === 'tarefas' && (
-          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex items-baseline justify-between gap-gutter-sm">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                Encontros semanais
-              </h2>
-              <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {encontrosOrdenados.length}{' '}
-                {encontrosOrdenados.length === 1 ? 'encontro' : 'encontros'}
-              </span>
-            </div>
-
-            {encontrosOrdenados.length === 0 ? (
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Nenhum encontro semanal cadastrado para esta matéria.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-gutter-sm">
-                {encontrosOrdenados.map((enc) => (
-                  <li
-                    key={enc.id}
-                    className="flex items-center justify-between gap-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm"
-                  >
-                    <div className="flex flex-col">
-                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                        {nomeDiaSemana(enc.diaSemana)}
-                      </span>
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {enc.local || materia.sala || 'Local não definido'}
-                      </span>
-                    </div>
-                    <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-dark-primary">
-                      {enc.horarioInicio} · {formatarHoras(enc.duracaoHoras)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </section>
         )}
       </div>
