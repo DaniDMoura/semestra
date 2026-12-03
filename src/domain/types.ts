@@ -1,0 +1,183 @@
+export type TemaPreferencia = 'light' | 'dark' | 'system';
+
+export type SituacaoMateria =
+  | 'Em curso'
+  | 'Em VS'
+  | 'Aprovado'
+  | 'Aprovado via VS'
+  | 'Dispensado'
+  | 'Reprovado por nota'
+  | 'Reprovado por falta'
+  | 'Trancado';
+
+export type ModoMedia = 'simples' | 'ponderada';
+
+export type IconeMateria =
+  | 'account_tree'
+  | 'database'
+  | 'functions'
+  | 'assignment'
+  | 'lan'
+  | 'code'
+  | 'menu_book'
+  | 'science';
+
+export type DiaSemana = 1 | 2 | 3 | 4 | 5 | 6; // 1 = Segunda .. 6 = Sábado
+
+export interface RegrasAprovacao {
+  mediaDireta: number;
+  faixaVsMin: number;
+  notaMinimaVs: number;
+}
+
+export interface Curso {
+  faculdade: string;
+  nome: string;
+  cargaHorariaTotal: number;
+  inicioCurso?: string; // YYYY-MM-DD
+  previsaoTermino?: string; // YYYY-MM-DD
+  limiteFaltasPercentual: number;
+  regrasAprovacao: RegrasAprovacao;
+}
+
+export interface Preferencias {
+  tema: TemaPreferencia;
+  onboardingConcluido: boolean;
+}
+
+export interface Semestre {
+  id: string;
+  nome: string; // ex.: "2026.2"
+  dataInicio: string; // YYYY-MM-DD
+  dataFim: string; // YYYY-MM-DD
+  ativo: boolean;
+  arquivado: boolean;
+  criadoEm: string; // ISO string
+}
+
+export interface Encontro {
+  id: string;
+  diaSemana: DiaSemana;
+  horarioInicio: string; // HH:mm
+  duracaoHoras: number; // 2, 4, 6, 8...
+  local?: string;
+}
+
+export interface Avaliacao {
+  id: string;
+  titulo: string; // ex.: "P1", "P2"
+  data?: string; // YYYY-MM-DD
+  peso?: number; // usado quando modoMedia === 'ponderada'
+  notaMax: number; // padrão 10
+  nota?: number | null;
+  faltou?: boolean;
+}
+
+export interface Trabalho {
+  id: string;
+  titulo: string;
+  data?: string; // YYYY-MM-DD
+  avaliacaoVinculadaId?: string | null; // se definido, soma na Avaliação principal
+  peso?: number; // se independente em modo ponderado
+  notaMax: number;
+  nota?: number | null;
+}
+
+export interface RegistroVR {
+  avaliacaoSubstituidaId: string;
+  nota: number | null;
+  data?: string;
+}
+
+export interface RegistroVS {
+  nota: number | null;
+  data?: string;
+}
+
+export interface Falta {
+  id: string;
+  data: string; // YYYY-MM-DD
+  horas: number;
+  encontroId?: string;
+  observacao?: string;
+}
+
+export interface Tarefa {
+  id: string;
+  titulo: string;
+  data?: string; // YYYY-MM-DD
+  concluida: boolean;
+}
+
+export interface Materia {
+  id: string;
+  semestreId: string;
+  nome: string;
+  icone: IconeMateria;
+  cargaHoraria: number;
+  limiteFaltasPercentual: number;
+  modoMedia: ModoMedia;
+  professor?: string;
+  sala?: string;
+  linkRapido?: string;
+  situacao: SituacaoMateria;
+  notaFinal?: number | null;
+  encontros: Encontro[];
+  avaliacoes: Avaliacao[];
+  trabalhos: Trabalho[];
+  vr?: RegistroVR | null;
+  vs?: RegistroVS | null;
+  faltas: Falta[];
+  tarefas: Tarefa[];
+}
+
+export interface SemestraState {
+  curso: Curso | null;
+  preferencias: Preferencias;
+  semestres: Semestre[];
+  materias: Materia[];
+}
+
+export interface SemestraBackup {
+  schemaVersion: 1;
+  exportedAt: string;
+  data: SemestraState;
+}
+
+export interface OnboardingInput {
+  faculdade: string;
+  nomeCurso: string;
+  cargaHorariaTotal: number;
+  semestreNome: string;
+  semestreInicio: string;
+  semestreFim: string;
+}
+
+export interface NovoSemestreInput {
+  nome: string;
+  dataInicio: string;
+  dataFim: string;
+  ativar?: boolean;
+}
+
+export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
+  { id: 'account_tree', label: 'Estruturas / Grafos' },
+  { id: 'database', label: 'Banco de Dados' },
+  { id: 'functions', label: 'Matemática / Cálculo' },
+  { id: 'assignment', label: 'Gestão / Projeto' },
+  { id: 'lan', label: 'Redes / Sistemas' },
+  { id: 'code', label: 'Programação' },
+  { id: 'menu_book', label: 'Teoria / Leitura' },
+  { id: 'science', label: 'Laboratório / Ciência' },
+];
+
+export const REGRAS_APROVACAO_PADRAO: RegrasAprovacao = {
+  mediaDireta: 6.0,
+  faixaVsMin: 4.0,
+  notaMinimaVs: 6.0,
+};
+
+export const PREFERENCIAS_PADRAO: Preferencias = {
+  tema: 'system',
+  onboardingConcluido: false,
+};

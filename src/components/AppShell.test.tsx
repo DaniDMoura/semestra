@@ -1,0 +1,134 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { IDBFactory } from 'fake-indexeddb';
+import { createSemestraRepository } from '@/storage/semestra-repository';
+import { SemestraProvider } from '@/context/SemestraProvider';
+import { AppShell } from './AppShell';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+function renderApp(dbName: string) {
+  const idb = new IDBFactory();
+  const repository = createSemestraRepository({ indexedDB: idb, dbName });
+  const utils = render(
+    <SemestraProvider repository={repository}>
+      <AppShell>
+        <div>Conteúdo do Início</div>
+      </AppShell>
+    </SemestraProvider>,
+  );
+  return { ...utils, repository, idb };
+}
+
+describe('Fluxo de Onboarding e Shell Principal', () => {
+  it('exibe o Onboarding automaticamente sem dados locais e persiste Curso e Semestre ao concluir', async () => {
+    const user = userEvent.setup();
+    const { repository } = renderApp('ui-test-onboarding');
+
+    expect(
+      await screen.findByText(/Seu semestre sob controle, sem planilhas/i),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Nome da faculdade/i), 'Universidade Federal Fluminense');
+    await user.type(screen.getByLabelText(/Nome do curso/i), 'Engenharia de Software');
+
+    const cargaInput = screen.getByLabelText(/Carga horária total/i);
+    await user.clear(cargaInput);
+    await user.type(cargaInput, '3200');
+
+    const semestreInput = screen.getByLabelText(/Semestre atual/i);
+    await user.clear(semestreInput);
+    await user.type(semestreInput, '2026.2');
+
+    const inicioInput = screen.getByLabelText(/Início/i);
+    await user.clear(inicioInput);
+    await user.type(inicioInput, '2026-08-10');
+
+    const fimInput = screen.getByLabelText(/Término/i);
+    await user.clear(fimInput);
+    await user.type(fimInput, '2026-12-18');
+
+    await user.click(screen.getByRole('button', { name: /Começar no Semestra/i }));
+
+    expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
+    expect(screen.getAllByText('2026.2').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Universidade Federal Fluminense').length).toBeGreaterThanOrEqual(1);
+
+    await waitFor(async () => {
+      const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.nome).toBe('Engenharia de Software');
+      expect(persisted.semestres[0]?.nome).toBe('2026.2');
+    });
+  });
+
+  it('permite pular o Onboarding entrando no shell com as 4 abas principais', async () => {
+    const user = userEvent.setup();
+    renderApp('ui-test-skip');
+
+    await user.click(await screen.findByRole('button', { name: /Pular por agora/i }));
+
+    expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Início/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /Grade/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /Histórico/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /Ajustes/i }).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('permite carregar dados de demonstração e alternar Semestre pela pílula do cabeçalho', async () => {
+    const user = userEvent.setup();
+    renderApp('ui-test-demo-switch');
+
+    await user.click(
+      await screen.findByRole('button', { name: /Carregar dados de demonstração/i }),
+    );
+
+    expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
+
+    // Abre seletor de semestre pela pílula do cabeçalho mobile
+    await user.click(screen.getByRole('button', { name: /^Semestre 2026\.2$/i }));
+
+    expect(await screen.findByRole('dialog', { name: /Gerenciar Semestres/i })).toBeInTheDocument();
+
+    // Alterna para o semestre arquivado 2026.1
+    await user.click(screen.getByRole('button', { name: /2026\.1/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Semestre 2026\.1$/i })).toBeInTheDocument();
+    });
+  });
+
+  it('abre menu rápido pelo botão + com as 3 opções e permite criar um novo Semestre', async () => {
+    const user = userEvent.setup();
+    const { repository } = renderApp('ui-test-quick-menu');
+
+    await user.click(
+      await screen.findByRole('button', { name: /Carregar dados de demonstração/i }),
+    );
+    expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Abrir menu rápido/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Ações rápidas/i });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nova matéria/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nova tarefa\/avaliação/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Novo semestre/i })).toBeInTheDocument();
+
+    // Cria novo semestre a partir do menu rápido
+    await user.click(screen.getByRole('button', { name: /Novo semestre/i }));
+
+    expect(await screen.findByRole('dialog', { name: /Gerenciar Semestres/i })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Nome do semestre/i), '2027.1');
+    await user.click(screen.getByRole('button', { name: /Salvar semestre/i }));
+
+    await waitFor(async () => {
+      expect(screen.getByRole('button', { name: /^Semestre 2027\.1$/i })).toBeInTheDocument();
+      const persisted = await repository.carregarEstado();
+      expect(persisted.semestres.some((s) => s.nome === '2027.1' && s.ativo)).toBe(true);
+    });
+  });
+});
