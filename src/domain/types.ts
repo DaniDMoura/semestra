@@ -200,6 +200,30 @@ export interface TrabalhoInput {
   nota?: number | null;
 }
 
+export interface FaltaInput {
+  data: string; // YYYY-MM-DD
+  horas: number;
+  encontroId?: string;
+  observacao?: string;
+}
+
+export interface FaltaUpdateInput {
+  data?: string;
+  horas?: number;
+  encontroId?: string | null;
+  observacao?: string;
+}
+
+export interface RegistroFaltaEmLoteItem {
+  materiaId: string;
+  falta: FaltaInput;
+}
+
+export interface ResultadoFaltaEmLote {
+  materiaId: string;
+  falta: Falta;
+}
+
 export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
   { id: 'account_tree', label: 'Estruturas / Grafos' },
   { id: 'database', label: 'Banco de Dados' },

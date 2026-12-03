@@ -24,6 +24,13 @@ export function formatarDataDDMM(isoDate?: string): string {
   return `${partes[2]}/${partes[1]}`;
 }
 
+export function formatarDataDDMMYYYY(isoDate?: string): string {
+  if (!isoDate) return '';
+  const partes = isoDate.split('-');
+  if (partes.length !== 3) return isoDate;
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
 export function formatarDataCompletaPtBr(data: Date): string {
   const dias = [
     'Domingo',

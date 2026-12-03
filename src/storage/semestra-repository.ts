@@ -4,6 +4,9 @@ import {
   Curso,
   Encontro,
   EncontroInput,
+  Falta,
+  FaltaInput,
+  FaltaUpdateInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
@@ -12,8 +15,10 @@ import {
   PREFERENCIAS_PADRAO,
   Preferencias,
   REGRAS_APROVACAO_PADRAO,
+  RegistroFaltaEmLoteItem,
   RegistroVR,
   RegistroVS,
+  ResultadoFaltaEmLote,
   SemestraBackup,
   SemestraState,
   Semestre,
@@ -21,6 +26,7 @@ import {
   TrabalhoInput,
 } from '@/domain/types';
 import { determinarSituacaoPorNotas } from '@/domain/notas';
+import { resolverSituacaoComFaltas } from '@/domain/faltas';
 import {
   IndexedDbOptions,
   openSemestraDatabase,
@@ -65,6 +71,11 @@ export interface SemestraRepository {
   excluirTrabalho(materiaId: string, trabalhoId: string): Promise<Materia>;
   definirVR(materiaId: string, vr: RegistroVR | null): Promise<Materia>;
   definirVS(materiaId: string, vs: RegistroVS | null): Promise<Materia>;
+  registrarFalta(materiaId: string, input: FaltaInput): Promise<{ materia: Materia; falta: Falta }>;
+  atualizarFalta(materiaId: string, faltaId: string, input: FaltaUpdateInput): Promise<Materia>;
+  removerFalta(materiaId: string, faltaId: string): Promise<Materia>;
+  registrarFaltasEmLote(itens: RegistroFaltaEmLoteItem[]): Promise<ResultadoFaltaEmLote[]>;
+  removerFaltasEmLote(itens: { materiaId: string; faltaId: string }[]): Promise<void>;
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
@@ -366,7 +377,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     const linkRapidoFinal =
       input.linkRapido !== undefined ? input.linkRapido.trim() || undefined : existente.linkRapido;
 
-    const atualizada: Materia = {
+    const atualizadaBase: Materia = {
       ...existente,
       nome: input.nome !== undefined ? input.nome.trim() : existente.nome,
       icone: input.icone ?? existente.icone,
@@ -380,6 +391,11 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         input.encontros !== undefined
           ? normalizarEncontros(input.encontros, salaFinal)
           : existente.encontros,
+    };
+
+    const atualizada: Materia = {
+      ...atualizadaBase,
+      situacao: resolverSituacaoComFaltas(atualizadaBase),
     };
 
     await withDb(async (db) => {
@@ -588,6 +604,214 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     }));
   }
 
+  function criarRegistroFalta(input: FaltaInput): Falta {
+    if (!Number.isFinite(input.horas) || input.horas <= 0) {
+      throw new Error('A quantidade de horas da falta deve ser maior que zero.');
+    }
+    const observacao = input.observacao?.trim() || undefined;
+    return {
+      id: gerarId('falta'),
+      data: input.data,
+      horas: input.horas,
+      ...(input.encontroId ? { encontroId: input.encontroId } : {}),
+      ...(observacao ? { observacao } : {}),
+    };
+  }
+
+  async function registrarFalta(
+    materiaId: string,
+    input: FaltaInput,
+  ): Promise<{ materia: Materia; falta: Falta }> {
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+
+    const falta = criarRegistroFalta(input);
+    const atualizadaBase: Materia = {
+      ...existente,
+      faltas: [...existente.faltas, falta],
+    };
+    const materia: Materia = {
+      ...atualizadaBase,
+      situacao: resolverSituacaoComFaltas(atualizadaBase),
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).put(materia);
+      await transactionComplete(tx);
+    });
+
+    return { materia, falta };
+  }
+
+  async function atualizarFalta(
+    materiaId: string,
+    faltaId: string,
+    input: FaltaUpdateInput,
+  ): Promise<Materia> {
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+
+    const existeFalta = existente.faltas.some((f) => f.id === faltaId);
+    if (!existeFalta) {
+      throw new Error(`Falta não encontrada: ${faltaId}`);
+    }
+
+    if (input.horas !== undefined && (!Number.isFinite(input.horas) || input.horas <= 0)) {
+      throw new Error('A quantidade de horas da falta deve ser maior que zero.');
+    }
+
+    const faltasAtualizadas = existente.faltas.map((falta) => {
+      if (falta.id !== faltaId) return falta;
+      const observacaoFinal =
+        input.observacao !== undefined ? input.observacao.trim() || undefined : falta.observacao;
+      const encontroIdFinal =
+        input.encontroId === null
+          ? undefined
+          : input.encontroId !== undefined
+            ? input.encontroId
+            : falta.encontroId;
+
+      return {
+        id: falta.id,
+        data: input.data ?? falta.data,
+        horas: input.horas ?? falta.horas,
+        ...(encontroIdFinal ? { encontroId: encontroIdFinal } : {}),
+        ...(observacaoFinal ? { observacao: observacaoFinal } : {}),
+      };
+    });
+
+    const atualizadaBase: Materia = {
+      ...existente,
+      faltas: faltasAtualizadas,
+    };
+    const materia: Materia = {
+      ...atualizadaBase,
+      situacao: resolverSituacaoComFaltas(atualizadaBase),
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).put(materia);
+      await transactionComplete(tx);
+    });
+
+    return materia;
+  }
+
+  async function removerFalta(materiaId: string, faltaId: string): Promise<Materia> {
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+
+    const atualizadaBase: Materia = {
+      ...existente,
+      faltas: existente.faltas.filter((f) => f.id !== faltaId),
+    };
+    const materia: Materia = {
+      ...atualizadaBase,
+      situacao: resolverSituacaoComFaltas(atualizadaBase),
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).put(materia);
+      await transactionComplete(tx);
+    });
+
+    return materia;
+  }
+
+  async function registrarFaltasEmLote(
+    itens: RegistroFaltaEmLoteItem[],
+  ): Promise<ResultadoFaltaEmLote[]> {
+    if (itens.length === 0) return [];
+
+    const estadoAtual = await carregarEstado();
+    const materiasPorId = new Map<string, Materia>(
+      estadoAtual.materias.map((m) => [m.id, m]),
+    );
+    const modificadas = new Set<string>();
+    const resultados: ResultadoFaltaEmLote[] = [];
+
+    for (const item of itens) {
+      const materia = materiasPorId.get(item.materiaId);
+      if (!materia) {
+        throw new Error(`Matéria não encontrada: ${item.materiaId}`);
+      }
+      const falta = criarRegistroFalta(item.falta);
+      const base: Materia = {
+        ...materia,
+        faltas: [...materia.faltas, falta],
+      };
+      materiasPorId.set(item.materiaId, {
+        ...base,
+        situacao: resolverSituacaoComFaltas(base),
+      });
+      modificadas.add(item.materiaId);
+      resultados.push({ materiaId: item.materiaId, falta });
+    }
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      const store = tx.objectStore(STORE_MATERIAS);
+      for (const materiaId of modificadas) {
+        const atualizada = materiasPorId.get(materiaId);
+        if (atualizada) {
+          store.put(atualizada);
+        }
+      }
+      await transactionComplete(tx);
+    });
+
+    return resultados;
+  }
+
+  async function removerFaltasEmLote(
+    itens: { materiaId: string; faltaId: string }[],
+  ): Promise<void> {
+    if (itens.length === 0) return;
+
+    const estadoAtual = await carregarEstado();
+    const materiasPorId = new Map<string, Materia>(
+      estadoAtual.materias.map((m) => [m.id, m]),
+    );
+    const modificadas = new Set<string>();
+
+    for (const item of itens) {
+      const materia = materiasPorId.get(item.materiaId);
+      if (!materia) continue;
+      const base: Materia = {
+        ...materia,
+        faltas: materia.faltas.filter((f) => f.id !== item.faltaId),
+      };
+      materiasPorId.set(item.materiaId, {
+        ...base,
+        situacao: resolverSituacaoComFaltas(base),
+      });
+      modificadas.add(item.materiaId);
+    }
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      const store = tx.objectStore(STORE_MATERIAS);
+      for (const materiaId of modificadas) {
+        const atualizada = materiasPorId.get(materiaId);
+        if (atualizada) {
+          store.put(atualizada);
+        }
+      }
+      await transactionComplete(tx);
+    });
+  }
   return {
     carregarEstado,
     salvarOnboarding,
@@ -604,6 +828,11 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     excluirTrabalho,
     definirVR,
     definirVS,
+    registrarFalta,
+    atualizarFalta,
+    removerFalta,
+    registrarFaltasEmLote,
+    removerFaltasEmLote,
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
