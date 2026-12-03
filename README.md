@@ -82,7 +82,7 @@ All academic data lives directly in your browser via **IndexedDB**, works offlin
 
 ## Architecture & Documentation
 
-Semestra follows a **100% local-first** architecture with pure domain logic separated from React UI and IndexedDB persistence:
+Semestra follows a **100% local-first** architecture: pure domain logic is isolated from React UI, all state persists locally in the browser via **IndexedDB**, a **Service Worker** enables offline PWA usage, and full **JSON backup** export/import handles portability across devices:
 
 ```text
 src/
@@ -95,7 +95,7 @@ src/
 
 Further documentation in this repository (written in Portuguese to match the app's canonical domain language):
 
-- **[GLOSSARY.md](GLOSSARY.md)** — Canonical domain vocabulary (`Curso`, `Semestre`, `Matéria`, `Encontro`, `Falta`, `Avaliação`, `Trabalho`, `VR`, `VS`, `CR`, `CR Projetado`, `Grade Semanal`, `Agenda`, `Tarefa`).
+- **[GLOSSARY.md](GLOSSARY.md)** — Canonical domain vocabulary (`Curso`, `Semestre`, `Matéria`, `Situação da Matéria`, `Encontro`, `Falta`, `Avaliação`, `Trabalho`, `VR`, `VS`, `CR`, `CR Projetado`, `Grade Semanal`, `Agenda`, `Tarefa`).
 - **[ADR 0001 — Local-First IndexedDB Storage](docs/adr/0001-local-first-indexeddb-storage.md)** — Why Semestra uses IndexedDB + JSON backup instead of a remote backend.
 - **[Design System](docs/design-system.md)** — Visual language, typography, color tokens, and mobile-first layout guidelines.
 - **[Coding Standards](CODING_STANDARDS.md)** — Domain invariants, component decomposition, and async UI testing conventions.

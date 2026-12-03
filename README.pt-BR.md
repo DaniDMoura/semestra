@@ -82,7 +82,7 @@ Todos os dados ficam armazenados localmente no navegador via **IndexedDB**, func
 
 ## Arquitetura & Documentação
 
-O Semestra adota uma arquitetura **100% local-first**, mantendo as regras de domínio puras e isoladas da camada de interface e da persistência em IndexedDB:
+O Semestra adota uma arquitetura **100% local-first**: as regras de domínio são puras e isoladas da interface React, os dados persistem localmente no navegador via **IndexedDB**, um **Service Worker** garante o uso offline como PWA e a exportação/importação de **backup em JSON** permite portabilidade entre dispositivos:
 
 ```text
 src/
