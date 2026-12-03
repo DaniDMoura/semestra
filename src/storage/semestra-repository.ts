@@ -1,4 +1,5 @@
 import {
+  AtualizarRegistroHistoricoInput,
   Avaliacao,
   AvaliacaoInput,
   Curso,
@@ -7,6 +8,8 @@ import {
   Falta,
   FaltaInput,
   FaltaUpdateInput,
+  FecharSemestreInput,
+  HistoricoRapidoInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
@@ -29,6 +32,7 @@ import {
 } from '@/domain/types';
 import { determinarSituacaoPorNotas } from '@/domain/notas';
 import { resolverSituacaoComFaltas } from '@/domain/faltas';
+import { inferirDatasPorNomeSemestre, situacaoAceitaNotaFinal } from '@/domain/historico';
 import {
   IndexedDbOptions,
   openSemestraDatabase,
@@ -81,6 +85,20 @@ export interface SemestraRepository {
   adicionarTarefa(materiaId: string, input: TarefaInput): Promise<Tarefa>;
   alternarTarefa(materiaId: string, tarefaId: string): Promise<Tarefa>;
   excluirTarefa(materiaId: string, tarefaId: string): Promise<void>;
+  lancarHistoricoRapido(input: HistoricoRapidoInput): Promise<{
+    semestre: Semestre;
+    materia: Materia;
+    semestreCriado: boolean;
+  }>;
+  atualizarRegistroHistorico(
+    materiaId: string,
+    input: AtualizarRegistroHistoricoInput,
+  ): Promise<Materia>;
+  fecharSemestre(input: FecharSemestreInput): Promise<{
+    semestreArquivado: Semestre;
+    novoSemestre: Semestre;
+    materiasAtualizadas: Materia[];
+  }>;
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
@@ -859,6 +877,194 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
       await transactionComplete(tx);
     });
   }
+  async function lancarHistoricoRapido(input: HistoricoRapidoInput): Promise<{
+    semestre: Semestre;
+    materia: Materia;
+    semestreCriado: boolean;
+  }> {
+    const nomeMateria = input.nome.trim();
+    const nomeSemestre = input.semestreNome.trim();
+    if (!nomeMateria) {
+      throw new Error('Nome da matéria é obrigatório.');
+    }
+    if (!nomeSemestre) {
+      throw new Error('Nome do semestre é obrigatório.');
+    }
+    if (!Number.isFinite(input.cargaHoraria) || input.cargaHoraria <= 0) {
+      throw new Error('Carga horária deve ser maior que zero.');
+    }
+
+    const estadoAtual = await carregarEstado();
+    const limitePadrao = estadoAtual.curso?.limiteFaltasPercentual ?? 25;
+
+    let semestre = estadoAtual.semestres.find(
+      (s) => s.nome.trim().toLowerCase() === nomeSemestre.toLowerCase(),
+    );
+    let semestreCriado = false;
+
+    if (!semestre) {
+      const datas = inferirDatasPorNomeSemestre(nomeSemestre);
+      semestre = {
+        id: gerarId('sem'),
+        nome: nomeSemestre,
+        dataInicio: datas.dataInicio,
+        dataFim: datas.dataFim,
+        ativo: false,
+        arquivado: true,
+        criadoEm: new Date().toISOString(),
+      };
+      semestreCriado = true;
+    }
+
+    const notaNormalizada =
+      situacaoAceitaNotaFinal(input.situacao) &&
+      input.notaFinal !== null &&
+      input.notaFinal !== undefined &&
+      Number.isFinite(input.notaFinal)
+        ? Math.min(10, Math.max(0, input.notaFinal))
+        : null;
+
+    const materia: Materia = {
+      id: gerarId('mat'),
+      semestreId: semestre.id,
+      nome: nomeMateria,
+      icone: input.icone ?? 'menu_book',
+      cargaHoraria: input.cargaHoraria,
+      limiteFaltasPercentual: limitePadrao,
+      modoMedia: 'simples',
+      situacao: input.situacao,
+      notaFinal: notaNormalizada,
+      encontros: [],
+      avaliacoes: [],
+      trabalhos: [],
+      faltas: [],
+      tarefas: [],
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_SEMESTRES, STORE_MATERIAS], 'readwrite');
+      if (semestreCriado) {
+        tx.objectStore(STORE_SEMESTRES).put(semestre);
+      }
+      tx.objectStore(STORE_MATERIAS).put(materia);
+      await transactionComplete(tx);
+    });
+
+    return { semestre, materia, semestreCriado };
+  }
+
+  async function atualizarRegistroHistorico(
+    materiaId: string,
+    input: AtualizarRegistroHistoricoInput,
+  ): Promise<Materia> {
+    const existente = await obterMateriaOuFalhar(materiaId);
+
+    const situacaoFinal = input.situacao ?? existente.situacao;
+    const notaBruta =
+      input.notaFinal !== undefined ? input.notaFinal : (existente.notaFinal ?? null);
+    const notaFinal =
+      situacaoAceitaNotaFinal(situacaoFinal) &&
+      notaBruta !== null &&
+      Number.isFinite(notaBruta)
+        ? Math.min(10, Math.max(0, notaBruta))
+        : null;
+
+    const atualizada: Materia = {
+      ...existente,
+      nome: input.nome !== undefined ? input.nome.trim() || existente.nome : existente.nome,
+      cargaHoraria:
+        input.cargaHoraria !== undefined && input.cargaHoraria > 0
+          ? input.cargaHoraria
+          : existente.cargaHoraria,
+      situacao: situacaoFinal,
+      notaFinal,
+    };
+
+    return salvarMateriaAtualizada(atualizada);
+  }
+
+  async function fecharSemestre(input: FecharSemestreInput): Promise<{
+    semestreArquivado: Semestre;
+    novoSemestre: Semestre;
+    materiasAtualizadas: Materia[];
+  }> {
+    const nomeProximo = input.proximoSemestre.nome.trim();
+    if (!nomeProximo) {
+      throw new Error('Nome do próximo semestre é obrigatório.');
+    }
+
+    const estadoAtual = await carregarEstado();
+    const semestreAtual = estadoAtual.semestres.find((s) => s.id === input.semestreId);
+    if (!semestreAtual) {
+      throw new Error(`Semestre não encontrado: ${input.semestreId}`);
+    }
+
+    const semestreArquivado: Semestre = {
+      ...semestreAtual,
+      ativo: false,
+      arquivado: true,
+    };
+
+    const novoSemestre: Semestre = {
+      id: gerarId('sem'),
+      nome: nomeProximo,
+      dataInicio: input.proximoSemestre.dataInicio,
+      dataFim: input.proximoSemestre.dataFim,
+      ativo: true,
+      arquivado: false,
+      criadoEm: new Date().toISOString(),
+    };
+
+    const confirmacoesPorId = new Map(input.materias.map((m) => [m.materiaId, m]));
+    const materiasAtualizadas: Materia[] = [];
+
+    for (const materia of estadoAtual.materias) {
+      if (materia.semestreId !== input.semestreId) continue;
+      const conf = confirmacoesPorId.get(materia.id);
+      if (!conf) continue;
+
+      const notaFinal =
+        situacaoAceitaNotaFinal(conf.situacao) &&
+        conf.notaFinal !== null &&
+        Number.isFinite(conf.notaFinal)
+          ? Math.min(10, Math.max(0, conf.notaFinal))
+          : null;
+
+      materiasAtualizadas.push({
+        ...materia,
+        situacao: conf.situacao,
+        notaFinal,
+      });
+    }
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_SEMESTRES, STORE_MATERIAS], 'readwrite');
+      const semestresStore = tx.objectStore(STORE_SEMESTRES);
+      const materiasStore = tx.objectStore(STORE_MATERIAS);
+
+      for (const s of estadoAtual.semestres) {
+        if (s.id === semestreArquivado.id) {
+          semestresStore.put(semestreArquivado);
+        } else if (s.ativo) {
+          semestresStore.put({ ...s, ativo: false });
+        }
+      }
+      semestresStore.put(novoSemestre);
+
+      for (const materia of materiasAtualizadas) {
+        materiasStore.put(materia);
+      }
+
+      await transactionComplete(tx);
+    });
+
+    return {
+      semestreArquivado,
+      novoSemestre,
+      materiasAtualizadas,
+    };
+  }
+
   return {
     carregarEstado,
     salvarOnboarding,
@@ -883,6 +1089,9 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     adicionarTarefa,
     alternarTarefa,
     excluirTarefa,
+    lancarHistoricoRapido,
+    atualizarRegistroHistorico,
+    fecharSemestre,
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
