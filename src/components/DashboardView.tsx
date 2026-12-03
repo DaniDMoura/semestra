@@ -13,6 +13,7 @@ import {
   obterAulasDeHoje,
 } from '@/domain/calculations';
 import { obterProximasAvaliacoes } from '@/domain/agenda';
+import { gerarAlertasOndeFocar } from '@/domain/alertas';
 import {
   encontroJaRegistradoNaData,
   formatarDataIsoLocal,
@@ -90,6 +91,22 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
   const proximasAvaliacoes = useMemo(
     () => obterProximasAvaliacoes(state.materias, semestreAtivo?.id, hoje),
     [state.materias, semestreAtivo?.id, hoje],
+  );
+
+  const alertasFoco = useMemo(
+    () =>
+      gerarAlertasOndeFocar(
+        state.materias,
+        semestreAtivo?.id,
+        state.curso?.regrasAprovacao,
+        hoje,
+      ),
+    [state.materias, semestreAtivo?.id, state.curso?.regrasAprovacao, hoje],
+  );
+
+  const possuiAlertaErro = useMemo(
+    () => alertasFoco.some((a) => a.severidade === 'error'),
+    [alertasFoco],
   );
 
   const dataCompleta = useMemo(() => formatarDataCompletaPtBr(hoje), [hoje]);
@@ -493,8 +510,101 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
           </section>
         </div>
 
-        {/* Coluna Direita: Próximas Avaliações */}
+        {/* Coluna Direita: Onde focar agora + Próximas Avaliações */}
         <div className="lg:col-span-5 flex flex-col gap-section">
+          {/* Onde focar agora */}
+          <section aria-label="Onde focar agora" className="flex flex-col gap-gutter-md">
+            <div className="flex items-baseline justify-between gap-gutter-sm">
+              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                Onde focar agora
+              </h2>
+              {alertasFoco.length === 0 ? (
+                <span className="font-label text-label-sm uppercase text-light-success dark:text-dark-success shrink-0">
+                  Tudo em dia
+                </span>
+              ) : (
+                <span
+                  className={`font-metric text-metric-sm tabular-nums shrink-0 ${
+                    possuiAlertaErro
+                      ? 'text-light-error dark:text-dark-error'
+                      : 'text-light-warning dark:text-dark-warning'
+                  }`}
+                >
+                  {alertasFoco.length} {alertasFoco.length === 1 ? 'alerta' : 'alertas'}
+                </span>
+              )}
+            </div>
+
+            {alertasFoco.length === 0 ? (
+              <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex items-start gap-gutter-md">
+                <div className="w-9 h-9 shrink-0 rounded-full bg-light-success-container dark:bg-dark-success-container flex items-center justify-center text-light-success dark:text-dark-success">
+                  <MaterialIcon name="check_circle" className="text-[20px]" />
+                </div>
+                <div className="flex flex-col gap-gutter-xs min-w-0">
+                  <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    Tudo sob controle por aqui.
+                  </p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Nenhuma matéria com faltas críticas, média em risco ou avaliação nos próximos 7
+                    dias.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-gutter-sm">
+                {alertasFoco.map((alerta) => {
+                  const ehErro = alerta.severidade === 'error';
+                  return (
+                    <li key={alerta.id} data-testid="alerta-foco-item">
+                      <Link
+                        href={`/materias/${alerta.materiaId}?tab=${alerta.abaDestino}`}
+                        data-severidade={alerta.severidade}
+                        className={`flex items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant border-l-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change ${
+                          ehErro
+                            ? 'border-l-light-error dark:border-l-dark-error'
+                            : 'border-l-light-warning dark:border-l-dark-warning'
+                        }`}
+                      >
+                        <div className="flex items-start gap-gutter-md min-w-0">
+                          <div
+                            className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${
+                              ehErro
+                                ? 'bg-light-error-container dark:bg-dark-error-container text-light-error dark:text-dark-error'
+                                : 'bg-light-warning-container dark:bg-dark-warning-container text-light-warning dark:text-dark-warning'
+                            }`}
+                          >
+                            <MaterialIcon
+                              name={ehErro ? 'priority_high' : 'warning'}
+                              className="text-[18px]"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-gutter-xs min-w-0">
+                            <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                              {alerta.materiaNome}
+                            </span>
+                            <span
+                              className={`font-body text-body-sm ${
+                                ehErro
+                                  ? 'text-light-error dark:text-dark-error font-bold'
+                                  : 'text-light-warning dark:text-dark-warning'
+                              }`}
+                            >
+                              {alerta.descricao}
+                            </span>
+                          </div>
+                        </div>
+                        <MaterialIcon
+                          name="chevron_right"
+                          className="text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
           <section
             aria-label="Próximas Avaliações"
             className="flex flex-col gap-gutter-md"
