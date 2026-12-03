@@ -1,4 +1,5 @@
 import { Curso, DiaSemana, Encontro, Materia, Semestre, SituacaoMateria } from './types';
+export { calcularResumoFaltas, type ResumoFaltas } from './faltas';
 
 const SITUACOES_QUE_SOMAM_HORAS: ReadonlySet<SituacaoMateria> = new Set([
   'Aprovado',
@@ -17,15 +18,6 @@ export interface AulaDeHoje {
   materia: Materia;
   encontro: Encontro;
   localExibicao: string;
-}
-
-export interface ResumoFaltas {
-  limiteHoras: number;
-  horasFaltadas: number;
-  horasRestantes: number;
-  encontrosRestantes: number;
-  percentualConsumido: number;
-  estourado: boolean;
 }
 
 function parseLocalDate(isoDate: string): Date {
@@ -112,32 +104,6 @@ export function obterAulasDeHoje(
     if (cmpHora !== 0) return cmpHora;
     return a.materia.nome.localeCompare(b.materia.nome, 'pt-BR');
   });
-}
-
-export function calcularResumoFaltas(materia: Materia): ResumoFaltas {
-  const limiteHoras = (materia.cargaHoraria * materia.limiteFaltasPercentual) / 100;
-  const horasFaltadas = materia.faltas.reduce((acc, falta) => acc + falta.horas, 0);
-  const horasRestantes = Math.max(0, limiteHoras - horasFaltadas);
-  const estourado = horasFaltadas > limiteHoras;
-  const percentualConsumido =
-    limiteHoras > 0 ? Math.round((horasFaltadas / limiteHoras) * 100) : 0;
-
-  const duracaoReferencia =
-    materia.encontros.length > 0
-      ? Math.min(...materia.encontros.map((e) => e.duracaoHoras))
-      : 2;
-
-  const encontrosRestantes =
-    duracaoReferencia > 0 ? Math.floor(horasRestantes / duracaoReferencia) : 0;
-
-  return {
-    limiteHoras,
-    horasFaltadas,
-    horasRestantes,
-    encontrosRestantes,
-    percentualConsumido,
-    estourado,
-  };
 }
 
 export function calcularMediaAtual(materia: Materia): number | null {

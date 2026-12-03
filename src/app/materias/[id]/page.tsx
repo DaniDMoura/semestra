@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
@@ -12,11 +12,15 @@ import {
   nomeDiaSemana,
 } from '@/domain/formatters';
 import { MaterialIcon } from '@/components/MaterialIcon';
+import { MateriaFaltasTab } from '@/components/MateriaFaltasTab';
+
+type SubAbaMateria = 'notas' | 'faltas' | 'tarefas';
 
 export default function DetalheMateriaPage() {
   const params = useParams<{ id: string }>();
   const materiaId = typeof params?.id === 'string' ? params.id : '';
   const { state, loading } = useSemestra();
+  const [abaAtiva, setAbaAtiva] = useState<SubAbaMateria>('faltas');
 
   if (loading) {
     return null;
@@ -142,45 +146,95 @@ export default function DetalheMateriaPage() {
         </div>
       </section>
 
-      {/* Encontros Semanais */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
-        <div className="flex items-baseline justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-            Encontros semanais
-          </h2>
-          <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {encontrosOrdenados.length}{' '}
-            {encontrosOrdenados.length === 1 ? 'encontro' : 'encontros'}
-          </span>
-        </div>
+      {/* Sub-abas do Detalhe da Matéria */}
+      <div
+        role="tablist"
+        aria-label="Seções da Matéria"
+        className="grid grid-cols-3 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
+      >
+        {(
+          [
+            { id: 'notas', label: 'Notas' },
+            { id: 'faltas', label: 'Faltas' },
+            { id: 'tarefas', label: 'Tarefas & Info' },
+          ] as { id: SubAbaMateria; label: string }[]
+        ).map((aba) => {
+          const selecionada = abaAtiva === aba.id;
+          return (
+            <button
+              key={aba.id}
+              type="button"
+              role="tab"
+              aria-selected={selecionada}
+              onClick={() => setAbaAtiva(aba.id)}
+              className={`rounded-sm px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
+                selecionada
+                  ? 'bg-navy text-on-navy'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              {aba.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {encontrosOrdenados.length === 0 ? (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Nenhum encontro semanal cadastrado para esta matéria.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-gutter-sm">
-            {encontrosOrdenados.map((enc) => (
-              <li
-                key={enc.id}
-                className="flex items-center justify-between gap-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm"
-              >
-                <div className="flex flex-col">
-                  <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                    {nomeDiaSemana(enc.diaSemana)}
-                  </span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {enc.local || materia.sala || 'Local não definido'}
-                  </span>
-                </div>
-                <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-dark-primary">
-                  {enc.horarioInicio} · {formatarHoras(enc.duracaoHoras)}
-                </span>
-              </li>
-            ))}
-          </ul>
+      {/* Conteúdo da sub-aba ativa */}
+      <div role="tabpanel">
+        {abaAtiva === 'faltas' && <MateriaFaltasTab materia={materia} />}
+
+        {abaAtiva === 'notas' && (
+          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              Avaliações & Notas
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Acompanhe suas avaliações, trabalhos, VR e VS nesta aba.
+            </p>
+          </section>
         )}
-      </section>
+
+        {abaAtiva === 'tarefas' && (
+          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex items-baseline justify-between gap-gutter-sm">
+              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                Encontros semanais
+              </h2>
+              <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {encontrosOrdenados.length}{' '}
+                {encontrosOrdenados.length === 1 ? 'encontro' : 'encontros'}
+              </span>
+            </div>
+
+            {encontrosOrdenados.length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Nenhum encontro semanal cadastrado para esta matéria.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-gutter-sm">
+                {encontrosOrdenados.map((enc) => (
+                  <li
+                    key={enc.id}
+                    className="flex items-center justify-between gap-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm"
+                  >
+                    <div className="flex flex-col">
+                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        {nomeDiaSemana(enc.diaSemana)}
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {enc.local || materia.sala || 'Local não definido'}
+                      </span>
+                    </div>
+                    <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-dark-primary">
+                      {enc.horarioInicio} · {formatarHoras(enc.duracaoHoras)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

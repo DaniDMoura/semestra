@@ -1,15 +1,21 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSemestra } from '@/context/SemestraProvider';
 import {
+  AulaDeHoje,
   calcularMediaAtual,
   calcularProgressoCurso,
   calcularProgressoSemestre,
   calcularResumoFaltas,
   obterAulasDeHoje,
 } from '@/domain/calculations';
+import {
+  encontroJaRegistradoNaData,
+  formatarDataIsoLocal,
+  obterEncontrosPendentesNoDia,
+} from '@/domain/faltas';
 import {
   classesBadgeSituacao,
   formatarDataCompletaPtBr,
@@ -19,13 +25,35 @@ import {
 } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
+interface ToastFaltaState {
+  mensagem: string;
+  itensParaDesfazer: { materiaId: string; faltaId: string }[];
+}
+
 interface DashboardViewProps {
   dataReferencia?: Date;
 }
 
 export function DashboardView({ dataReferencia }: DashboardViewProps) {
-  const { state, loading, semestreAtivo } = useSemestra();
+  const {
+    state,
+    loading,
+    semestreAtivo,
+    registrarFalta,
+    removerFalta,
+    registrarFaltasEmLote,
+    removerFaltasEmLote,
+  } = useSemestra();
   const hoje = useMemo(() => dataReferencia ?? new Date(), [dataReferencia]);
+  const dataHojeIso = useMemo(() => formatarDataIsoLocal(hoje), [hoje]);
+  const [toast, setToast] = useState<ToastFaltaState | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const materiasAtivas = useMemo(
     () => state.materias.filter((m) => m.semestreId === semestreAtivo?.id),
@@ -47,7 +75,73 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
     [state.materias, semestreAtivo?.id, hoje],
   );
 
+  const encontrosPendentesHoje = useMemo(
+    () => obterEncontrosPendentesNoDia(aulasDeHoje, dataHojeIso),
+    [aulasDeHoje, dataHojeIso],
+  );
+
   const dataCompleta = useMemo(() => formatarDataCompletaPtBr(hoje), [hoje]);
+
+  async function handleRegistrarFaltaEncontro(aula: AulaDeHoje) {
+    if (ocupado) return;
+    setOcupado(true);
+    try {
+      const { falta } = await registrarFalta(aula.materia.id, {
+        data: dataHojeIso,
+        horas: aula.encontro.duracaoHoras,
+        encontroId: aula.encontro.id,
+      });
+      setToast({
+        mensagem: `Falta registrada (+${formatarHoras(aula.encontro.duracaoHoras)} em ${aula.materia.nome}).`,
+        itensParaDesfazer: [{ materiaId: aula.materia.id, faltaId: falta.id }],
+      });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function handleFalteiDiaTodo() {
+    if (ocupado || encontrosPendentesHoje.length === 0) return;
+    setOcupado(true);
+    try {
+      const criadas = await registrarFaltasEmLote(
+        encontrosPendentesHoje.map((aula) => ({
+          materiaId: aula.materia.id,
+          falta: {
+            data: dataHojeIso,
+            horas: aula.encontro.duracaoHoras,
+            encontroId: aula.encontro.id,
+          },
+        })),
+      );
+      const totalHoras = criadas.reduce((acc, item) => acc + item.falta.horas, 0);
+      setToast({
+        mensagem: `Faltas registradas para ${criadas.length} ${criadas.length === 1 ? 'encontro' : 'encontros'} (+${formatarHoras(totalHoras)}).`,
+        itensParaDesfazer: criadas.map((item) => ({
+          materiaId: item.materiaId,
+          faltaId: item.falta.id,
+        })),
+      });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function handleDesfazerToast() {
+    if (!toast || ocupado) return;
+    const itens = toast.itensParaDesfazer;
+    setOcupado(true);
+    setToast(null);
+    try {
+      if (itens.length === 1) {
+        await removerFalta(itens[0].materiaId, itens[0].faltaId);
+      } else if (itens.length > 1) {
+        await removerFaltasEmLote(itens);
+      }
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   if (loading) {
     return null;
@@ -158,13 +252,29 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
           aria-label="Aulas de Hoje"
           className="lg:col-span-5 flex flex-col gap-gutter-md"
         >
-          <div className="flex items-baseline justify-between gap-gutter-sm">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Aulas de Hoje
-            </h2>
-            <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {aulasDeHoje.length} {aulasDeHoje.length === 1 ? 'encontro' : 'encontros'}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-baseline gap-gutter-sm">
+              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                Aulas de Hoje
+              </h2>
+              <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {aulasDeHoje.length} {aulasDeHoje.length === 1 ? 'encontro' : 'encontros'}
+              </span>
+            </div>
+
+            {aulasDeHoje.length > 0 && (
+              <button
+                type="button"
+                disabled={ocupado || encontrosPendentesHoje.length === 0}
+                onClick={handleFalteiDiaTodo}
+                className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change"
+              >
+                <MaterialIcon name="event_busy" className="text-[16px]" />
+                <span>
+                  {encontrosPendentesHoje.length === 0 ? 'Dia registrado' : 'Faltei o dia todo'}
+                </span>
+              </button>
+            )}
           </div>
 
           {aulasDeHoje.length === 0 ? (
@@ -182,13 +292,23 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
             </div>
           ) : (
             <ul className="flex flex-col gap-gutter-sm">
-              {aulasDeHoje.map((aula) => (
-                <li key={aula.encontro.id} data-testid="aula-hoje-item">
-                  <Link
-                    href={`/materias/${aula.materia.id}`}
-                    className="flex items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+              {aulasDeHoje.map((aula) => {
+                const faltaRegistrada = encontroJaRegistradoNaData(
+                  aula.materia,
+                  aula.encontro.id,
+                  dataHojeIso,
+                );
+
+                return (
+                  <li
+                    key={aula.encontro.id}
+                    data-testid="aula-hoje-item"
+                    className="flex items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-md"
                   >
-                    <div className="flex items-center gap-gutter-md min-w-0">
+                    <Link
+                      href={`/materias/${aula.materia.id}`}
+                      className="flex items-center gap-gutter-md min-w-0 flex-1 hover:opacity-85 transition-opacity duration-state-change"
+                    >
                       <div className="w-10 h-10 shrink-0 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface flex items-center justify-center text-navy dark:text-dark-primary">
                         <MaterialIcon name={aula.materia.icone} className="text-[20px]" />
                       </div>
@@ -206,14 +326,30 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                           </span>
                         </span>
                       </div>
-                    </div>
-                    <MaterialIcon
-                      name="chevron_right"
-                      className="text-[20px] shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                    />
-                  </Link>
-                </li>
-              ))}
+                    </Link>
+
+                    {faltaRegistrada ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="shrink-0 inline-flex items-center gap-gutter-xs rounded border border-light-warning/40 dark:border-dark-warning/40 bg-light-warning-container dark:bg-dark-warning-container px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-warning-container dark:text-dark-on-warning-container"
+                      >
+                        <MaterialIcon name="check" className="text-[15px]" />
+                        <span>Registrada</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={ocupado}
+                        onClick={() => handleRegistrarFaltaEncontro(aula)}
+                        className="shrink-0 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-sm py-gutter-xs font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container disabled:opacity-50 transition-colors duration-state-change"
+                      >
+                        + Falta
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
@@ -316,6 +452,23 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
           )}
         </section>
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-md rounded bg-light-primary text-light-on-primary dark:bg-dark-inverse-surface dark:text-dark-inverse-on-surface px-gutter-lg py-gutter-md max-w-[calc(100vw-2rem)]"
+        >
+          <span className="font-body text-body-md">{toast.mensagem}</span>
+          <button
+            type="button"
+            onClick={handleDesfazerToast}
+            className="font-label text-label-lg underline shrink-0 hover:opacity-80"
+          >
+            Desfazer
+          </button>
+        </div>
+      )}
     </div>
   );
 }
