@@ -2,10 +2,13 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  AtualizarRegistroHistoricoInput,
   AvaliacaoInput,
   Falta,
   FaltaInput,
   FaltaUpdateInput,
+  FecharSemestreInput,
+  HistoricoRapidoInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
@@ -67,6 +70,20 @@ interface SemestraContextValue {
   adicionarTarefa: (materiaId: string, input: TarefaInput) => Promise<Tarefa>;
   alternarTarefa: (materiaId: string, tarefaId: string) => Promise<Tarefa>;
   excluirTarefa: (materiaId: string, tarefaId: string) => Promise<void>;
+  lancarHistoricoRapido: (input: HistoricoRapidoInput) => Promise<{
+    semestre: Semestre;
+    materia: Materia;
+    semestreCriado: boolean;
+  }>;
+  atualizarRegistroHistorico: (
+    materiaId: string,
+    input: AtualizarRegistroHistoricoInput,
+  ) => Promise<Materia>;
+  fecharSemestre: (input: FecharSemestreInput) => Promise<{
+    semestreArquivado: Semestre;
+    novoSemestre: Semestre;
+    materiasAtualizadas: Materia[];
+  }>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -329,6 +346,33 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const lancarHistoricoRapido = useCallback(
+    async (input: HistoricoRapidoInput) => {
+      const resultado = await repo.lancarHistoricoRapido(input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarRegistroHistorico = useCallback(
+    async (materiaId: string, input: AtualizarRegistroHistoricoInput) => {
+      const atualizada = await repo.atualizarRegistroHistorico(materiaId, input);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const fecharSemestre = useCallback(
+    async (input: FecharSemestreInput) => {
+      const resultado = await repo.fecharSemestre(input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       const preferencias = await repo.salvarPreferencias({ tema });
@@ -370,6 +414,9 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       adicionarTarefa,
       alternarTarefa,
       excluirTarefa,
+      lancarHistoricoRapido,
+      atualizarRegistroHistorico,
+      fecharSemestre,
       alterarTema,
       recarregar,
     }),
@@ -400,6 +447,9 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       adicionarTarefa,
       alternarTarefa,
       excluirTarefa,
+      lancarHistoricoRapido,
+      atualizarRegistroHistorico,
+      fecharSemestre,
       alterarTema,
       recarregar,
     ],

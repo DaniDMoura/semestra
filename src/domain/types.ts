@@ -10,6 +10,23 @@ export type SituacaoMateria =
   | 'Reprovado por falta'
   | 'Trancado';
 
+export type SituacaoHistorico =
+  | 'Aprovado'
+  | 'Aprovado via VS'
+  | 'Dispensado'
+  | 'Reprovado por nota'
+  | 'Reprovado por falta'
+  | 'Trancado';
+
+export const SITUACOES_HISTORICO: SituacaoHistorico[] = [
+  'Aprovado',
+  'Aprovado via VS',
+  'Dispensado',
+  'Reprovado por nota',
+  'Reprovado por falta',
+  'Trancado',
+];
+
 export type ModoMedia = 'simples' | 'ponderada';
 
 export type IconeMateria =
@@ -227,6 +244,38 @@ export interface RegistroFaltaEmLoteItem {
 export interface ResultadoFaltaEmLote {
   materiaId: string;
   falta: Falta;
+}
+
+export interface HistoricoRapidoInput {
+  nome: string;
+  semestreNome: string;
+  cargaHoraria: number;
+  situacao: SituacaoHistorico;
+  notaFinal: number | null;
+  icone?: IconeMateria;
+}
+
+export interface AtualizarRegistroHistoricoInput {
+  nome?: string;
+  cargaHoraria?: number;
+  situacao?: SituacaoHistorico;
+  notaFinal?: number | null;
+}
+
+export interface FecharSemestreMateriaInput {
+  materiaId: string;
+  situacao: SituacaoHistorico;
+  notaFinal: number | null;
+}
+
+export interface FecharSemestreInput {
+  semestreId: string;
+  materias: FecharSemestreMateriaInput[];
+  proximoSemestre: {
+    nome: string;
+    dataInicio: string;
+    dataFim: string;
+  };
 }
 export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
   { id: 'account_tree', label: 'Estruturas / Grafos' },
