@@ -14,4 +14,4 @@ Single-context (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agent
 
 ### Design system
 
-UI tokens, dark/light surfaces, typography, and mobile/desktop screen layouts from Stitch (`Semestra Academic Planner`). Read `docs/design-system.md` before creating or modifying screens, themes, or visual components.
+Before creating or modifying screens, themes, or visual components, read `docs/design-system.md`.

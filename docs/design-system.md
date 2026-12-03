@@ -1,48 +1,22 @@
 # Semestra — Design System & Screen Reference
 
-- **Stitch Project:** `Semestra Academic Planner` (`projects/808615340233074606`)
-- **Design System:** `semestra — Editorial Academic`
-- **Aesthetic:** Editorial Minimalism — warm off-white paper surfaces, ink-black typography, deep midnight navy (`#071732`) hero/anchor containers, hairline `1px` borders (`outline-variant`), flat elevation (no drop shadows, no glassmorphism, no `backdrop-blur`), serif display/headlines paired with humanist sans and tabular monospace metrics.
-- **Canonical Vocabulary:** [`GLOSSARY.md`](../GLOSSARY.md)
-- **Tailwind Config:** [`tailwind.config.ts`](../tailwind.config.ts) (`darkMode: 'class'`)
+- **Stitch Project:** `Semestra Academic Planner` (`projects/808615340233074606`, theme `semestra — Editorial Academic`)
+- **Aesthetic:** Editorial Minimalism — warm off-white paper surfaces, ink-black typography, deep midnight navy (`navy`) hero/anchor containers, hairline `1px` borders (`outline-variant`), flat elevation (no drop shadows, glassmorphism, or `backdrop-blur`), serif display/headlines (`font-display`/`font-headline`) paired with humanist sans (`font-body`/`font-label`) and tabular monospace metrics (`font-metric tabular-nums`).
+- **Single sources of truth (do not duplicate values here):**
+  - Color, typography, spacing, border-radius, and motion tokens: [`tailwind.config.ts`](../tailwind.config.ts) (`darkMode: 'class'`)
+  - Canonical `Matéria` icons (`ICONES_MATERIA`): [`src/domain/types.ts`](../src/domain/types.ts)
+  - Canonical domain vocabulary: [`GLOSSARY.md`](../GLOSSARY.md)
 
 ---
 
-## 1. Design Tokens
+## 1. Visual & Formatting Conventions
 
-### 1.1 Brand & Subject Accents
-| Token | Hex | Usage |
-|---|---|---|
-| `navy` | `#071732` | Hero cards, primary buttons, active tabs/nav, brand wordmark, icons |
-| `on-navy` | `#FFFFFF` | Primary text/icons on `navy` |
-| `navy-tint` | `#EDF0FF` | Highlighted info/simulator callout box |
-| `navy-muted` | `#394764` | Dividers, progress tracks, chart gridlines inside `navy` cards |
-| `subject-terracotta` | `#B45309` | Optional subject dot accent |
-| `subject-forest` | `#15803D` | Optional subject dot accent |
-| `subject-plum` | `#6D28D9` | Optional subject dot accent |
-| `subject-teal` | `#0F766E` | Optional subject dot accent |
-| `subject-crimson` | `#B91C1C` | Optional subject dot accent |
-
-### 1.2 Light & Dark Surface / Semantic Tokens
-- **Light (`light-*`):** surface `#FBF8FB`, card paper `#FFFFFF`, container low `#F5F3F6`, high `#EAE7EA`, on-surface `#1B1B1E`, on-surface-variant `#45474D`, outline `#75777E`, hairline `#C5C6CE`, success `#006D30` / `#C5FFCA`, warning `#9B4500` / `#FFDBCA`, error `#BA1A1A` / `#FFDAD6`.
-- **Dark (`dark-*`):** surface `#131315`, card paper `#0E0E10`, container low `#1B1B1E`, high `#292A2C`, on-surface `#E4E2E4`, on-surface-variant `#C5C6CE`, outline `#8F9098`, hairline `#45474D`, primary `#B8C6EA` / `#071732`, success `#79DB8D` / `#005323`, warning `#FFB68E` / `#763300`, error `#FFB4AB` / `#93000A`.
-- Full token definitions live in [`tailwind.config.ts`](../tailwind.config.ts).
-
-### 1.3 Typography & Icons
-- `Crimson Pro` (`500, 600, 700, italic 500`) → `font-display`, `font-headline` (`display-lg` 40px, `display-lg-mobile` 30px, `headline-lg` 28px, `headline-md` 22px)
-- `Lato` (`400, 700`) → `font-title`, `font-body`, `font-label` (`title-lg` 18px, `title-md` 16px, `body-md` 14px, `body-sm` 12px, `label-lg` 14px, `label-sm` 11px)
-- `Spline Sans Mono` (`500, 600`) + `tabular-nums` → `font-metric` (`metric-lg` 24px, `metric-sm` 13px) for grades, CR, hours, dates, and times
-- `Material Symbols Outlined` (`FILL 1` on active nav icons); 8 canonical subject icons: `account_tree`, `database`, `functions`, `assignment`, `lan`, `code`, `menu_book`, `science`.
-
-### 1.4 Spacing, Radii & Motion
-- **Spacing:** `gutter-xs` 4px, `gutter-sm` 8px, `gutter-md` 12px, `gutter-lg` 16px, `gutter-xl` 24px, `section` 28px, `page-margin` 20px.
-- **Radii:** `sm` 4px, `DEFAULT` 8px (buttons, inputs, rows), `md` 12px (cards, hero containers), `lg` 16px, `xl` 24px (bottom sheets `rounded-t-xl`), `full` 9999px (badges, progress bars, icon buttons).
-- **Motion:** `state-change` 120ms ease-out, `surface-enter` 220ms cubic-bezier(0.2, 0, 0, 1), `surface-exit` 150ms cubic-bezier(0.3, 0, 1, 1). Avoid `transition-all`.
-
-### 1.5 Voice & Formatting (pt-BR)
-- Decimal comma for grades/CR (`7,84`, `6,0`, `+0,18`).
-- Course hours with `h` (`1800h / 3200h`, `Faltam 1400h`).
-- Dates `dd/mm` or `dd/mm/yyyy`.
+- **Motion:** Use explicit transition properties (e.g. `transition-colors`, `transition-opacity`) with the durations in `tailwind.config.ts`.
+- **Icons:** `Material Symbols Outlined`; active nav icons use `font-variation-settings: 'FILL' 1`.
+- **Formatting (pt-BR):**
+  - Decimal comma for grades/CR (`7,84`, `6,0`, `+0,18`).
+  - Course hours with `h` (`1800h / 3200h`, `Faltam 1400h`).
+  - Dates `dd/mm` or `dd/mm/yyyy`.
 
 ---
 
