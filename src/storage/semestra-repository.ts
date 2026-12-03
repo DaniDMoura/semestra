@@ -3,6 +3,7 @@ import {
   Avaliacao,
   AvaliacaoInput,
   Curso,
+  CursoUpdateInput,
   Encontro,
   EncontroInput,
   Falta,
@@ -25,6 +26,7 @@ import {
   SemestraBackup,
   SemestraState,
   Semestre,
+  SemestreUpdateInput,
   Tarefa,
   TarefaInput,
   Trabalho,
@@ -33,6 +35,7 @@ import {
 import { determinarSituacaoPorNotas } from '@/domain/notas';
 import { resolverSituacaoComFaltas } from '@/domain/faltas';
 import { inferirDatasPorNomeSemestre, situacaoAceitaNotaFinal } from '@/domain/historico';
+import { validarBackupJson } from '@/domain/backup';
 import {
   IndexedDbOptions,
   openSemestraDatabase,
@@ -63,7 +66,9 @@ export interface SemestraRepository {
   pularOnboarding(): Promise<SemestraState>;
   carregarDadosDemonstracao(): Promise<SemestraState>;
   criarSemestre(input: NovoSemestreInput): Promise<Semestre>;
+  atualizarSemestre(semestreId: string, input: SemestreUpdateInput): Promise<Semestre>;
   definirSemestreAtivo(semestreId: string): Promise<Semestre[]>;
+  atualizarCurso(input: CursoUpdateInput): Promise<Curso>;
   criarMateria(input: MateriaInput): Promise<Materia>;
   atualizarMateria(materiaId: string, input: MateriaUpdateInput): Promise<Materia>;
   excluirMateria(materiaId: string): Promise<void>;
@@ -102,6 +107,7 @@ export interface SemestraRepository {
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
+  limparTodosOsDados(): Promise<SemestraState>;
 }
 
 export function createSemestraRepository(options?: IndexedDbOptions): SemestraRepository {
@@ -261,6 +267,126 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     return novo;
   }
 
+  async function atualizarSemestre(
+    semestreId: string,
+    input: SemestreUpdateInput,
+  ): Promise<Semestre> {
+    const nome = input.nome.trim();
+    if (!nome) {
+      throw new Error('Nome do semestre é obrigatório.');
+    }
+    if (!input.dataInicio || !input.dataFim) {
+      throw new Error('Datas de início e término do semestre são obrigatórias.');
+    }
+
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.semestres.find((s) => s.id === semestreId);
+    if (!existente) {
+      throw new Error(`Semestre não encontrado: ${semestreId}`);
+    }
+
+    const atualizado: Semestre = {
+      ...existente,
+      nome,
+      dataInicio: input.dataInicio,
+      dataFim: input.dataFim,
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_SEMESTRES], 'readwrite');
+      tx.objectStore(STORE_SEMESTRES).put(atualizado);
+      await transactionComplete(tx);
+    });
+
+    return atualizado;
+  }
+
+  async function atualizarCurso(input: CursoUpdateInput): Promise<Curso> {
+    const faculdade = input.faculdade.trim();
+    const nome = input.nome.trim();
+    if (!faculdade || !nome) {
+      throw new Error('Nome da faculdade e nome do curso são obrigatórios.');
+    }
+    if (!Number.isFinite(input.cargaHorariaTotal) || input.cargaHorariaTotal <= 0) {
+      throw new Error('Carga horária total deve ser maior que zero.');
+    }
+    if (
+      !Number.isFinite(input.limiteFaltasPercentual) ||
+      input.limiteFaltasPercentual < 0 ||
+      input.limiteFaltasPercentual > 100
+    ) {
+      throw new Error('Limite padrão de faltas deve estar entre 0% e 100%.');
+    }
+
+    const { mediaDireta, faixaVsMin, notaMinimaVs } = input.regrasAprovacao;
+    if (
+      !Number.isFinite(mediaDireta) ||
+      !Number.isFinite(faixaVsMin) ||
+      !Number.isFinite(notaMinimaVs) ||
+      faixaVsMin < 0 ||
+      mediaDireta > 10 ||
+      faixaVsMin > mediaDireta ||
+      notaMinimaVs < 0 ||
+      notaMinimaVs > 10
+    ) {
+      throw new Error('Regras de aprovação inválidas. Verifique os valores entre 0 e 10.');
+    }
+
+    const inicioCurso = input.inicioCurso?.trim() || undefined;
+    const previsaoTermino = input.previsaoTermino?.trim() || undefined;
+
+    const cursoAtualizado: Curso = {
+      faculdade,
+      nome,
+      cargaHorariaTotal: input.cargaHorariaTotal,
+      ...(inicioCurso ? { inicioCurso } : {}),
+      ...(previsaoTermino ? { previsaoTermino } : {}),
+      limiteFaltasPercentual: input.limiteFaltasPercentual,
+      regrasAprovacao: {
+        mediaDireta,
+        faixaVsMin,
+        notaMinimaVs,
+      },
+    };
+
+    const estadoAtual = await carregarEstado();
+    const semestresArquivadosIds = new Set(
+      estadoAtual.semestres.filter((s) => s.arquivado).map((s) => s.id),
+    );
+
+    const materiasRecalculadas: Materia[] = [];
+    for (const materia of estadoAtual.materias) {
+      if (semestresArquivadosIds.has(materia.semestreId)) continue;
+      const comSituacaoNotas: Materia = {
+        ...materia,
+        situacao: determinarSituacaoPorNotas(materia, cursoAtualizado.regrasAprovacao),
+      };
+      const novaSituacao = resolverSituacaoComFaltas(comSituacaoNotas);
+      if (novaSituacao !== materia.situacao) {
+        materiasRecalculadas.push({
+          ...materia,
+          situacao: novaSituacao,
+        });
+      }
+    }
+
+    await withDb(async (db) => {
+      const stores =
+        materiasRecalculadas.length > 0 ? [STORE_META, STORE_MATERIAS] : [STORE_META];
+      const tx = db.transaction(stores, 'readwrite');
+      tx.objectStore(STORE_META).put({ key: 'curso', value: cursoAtualizado });
+      if (materiasRecalculadas.length > 0) {
+        const materiasStore = tx.objectStore(STORE_MATERIAS);
+        for (const materia of materiasRecalculadas) {
+          materiasStore.put(materia);
+        }
+      }
+      await transactionComplete(tx);
+    });
+
+    return cursoAtualizado;
+  }
+
   async function definirSemestreAtivo(semestreId: string): Promise<Semestre[]> {
     const estadoAtual = await carregarEstado();
     const existe = estadoAtual.semestres.some((s) => s.id === semestreId);
@@ -310,34 +436,21 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     };
   }
 
-  function validarBackup(payload: unknown): SemestraBackup {
-    if (!payload || typeof payload !== 'object') {
-      throw new Error('Arquivo JSON inválido.');
-    }
-    const candidate = payload as Partial<SemestraBackup>;
-    if (candidate.schemaVersion !== 1 || !candidate.data || typeof candidate.data !== 'object') {
-      throw new Error('Versão ou estrutura de backup não suportada.');
-    }
-    const { data } = candidate;
-    if (!Array.isArray(data.semestres) || !Array.isArray(data.materias)) {
-      throw new Error('Backup incompleto: semestres ou matérias ausentes.');
-    }
-    return candidate as SemestraBackup;
+  async function importarSnapshot(payload: unknown): Promise<SemestraState> {
+    const backup = validarBackupJson(payload);
+    return gravarEstadoCompleto(backup.data);
   }
 
-  async function importarSnapshot(payload: unknown): Promise<SemestraState> {
-    const backup = validarBackup(payload);
-    const estadoNormalizado: SemestraState = {
-      curso: backup.data.curso ?? null,
-      preferencias: {
-        ...PREFERENCIAS_PADRAO,
-        ...(backup.data.preferencias ?? {}),
-        onboardingConcluido: true,
-      },
-      semestres: backup.data.semestres,
-      materias: backup.data.materias,
-    };
-    return gravarEstadoCompleto(estadoNormalizado);
+  async function limparTodosOsDados(): Promise<SemestraState> {
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_META, STORE_SEMESTRES, STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_META).clear();
+      tx.objectStore(STORE_SEMESTRES).clear();
+      tx.objectStore(STORE_MATERIAS).clear();
+      await transactionComplete(tx);
+    });
+
+    return carregarEstado();
   }
 
   function normalizarEncontros(encontros: EncontroInput[], salaPadrao?: string): Encontro[] {
@@ -1071,7 +1184,9 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     pularOnboarding,
     carregarDadosDemonstracao,
     criarSemestre,
+    atualizarSemestre,
     definirSemestreAtivo,
+    atualizarCurso,
     criarMateria,
     atualizarMateria,
     excluirMateria,
@@ -1095,5 +1210,6 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
+    limparTodosOsDados,
   };
 }

@@ -177,6 +177,22 @@ export interface NovoSemestreInput {
   ativar?: boolean;
 }
 
+export interface SemestreUpdateInput {
+  nome: string;
+  dataInicio: string;
+  dataFim: string;
+}
+
+export interface CursoUpdateInput {
+  faculdade: string;
+  nome: string;
+  cargaHorariaTotal: number;
+  inicioCurso?: string;
+  previsaoTermino?: string;
+  limiteFaltasPercentual: number;
+  regrasAprovacao: RegrasAprovacao;
+}
+
 export interface EncontroInput {
   id?: string;
   diaSemana: DiaSemana;
