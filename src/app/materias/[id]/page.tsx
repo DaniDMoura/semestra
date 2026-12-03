@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
 import { calcularMediaAtual, calcularResumoFaltas } from '@/domain/calculations';
 import {
@@ -17,11 +17,26 @@ import { MateriaTarefasInfoTab } from '@/components/MateriaTarefasInfoTab';
 
 type SubAbaMateria = 'notas' | 'faltas' | 'tarefas';
 
-export default function DetalheMateriaPage() {
+function resolverSubAba(valor: string | null): SubAbaMateria {
+  if (valor === 'faltas' || valor === 'tarefas' || valor === 'notas') {
+    return valor;
+  }
+  return 'notas';
+}
+
+function DetalheMateriaContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
   const materiaId = typeof params?.id === 'string' ? params.id : '';
   const { state, loading } = useSemestra();
-  const [abaAtiva, setAbaAtiva] = useState<SubAbaMateria>('notas');
+  const [abaAtiva, setAbaAtiva] = useState<SubAbaMateria>(() => resolverSubAba(tabParam));
+
+  useEffect(() => {
+    if (tabParam) {
+      setAbaAtiva(resolverSubAba(tabParam));
+    }
+  }, [tabParam]);
 
   if (loading) {
     return null;
@@ -185,5 +200,13 @@ export default function DetalheMateriaPage() {
         {abaAtiva === 'tarefas' && <MateriaTarefasInfoTab materia={materia} />}
       </div>
     </div>
+  );
+}
+
+export default function DetalheMateriaPage() {
+  return (
+    <Suspense fallback={null}>
+      <DetalheMateriaContent />
+    </Suspense>
   );
 }
