@@ -11,6 +11,7 @@ import {
   formatarNotaPtBr,
 } from '@/domain/formatters';
 import { MaterialIcon } from '@/components/MaterialIcon';
+import { MateriaNotasTab } from '@/components/MateriaNotasTab';
 import { MateriaFaltasTab } from '@/components/MateriaFaltasTab';
 import { MateriaTarefasInfoTab } from '@/components/MateriaTarefasInfoTab';
 
@@ -20,7 +21,7 @@ export default function DetalheMateriaPage() {
   const params = useParams<{ id: string }>();
   const materiaId = typeof params?.id === 'string' ? params.id : '';
   const { state, loading } = useSemestra();
-  const [abaAtiva, setAbaAtiva] = useState<SubAbaMateria>('faltas');
+  const [abaAtiva, setAbaAtiva] = useState<SubAbaMateria>('notas');
 
   if (loading) {
     return null;
@@ -46,7 +47,7 @@ export default function DetalheMateriaPage() {
   }
 
   const resumoFaltas = calcularResumoFaltas(materia);
-  const mediaAtual = calcularMediaAtual(materia);
+  const mediaAtual = calcularMediaAtual(materia, state.curso?.regrasAprovacao);
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -177,20 +178,11 @@ export default function DetalheMateriaPage() {
 
       {/* Conteúdo da sub-aba ativa */}
       <div role="tabpanel">
+        {abaAtiva === 'notas' && <MateriaNotasTab materia={materia} />}
+
         {abaAtiva === 'faltas' && <MateriaFaltasTab materia={materia} />}
 
         {abaAtiva === 'tarefas' && <MateriaTarefasInfoTab materia={materia} />}
-
-        {abaAtiva === 'notas' && (
-          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Avaliações & Notas
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Acompanhe suas Avaliações, Trabalhos, VR e VS nesta aba.
-            </p>
-          </section>
-        )}
       </div>
     </div>
   );

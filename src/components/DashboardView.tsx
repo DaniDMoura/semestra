@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSemestra } from '@/context/SemestraProvider';
 import {
   AulaDeHoje,
+  calcularCR,
   calcularMediaAtual,
   calcularProgressoCurso,
   calcularProgressoSemestre,
@@ -69,6 +70,11 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
   const progressoSemestre = useMemo(
     () => calcularProgressoSemestre(semestreAtivo, hoje),
     [semestreAtivo, hoje],
+  );
+
+  const resumoCR = useMemo(
+    () => calcularCR(state.materias, semestreAtivo?.id, state.curso?.regrasAprovacao),
+    [state.materias, semestreAtivo?.id, state.curso?.regrasAprovacao],
   );
 
   const aulasDeHoje = useMemo(
@@ -165,12 +171,12 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
         </span>
       </header>
 
-      {/* Hero Card — Progresso do Curso & Semestre Ativo */}
+      {/* Hero Card — Progresso do Curso, CR & Semestre Ativo */}
       <section
         aria-label="Progresso do Curso"
         className="rounded-md bg-navy text-on-navy p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl"
       >
-        <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+        <div className="lg:col-span-5 flex flex-col gap-gutter-md">
           <div className="flex items-start justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs min-w-0">
               <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
@@ -212,7 +218,40 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
           </div>
         </div>
 
-        <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-navy-muted pt-gutter-md lg:pt-0 lg:pl-gutter-xl flex flex-col justify-between gap-gutter-sm">
+        {/* CR Atual & CR Projetado */}
+        <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-navy-muted pt-gutter-md lg:pt-0 lg:pl-gutter-xl grid grid-cols-2 gap-gutter-md items-center">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
+              CR Atual
+            </span>
+            <span className="font-metric text-metric-lg tabular-nums text-on-navy">
+              {resumoCR.crAtual !== null ? formatarNotaPtBr(resumoCR.crAtual, 2) : '—'}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs border-l border-navy-muted pl-gutter-md">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
+              CR Projetado
+            </span>
+            <div className="flex items-baseline gap-gutter-xs flex-wrap">
+              <span className="font-metric text-metric-lg tabular-nums text-on-navy">
+                {resumoCR.crProjetado !== null ? formatarNotaPtBr(resumoCR.crProjetado, 2) : '—'}
+              </span>
+              {resumoCR.variacao !== null && (
+                <span
+                  className={`font-metric text-metric-sm tabular-nums ${
+                    resumoCR.variacao >= 0 ? 'text-dark-success' : 'text-dark-warning'
+                  }`}
+                >
+                  {resumoCR.variacao >= 0 ? '+' : ''}
+                  {formatarNotaPtBr(resumoCR.variacao, 2)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-navy-muted pt-gutter-md lg:pt-0 lg:pl-gutter-xl flex flex-col justify-between gap-gutter-sm">
           <div className="flex items-baseline justify-between gap-gutter-sm">
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
@@ -391,7 +430,7 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
             <ul className="flex flex-col gap-gutter-sm">
               {materiasAtivas.map((materia) => {
                 const resumoFaltas = calcularResumoFaltas(materia);
-                const mediaAtual = calcularMediaAtual(materia);
+                const mediaAtual = calcularMediaAtual(materia, state.curso?.regrasAprovacao);
                 const faltasCriticas =
                   resumoFaltas.estourado ||
                   resumoFaltas.percentualConsumido >= 75 ||

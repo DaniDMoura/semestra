@@ -188,6 +188,23 @@ export interface TarefaInput {
   data?: string; // YYYY-MM-DD
 }
 
+export interface AvaliacaoInput {
+  titulo: string;
+  data?: string;
+  peso?: number;
+  notaMax?: number;
+  nota?: number | null;
+}
+
+export interface TrabalhoInput {
+  titulo: string;
+  data?: string;
+  avaliacaoVinculadaId?: string | null;
+  peso?: number;
+  notaMax?: number;
+  nota?: number | null;
+}
+
 export interface FaltaInput {
   data: string; // YYYY-MM-DD
   horas: number;

@@ -1,4 +1,6 @@
 import {
+  Avaliacao,
+  AvaliacaoInput,
   Curso,
   Encontro,
   EncontroInput,
@@ -14,13 +16,18 @@ import {
   Preferencias,
   REGRAS_APROVACAO_PADRAO,
   RegistroFaltaEmLoteItem,
+  RegistroVR,
+  RegistroVS,
   ResultadoFaltaEmLote,
   SemestraBackup,
   SemestraState,
   Semestre,
   Tarefa,
   TarefaInput,
+  Trabalho,
+  TrabalhoInput,
 } from '@/domain/types';
+import { determinarSituacaoPorNotas } from '@/domain/notas';
 import { resolverSituacaoComFaltas } from '@/domain/faltas';
 import {
   IndexedDbOptions,
@@ -56,6 +63,16 @@ export interface SemestraRepository {
   criarMateria(input: MateriaInput): Promise<Materia>;
   atualizarMateria(materiaId: string, input: MateriaUpdateInput): Promise<Materia>;
   excluirMateria(materiaId: string): Promise<void>;
+  salvarAvaliacao(
+    materiaId: string,
+    input: AvaliacaoInput,
+    avaliacaoId?: string,
+  ): Promise<Materia>;
+  excluirAvaliacao(materiaId: string, avaliacaoId: string): Promise<Materia>;
+  salvarTrabalho(materiaId: string, input: TrabalhoInput, trabalhoId?: string): Promise<Materia>;
+  excluirTrabalho(materiaId: string, trabalhoId: string): Promise<Materia>;
+  definirVR(materiaId: string, vr: RegistroVR | null): Promise<Materia>;
+  definirVS(materiaId: string, vs: RegistroVS | null): Promise<Materia>;
   registrarFalta(materiaId: string, input: FaltaInput): Promise<{ materia: Materia; falta: Falta }>;
   atualizarFalta(materiaId: string, faltaId: string, input: FaltaUpdateInput): Promise<Materia>;
   removerFalta(materiaId: string, faltaId: string): Promise<Materia>;
@@ -472,6 +489,192 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     });
   }
 
+  async function atualizarMateriaComNotas(
+    materiaId: string,
+    mutator: (materia: Materia) => Materia,
+  ): Promise<Materia> {
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
+    const modificada = mutator(existente);
+    const comSituacaoNotas: Materia = {
+      ...modificada,
+      situacao: determinarSituacaoPorNotas(modificada, regras),
+    };
+    const atualizada: Materia = {
+      ...comSituacaoNotas,
+      situacao: resolverSituacaoComFaltas(comSituacaoNotas),
+    };
+
+    return salvarMateriaAtualizada(atualizada);
+  }
+
+  async function salvarAvaliacao(
+    materiaId: string,
+    input: AvaliacaoInput,
+    avaliacaoId?: string,
+  ): Promise<Materia> {
+    return atualizarMateriaComNotas(materiaId, (materia) => {
+      const dataLimpa = input.data?.trim() || undefined;
+      const notaMax = input.notaMax ?? 10;
+
+      if (avaliacaoId) {
+        const existe = materia.avaliacoes.some((a) => a.id === avaliacaoId);
+        if (!existe) {
+          throw new Error(`Avaliação não encontrada: ${avaliacaoId}`);
+        }
+        return {
+          ...materia,
+          avaliacoes: materia.avaliacoes.map((a) =>
+            a.id === avaliacaoId
+              ? {
+                  ...a,
+                  titulo: input.titulo.trim(),
+                  data: dataLimpa,
+                  peso: input.peso,
+                  notaMax,
+                  nota: input.nota ?? null,
+                }
+              : a,
+          ),
+        };
+      }
+
+      const nova: Avaliacao = {
+        id: gerarId('av'),
+        titulo: input.titulo.trim(),
+        ...(dataLimpa ? { data: dataLimpa } : {}),
+        ...(input.peso !== undefined ? { peso: input.peso } : {}),
+        notaMax,
+        nota: input.nota ?? null,
+      };
+
+      return {
+        ...materia,
+        avaliacoes: [...materia.avaliacoes, nova],
+      };
+    });
+  }
+
+  async function excluirAvaliacao(materiaId: string, avaliacaoId: string): Promise<Materia> {
+    return atualizarMateriaComNotas(materiaId, (materia) => {
+      const avaliacoes = materia.avaliacoes.filter((a) => a.id !== avaliacaoId);
+      const trabalhos = materia.trabalhos.map((t) =>
+        t.avaliacaoVinculadaId === avaliacaoId ? { ...t, avaliacaoVinculadaId: null } : t,
+      );
+      const vr = materia.vr?.avaliacaoSubstituidaId === avaliacaoId ? null : materia.vr;
+
+      return {
+        ...materia,
+        avaliacoes,
+        trabalhos,
+        vr,
+      };
+    });
+  }
+
+  async function salvarTrabalho(
+    materiaId: string,
+    input: TrabalhoInput,
+    trabalhoId?: string,
+  ): Promise<Materia> {
+    return atualizarMateriaComNotas(materiaId, (materia) => {
+      const dataLimpa = input.data?.trim() || undefined;
+      const notaMax = input.notaMax ?? 10;
+      const avaliacaoVinculadaId = input.avaliacaoVinculadaId?.trim() || null;
+
+      if (trabalhoId) {
+        const existe = materia.trabalhos.some((t) => t.id === trabalhoId);
+        if (!existe) {
+          throw new Error(`Trabalho não encontrado: ${trabalhoId}`);
+        }
+        return {
+          ...materia,
+          trabalhos: materia.trabalhos.map((t) =>
+            t.id === trabalhoId
+              ? {
+                  ...t,
+                  titulo: input.titulo.trim(),
+                  data: dataLimpa,
+                  avaliacaoVinculadaId,
+                  peso: avaliacaoVinculadaId ? undefined : input.peso,
+                  notaMax,
+                  nota: input.nota ?? null,
+                }
+              : t,
+          ),
+        };
+      }
+
+      const novo: Trabalho = {
+        id: gerarId('trab'),
+        titulo: input.titulo.trim(),
+        ...(dataLimpa ? { data: dataLimpa } : {}),
+        avaliacaoVinculadaId,
+        ...(!avaliacaoVinculadaId && input.peso !== undefined ? { peso: input.peso } : {}),
+        notaMax,
+        nota: input.nota ?? null,
+      };
+
+      return {
+        ...materia,
+        trabalhos: [...materia.trabalhos, novo],
+      };
+    });
+  }
+
+  async function excluirTrabalho(materiaId: string, trabalhoId: string): Promise<Materia> {
+    return atualizarMateriaComNotas(materiaId, (materia) => ({
+      ...materia,
+      trabalhos: materia.trabalhos.filter((t) => t.id !== trabalhoId),
+    }));
+  }
+
+  async function definirVR(materiaId: string, vr: RegistroVR | null): Promise<Materia> {
+    return atualizarMateriaComNotas(materiaId, (materia) => {
+      if (!vr) {
+        return {
+          ...materia,
+          vr: null,
+          avaliacoes: materia.avaliacoes.map((a) => ({ ...a, faltou: false })),
+        };
+      }
+
+      const alvoExiste = materia.avaliacoes.some((a) => a.id === vr.avaliacaoSubstituidaId);
+      if (!alvoExiste) {
+        throw new Error(`Avaliação para VR não encontrada: ${vr.avaliacaoSubstituidaId}`);
+      }
+
+      return {
+        ...materia,
+        vr: {
+          avaliacaoSubstituidaId: vr.avaliacaoSubstituidaId,
+          nota: vr.nota ?? null,
+          ...(vr.data ? { data: vr.data } : {}),
+        },
+        avaliacoes: materia.avaliacoes.map((a) => ({
+          ...a,
+          faltou: a.id === vr.avaliacaoSubstituidaId,
+        })),
+      };
+    });
+  }
+
+  async function definirVS(materiaId: string, vs: RegistroVS | null): Promise<Materia> {
+    return atualizarMateriaComNotas(materiaId, (materia) => ({
+      ...materia,
+      vs: vs
+        ? {
+            nota: vs.nota ?? null,
+            ...(vs.data ? { data: vs.data } : {}),
+          }
+        : null,
+    }));
+  }
   function criarRegistroFalta(input: FaltaInput): Falta {
     if (!Number.isFinite(input.horas) || input.horas <= 0) {
       throw new Error('A quantidade de horas da falta deve ser maior que zero.');
@@ -656,7 +859,6 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
       await transactionComplete(tx);
     });
   }
-
   return {
     carregarEstado,
     salvarOnboarding,
@@ -667,6 +869,12 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     criarMateria,
     atualizarMateria,
     excluirMateria,
+    salvarAvaliacao,
+    excluirAvaliacao,
+    salvarTrabalho,
+    excluirTrabalho,
+    definirVR,
+    definirVS,
     registrarFalta,
     atualizarFalta,
     removerFalta,
