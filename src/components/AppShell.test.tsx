@@ -6,8 +6,10 @@ import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
 import { AppShell } from './AppShell';
 
+let mockPathname = '/';
+
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: vi.fn() }),
 }));
 
@@ -130,5 +132,48 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
       const persisted = await repository.carregarEstado();
       expect(persisted.semestres.some((s) => s.nome === '2027.1' && s.ativo)).toBe(true);
     });
+  });
+
+  it('oculta a barra de navegação inferior mobile em rotas de fluxo dedicado (/materias/nova, /materias/[id]/editar, /semestres/fechar)', async () => {
+    const rotasFluxo = ['/materias/nova', '/materias/mat_123/editar', '/semestres/fechar'];
+
+    for (const rota of rotasFluxo) {
+      mockPathname = rota;
+      const idb = new IDBFactory();
+      const repository = createSemestraRepository({
+        indexedDB: idb,
+        dbName: `ui-test-task-flow-${rota}`,
+      });
+      await repository.carregarDadosDemonstracao();
+
+      const { unmount } = render(
+        <SemestraProvider repository={repository}>
+          <AppShell>
+            <div>Fluxo {rota}</div>
+          </AppShell>
+        </SemestraProvider>,
+      );
+
+      expect(await screen.findByText(`Fluxo ${rota}`)).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: /Navegação inferior/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('complementary', { name: /Navegação principal/i })).toBeInTheDocument();
+      unmount();
+    }
+
+    // Restaura rota principal e confirma que a barra inferior reaparece
+    mockPathname = '/';
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-test-main-nav' });
+    await repository.carregarDadosDemonstracao();
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <div>Conteúdo principal</div>
+        </AppShell>
+      </SemestraProvider>,
+    );
+
+    expect(await screen.findByText('Conteúdo principal')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /Navegação inferior/i })).toBeInTheDocument();
   });
 });

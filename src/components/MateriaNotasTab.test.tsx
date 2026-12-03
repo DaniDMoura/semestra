@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
@@ -103,7 +103,9 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
     await user.click(screen.getByRole('button', { name: /Salvar avaliação/i }));
 
     expect(await screen.findByText('P1')).toBeInTheDocument();
-    expect(screen.getByTestId('hero-media')).toHaveTextContent('4,0');
+    await waitFor(() => {
+      expect(screen.getByTestId('hero-media')).toHaveTextContent('4,0');
+    });
 
     // Criar P2 pendente (peso 60, sem nota)
     await user.click(screen.getByRole('button', { name: /Nova Avaliação/i }));
@@ -111,6 +113,7 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
     await user.clear(screen.getByLabelText(/Peso/i));
     await user.type(screen.getByLabelText(/Peso/i), '60');
     await user.click(screen.getByRole('button', { name: /Salvar avaliação/i }));
+    expect((await screen.findAllByText('P2')).length).toBeGreaterThanOrEqual(1);
 
     // Vincular Trabalho (+1,4) na P1 -> P1 vira 5,4; Simulador na P2 = (6.0*100 - 5.4*40)/60 = 6,4
     await user.click(screen.getByRole('button', { name: /Novo Trabalho/i }));
@@ -120,7 +123,9 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
     await user.click(screen.getByRole('button', { name: /Salvar trabalho/i }));
 
     expect(await screen.findByText('Lista 1')).toBeInTheDocument();
-    expect(screen.getByTestId('hero-media')).toHaveTextContent('5,4');
+    await waitFor(() => {
+      expect(screen.getByTestId('hero-media')).toHaveTextContent('5,4');
+    });
 
     const simulador = screen.getByRole('region', { name: /Simulador de Nota/i });
     expect(within(simulador).getByText(/P2/i)).toBeInTheDocument();
@@ -162,19 +167,21 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
     await user.click(vrButtons[0]);
 
     // O botão VR na P2 deve ficar desabilitado (limite de 1 VR por Matéria)
-    const outroVrBtn = screen.getByRole('button', { name: /VR já utilizada/i });
+    const outroVrBtn = await screen.findByRole('button', { name: /VR já utilizada/i });
     expect(outroVrBtn).toBeDisabled();
 
     // Lança nota da VR = 5,0 -> média (5,0 + 5,0)/2 = 5,0 -> Em VS
-    const notaVrInput = screen.getByLabelText(/Nota da VR/i);
+    const notaVrInput = await screen.findByLabelText(/Nota da VR/i);
     await user.type(notaVrInput, '5,0');
     await user.click(screen.getByRole('button', { name: /Salvar VR/i }));
 
-    expect(await screen.findByTestId('hero-situacao')).toHaveTextContent('Em VS');
-    expect(screen.getByTestId('hero-media')).toHaveTextContent('5,0');
+    await waitFor(() => {
+      expect(screen.getByTestId('hero-situacao')).toHaveTextContent('Em VS');
+      expect(screen.getByTestId('hero-media')).toHaveTextContent('5,0');
+    });
 
     // Simula e registra VS = 7,5 -> fecha em 6,0 e situação Aprovado via VS
-    const vsSection = screen.getByRole('region', { name: /Verificação Suplementar/i });
+    const vsSection = await screen.findByRole('region', { name: /Verificação Suplementar/i });
     const notaVsInput = within(vsSection).getByLabelText(/Nota da VS/i);
     await user.type(notaVsInput, '7,5');
     await user.click(within(vsSection).getByRole('button', { name: /Simular VS/i }));
@@ -183,8 +190,10 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
     ).toBeInTheDocument();
 
     await user.click(within(vsSection).getByRole('button', { name: /Registrar VS/i }));
-    expect(await screen.findByTestId('hero-situacao')).toHaveTextContent('Aprovado via VS');
-    expect(screen.getByTestId('hero-media')).toHaveTextContent('6,0');
+    await waitFor(() => {
+      expect(screen.getByTestId('hero-situacao')).toHaveTextContent('Aprovado via VS');
+      expect(screen.getByTestId('hero-media')).toHaveTextContent('6,0');
+    });
   });
 });
 

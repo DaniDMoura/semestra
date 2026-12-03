@@ -3,16 +3,10 @@ import {
   Materia,
   REGRAS_APROVACAO_PADRAO,
   RegrasAprovacao,
+  SITUACOES_QUE_ENTRAM_NO_CR,
   SituacaoMateria,
   Trabalho,
 } from './types';
-
-const SITUACOES_CONCLUIDAS_COM_CR: ReadonlySet<SituacaoMateria> = new Set([
-  'Aprovado',
-  'Aprovado via VS',
-  'Reprovado por nota',
-  'Reprovado por falta',
-]);
 
 const SITUACOES_PRESERVADAS: ReadonlySet<SituacaoMateria> = new Set([
   'Reprovado por falta',
@@ -75,16 +69,17 @@ export function calcularSomaTrabalhosVinculados(
 export function calcularNotaAvaliacao(avaliacao: Avaliacao, materia: Materia): number | null {
   const substituidaPorVR = materia.vr?.avaliacaoSubstituidaId === avaliacao.id;
   const notaBase = substituidaPorVR ? (materia.vr?.nota ?? null) : (avaliacao.nota ?? null);
-  const { soma: somaTrabalhos, quantidadeComNota } = calcularSomaTrabalhosVinculados(
+
+  if (notaBase === null) {
+    return null;
+  }
+
+  const { soma: somaTrabalhos } = calcularSomaTrabalhosVinculados(
     avaliacao.id,
     materia.trabalhos,
   );
 
-  if (notaBase === null && quantidadeComNota === 0) {
-    return null;
-  }
-
-  return Math.min(avaliacao.notaMax, (notaBase ?? 0) + somaTrabalhos);
+  return Math.min(avaliacao.notaMax, notaBase + somaTrabalhos);
 }
 
 function montarComponentes(materia: Materia): ComponenteAvaliativo[] {
@@ -92,17 +87,12 @@ function montarComponentes(materia: Materia): ComponenteAvaliativo[] {
 
   for (const avaliacao of materia.avaliacoes) {
     const substituidaPorVR = materia.vr?.avaliacaoSubstituidaId === avaliacao.id;
-    const notaBase = substituidaPorVR ? (materia.vr?.nota ?? null) : (avaliacao.nota ?? null);
-    const { soma: somaTrabalhos, quantidadeComNota } = calcularSomaTrabalhosVinculados(
+    const { soma: somaTrabalhos } = calcularSomaTrabalhosVinculados(
       avaliacao.id,
       materia.trabalhos,
     );
-
-    const pendente = notaBase === null;
-    const notaEfetiva =
-      notaBase === null && quantidadeComNota === 0
-        ? null
-        : Math.min(avaliacao.notaMax, (notaBase ?? 0) + somaTrabalhos);
+    const notaEfetiva = calcularNotaAvaliacao(avaliacao, materia);
+    const pendente = notaEfetiva === null;
 
     componentes.push({
       id: avaliacao.id,
@@ -312,7 +302,7 @@ export function calcularCR(
       continue;
     }
 
-    if (SITUACOES_CONCLUIDAS_COM_CR.has(materia.situacao)) {
+    if (SITUACOES_QUE_ENTRAM_NO_CR.has(materia.situacao)) {
       const notaConcluida =
         materia.notaFinal !== undefined && materia.notaFinal !== null
           ? materia.notaFinal

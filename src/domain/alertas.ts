@@ -1,5 +1,5 @@
 import { calcularResumoFaltas } from './faltas';
-import { formatarDataDDMM, formatarHoras, formatarNotaPtBr } from './formatters';
+import { formatarDataDDMM, formatarHoras, formatarNotaPtBr, parseIsoLocal } from './formatters';
 import { calcularMediaFinalMateria } from './notas';
 import { IconeMateria, Materia, REGRAS_APROVACAO_PADRAO, RegrasAprovacao } from './types';
 
@@ -36,15 +36,6 @@ const JANELA_DIAS_AVALIACAO = 7;
 
 function inicioDiaLocal(data: Date): Date {
   return new Date(data.getFullYear(), data.getMonth(), data.getDate());
-}
-
-function parseIsoLocal(isoDate: string): Date | null {
-  const partes = isoDate.split('-').map(Number);
-  if (partes.length !== 3 || partes.some((n) => Number.isNaN(n))) {
-    return null;
-  }
-  const [ano, mes, dia] = partes;
-  return new Date(ano, mes - 1, dia);
 }
 
 function calcularDiasAte(isoDate: string, hojeInicio: Date): number | null {

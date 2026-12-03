@@ -77,11 +77,11 @@ describe('SemestraRepository — CRUD de Tarefas e Registro Rápido de Falta', (
     expect(redes.faltas).toHaveLength(1);
     expect(redes.situacao).toBe('Reprovado por falta');
 
-    // Desfazer falta restaura situação
+    // Desfazer falta restaura situação real pelas notas (Redes tem P1 = 7,8 sem pendentes -> Aprovado)
     await repo.removerFalta('mat_demo_redes', falta1.id);
     estado = await repo.carregarEstado();
     redes = estado.materias.find((m) => m.id === 'mat_demo_redes')!;
     expect(redes.faltas).toHaveLength(0);
-    expect(redes.situacao).toBe('Em curso');
+    expect(redes.situacao).toBe('Aprovado');
   });
 });

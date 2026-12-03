@@ -17,6 +17,22 @@ export function formatarNotaPtBr(valor: number, casasDecimais = 1): string {
   return valor.toFixed(casasDecimais).replace('.', ',');
 }
 
+export function formatarDataIsoLocal(data: Date): string {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+export function parseIsoLocal(isoDate: string): Date | null {
+  const partes = isoDate.split('-').map(Number);
+  if (partes.length !== 3 || partes.some((n) => Number.isNaN(n))) {
+    return null;
+  }
+  const [ano, mes, dia] = partes;
+  return new Date(ano, mes - 1, dia);
+}
+
 export function formatarDataDDMM(isoDate?: string): string {
   if (!isoDate) return '';
   const partes = isoDate.split('-');

@@ -27,6 +27,19 @@ export const SITUACOES_HISTORICO: SituacaoHistorico[] = [
   'Trancado',
 ];
 
+export const SITUACOES_QUE_SOMAM_HORAS: ReadonlySet<SituacaoMateria> = new Set([
+  'Aprovado',
+  'Aprovado via VS',
+  'Dispensado',
+]);
+
+export const SITUACOES_QUE_ENTRAM_NO_CR: ReadonlySet<SituacaoMateria> = new Set([
+  'Aprovado',
+  'Aprovado via VS',
+  'Reprovado por nota',
+  'Reprovado por falta',
+]);
+
 export type ModoMedia = 'simples' | 'ponderada';
 
 export type IconeMateria =

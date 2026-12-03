@@ -10,6 +10,7 @@ async function renderGradeDemo(
   dbName: string,
   dataReferencia: Date,
   abaInicial: 'grade' | 'agenda' = 'grade',
+  abrirNovaTarefaInicial = false,
 ) {
   const idb = new IDBFactory();
   const repository = createSemestraRepository({ indexedDB: idb, dbName });
@@ -17,7 +18,11 @@ async function renderGradeDemo(
 
   const view = render(
     <SemestraProvider repository={repository}>
-      <GradeAgendaView dataReferencia={dataReferencia} abaInicial={abaInicial} />
+      <GradeAgendaView
+        dataReferencia={dataReferencia}
+        abaInicial={abaInicial}
+        abrirNovaTarefaInicial={abrirNovaTarefaInicial}
+      />
     </SemestraProvider>,
   );
 
@@ -133,6 +138,43 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
     await user.click(novaCheckbox);
     await waitFor(() => {
       expect(screen.getByRole('checkbox', { name: /Estudar protocolo TCP/i })).toBeChecked();
+    });
+  });
+
+  it('permite escolher entre Tarefa e Avaliação no criador rápido da Agenda e persistir uma nova Avaliação', async () => {
+    const user = userEvent.setup();
+    const { repository } = await renderGradeDemo(
+      'ui-test-agenda-nova-avaliacao',
+      new Date(2026, 11, 2, 9, 0),
+      'agenda',
+      true,
+    );
+
+    // Alterna o criador rápido para Avaliação
+    await user.click(await screen.findByRole('button', { name: /^Avaliação$/i }));
+
+    await user.type(screen.getByLabelText(/Nome da avaliação/i), 'P3 Substitutiva');
+    await user.selectOptions(screen.getByLabelText(/Matéria/i), 'mat_demo_ed2');
+    await user.clear(screen.getByLabelText(/Peso/i));
+    await user.type(screen.getByLabelText(/Peso/i), '30');
+    await user.clear(screen.getByLabelText(/Nota máxima/i));
+    await user.type(screen.getByLabelText(/Nota máxima/i), '10');
+    await user.type(screen.getByLabelText(/Data \(opcional\)/i), '2026-12-06');
+
+    await user.click(screen.getByRole('button', { name: /Salvar avaliação/i }));
+
+    // Aparece na Agenda e persiste na Matéria
+    expect(await screen.findByText(/P3 Substitutiva · Estruturas de Dados II/i)).toBeInTheDocument();
+
+    await waitFor(async () => {
+      const estado = await repository.carregarEstado();
+      const ed2 = estado.materias.find((m) => m.id === 'mat_demo_ed2')!;
+      const novaAv = ed2.avaliacoes.find((a) => a.titulo === 'P3 Substitutiva');
+      expect(novaAv).toBeDefined();
+      expect(novaAv?.peso).toBe(30);
+      expect(novaAv?.notaMax).toBe(10);
+      expect(novaAv?.data).toBe('2026-12-06');
+      expect(novaAv?.nota).toBeNull();
     });
   });
 });

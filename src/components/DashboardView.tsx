@@ -432,7 +432,7 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                   Nenhuma matéria neste semestre
                 </p>
                 <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Cadastre suas matérias para acompanhar horários, faltas e notas em um só lugar.
+                  Cadastre suas matérias para acompanhar encontros, faltas e notas em um só lugar.
                 </p>
               </div>
               <Link

@@ -13,7 +13,7 @@ import {
   ItemAgenda,
   NOMES_MESES_PT_BR,
 } from '@/domain/agenda';
-import { formatarDataDDMM, formatarHoras } from '@/domain/formatters';
+import { formatarDataDDMM, formatarDataDDMMYYYY, formatarHoras } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
 type AbaGradeAgenda = 'grade' | 'agenda';
@@ -37,11 +37,7 @@ interface ToastFalta {
 
 const CABECALHO_CALENDARIO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 
-function formatarDataDDMMYYYY(isoDate: string): string {
-  const [ano, mes, dia] = isoDate.split('-');
-  if (!ano || !mes || !dia) return isoDate;
-  return `${dia}/${mes}/${ano}`;
-}
+type TipoNovoItemAgenda = 'tarefa' | 'avaliacao';
 
 export function GradeAgendaView({
   dataReferencia,
@@ -55,6 +51,7 @@ export function GradeAgendaView({
     adicionarTarefa,
     alternarTarefa,
     excluirTarefa,
+    salvarAvaliacao,
     registrarFalta,
     removerFalta,
   } = useSemestra();
@@ -69,11 +66,14 @@ export function GradeAgendaView({
   const [mesCalendario, setMesCalendario] = useState(hoje.getMonth());
   const [dataSelecionada, setDataSelecionada] = useState<string | null>(null);
 
-  // Estado do formulário rápido de nova Tarefa na Agenda
+  // Estado do formulário rápido de nova Tarefa ou Avaliação na Agenda
   const [formTarefaAberto, setFormTarefaAberto] = useState(abrirNovaTarefaInicial);
+  const [tipoNovoItem, setTipoNovoItem] = useState<TipoNovoItemAgenda>('tarefa');
   const [tituloTarefa, setTituloTarefa] = useState('');
   const [materiaTarefaId, setMateriaTarefaId] = useState('');
   const [dataTarefa, setDataTarefa] = useState('');
+  const [pesoAvaliacao, setPesoAvaliacao] = useState('');
+  const [notaMaxAvaliacao, setNotaMaxAvaliacao] = useState('10');
   const [salvandoTarefa, setSalvandoTarefa] = useState(false);
 
   const materiasAtivas = useMemo(
@@ -159,19 +159,40 @@ export function GradeAgendaView({
     setFormTarefaAberto(true);
   }
 
-  async function handleCriarTarefa(e: React.FormEvent<HTMLFormElement>) {
+  async function handleCriarItemAgenda(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const matId = materiaTarefaId || materiasAtivas[0]?.id;
     if (!matId || !tituloTarefa.trim() || salvandoTarefa) return;
 
     setSalvandoTarefa(true);
     try {
-      await adicionarTarefa(matId, {
-        titulo: tituloTarefa.trim(),
-        data: dataTarefa.trim() || undefined,
-      });
+      if (tipoNovoItem === 'avaliacao') {
+        const pesoNum = pesoAvaliacao.trim()
+          ? Number(pesoAvaliacao.replace(',', '.'))
+          : undefined;
+        const notaMaxNum = notaMaxAvaliacao.trim()
+          ? Number(notaMaxAvaliacao.replace(',', '.'))
+          : 10;
+
+        await salvarAvaliacao(matId, {
+          titulo: tituloTarefa.trim(),
+          data: dataTarefa.trim() || undefined,
+          ...(pesoNum !== undefined && Number.isFinite(pesoNum) && pesoNum > 0
+            ? { peso: pesoNum }
+            : {}),
+          notaMax: Number.isFinite(notaMaxNum) && notaMaxNum > 0 ? notaMaxNum : 10,
+          nota: null,
+        });
+      } else {
+        await adicionarTarefa(matId, {
+          titulo: tituloTarefa.trim(),
+          data: dataTarefa.trim() || undefined,
+        });
+      }
       setTituloTarefa('');
       setDataTarefa('');
+      setPesoAvaliacao('');
+      setNotaMaxAvaliacao('10');
       setFormTarefaAberto(false);
     } finally {
       setSalvandoTarefa(false);
@@ -399,28 +420,70 @@ export function GradeAgendaView({
               className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-primary disabled:opacity-50 transition-colors duration-state-change"
             >
               <MaterialIcon name="add_task" className="text-[18px]" />
-              <span>Nova tarefa</span>
+              <span>Nova tarefa / avaliação</span>
             </button>
           </div>
 
           {formTarefaAberto && (
             <form
-              onSubmit={handleCriarTarefa}
-              aria-label="Criar nova tarefa"
+              onSubmit={handleCriarItemAgenda}
+              aria-label={
+                tipoNovoItem === 'avaliacao' ? 'Criar nova avaliação' : 'Criar nova tarefa'
+              }
               className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-md"
             >
+              <div className="lg:col-span-12 flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-gutter-sm">
+                <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Tipo de registro
+                </span>
+                <div
+                  role="group"
+                  aria-label="Escolher tipo de item da Agenda"
+                  className="inline-grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={tipoNovoItem === 'tarefa'}
+                    onClick={() => setTipoNovoItem('tarefa')}
+                    className={`rounded-sm px-gutter-md py-gutter-xs font-label text-label-sm uppercase transition-colors duration-state-change ${
+                      tipoNovoItem === 'tarefa'
+                        ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    }`}
+                  >
+                    Tarefa
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={tipoNovoItem === 'avaliacao'}
+                    onClick={() => setTipoNovoItem('avaliacao')}
+                    className={`rounded-sm px-gutter-md py-gutter-xs font-label text-label-sm uppercase transition-colors duration-state-change ${
+                      tipoNovoItem === 'avaliacao'
+                        ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    }`}
+                  >
+                    Avaliação
+                  </button>
+                </div>
+              </div>
+
               <div className="lg:col-span-5 flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="agenda-tarefa-titulo"
                   className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
                 >
-                  Título da tarefa
+                  {tipoNovoItem === 'avaliacao' ? 'Nome da avaliação' : 'Título da tarefa'}
                 </label>
                 <input
                   id="agenda-tarefa-titulo"
                   type="text"
                   required
-                  placeholder="Ex.: Revisar slides da aula"
+                  placeholder={
+                    tipoNovoItem === 'avaliacao'
+                      ? 'Ex.: P2, Prova Final'
+                      : 'Ex.: Revisar slides da aula'
+                  }
                   value={tituloTarefa}
                   onChange={(e) => setTituloTarefa(e.target.value)}
                   className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md"
@@ -464,6 +527,44 @@ export function GradeAgendaView({
                 />
               </div>
 
+              {tipoNovoItem === 'avaliacao' && (
+                <>
+                  <div className="lg:col-span-6 flex flex-col gap-gutter-xs">
+                    <label
+                      htmlFor="agenda-avaliacao-peso"
+                      className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    >
+                      Peso (opcional)
+                    </label>
+                    <input
+                      id="agenda-avaliacao-peso"
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Ex.: 40 ou 1"
+                      value={pesoAvaliacao}
+                      onChange={(e) => setPesoAvaliacao(e.target.value)}
+                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                    />
+                  </div>
+                  <div className="lg:col-span-6 flex flex-col gap-gutter-xs">
+                    <label
+                      htmlFor="agenda-avaliacao-notamax"
+                      className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    >
+                      Nota máxima
+                    </label>
+                    <input
+                      id="agenda-avaliacao-notamax"
+                      type="text"
+                      inputMode="decimal"
+                      value={notaMaxAvaliacao}
+                      onChange={(e) => setNotaMaxAvaliacao(e.target.value)}
+                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                    />
+                  </div>
+                </>
+              )}
+
               <div className="lg:col-span-12 flex items-center justify-end gap-gutter-sm">
                 <button
                   type="button"
@@ -477,7 +578,7 @@ export function GradeAgendaView({
                   disabled={salvandoTarefa || !tituloTarefa.trim()}
                   className="rounded bg-navy text-on-navy px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-light-primary disabled:opacity-50 transition-colors duration-state-change"
                 >
-                  Salvar tarefa
+                  {tipoNovoItem === 'avaliacao' ? 'Salvar avaliação' : 'Salvar tarefa'}
                 </button>
               </div>
             </form>

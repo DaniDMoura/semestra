@@ -5,8 +5,9 @@ import {
   Materia,
   RegrasAprovacao,
   Semestre,
-  SituacaoMateria,
+  SITUACOES_QUE_SOMAM_HORAS,
 } from './types';
+import { parseIsoLocal } from './formatters';
 import { calcularMediaFinalMateria } from './notas';
 
 export { calcularResumoFaltas, type ResumoFaltas } from './faltas';
@@ -24,12 +25,6 @@ export {
   type ResumoCR,
 } from './notas';
 
-const SITUACOES_QUE_SOMAM_HORAS: ReadonlySet<SituacaoMateria> = new Set([
-  'Aprovado',
-  'Aprovado via VS',
-  'Dispensado',
-]);
-
 export interface ProgressoCurso {
   horasConcluidas: number;
   cargaHorariaTotal: number;
@@ -41,11 +36,6 @@ export interface AulaDeHoje {
   materia: Materia;
   encontro: Encontro;
   localExibicao: string;
-}
-
-function parseLocalDate(isoDate: string): Date {
-  const [ano, mes, dia] = isoDate.split('-').map(Number);
-  return new Date(ano, (mes || 1) - 1, dia || 1);
 }
 
 export function calcularProgressoCurso(
@@ -80,8 +70,12 @@ export function calcularProgressoSemestre(
 ): number {
   if (!semestre) return 0;
 
-  const inicio = parseLocalDate(semestre.dataInicio).getTime();
-  const fim = parseLocalDate(semestre.dataFim).getTime();
+  const inicioDate = parseIsoLocal(semestre.dataInicio);
+  const fimDate = parseIsoLocal(semestre.dataFim);
+  if (!inicioDate || !fimDate) return 0;
+
+  const inicio = inicioDate.getTime();
+  const fim = fimDate.getTime();
   const atual = new Date(
     referencia.getFullYear(),
     referencia.getMonth(),
