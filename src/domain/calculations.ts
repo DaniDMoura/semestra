@@ -1,4 +1,27 @@
-import { Curso, DiaSemana, Encontro, Materia, Semestre, SituacaoMateria } from './types';
+import {
+  Curso,
+  DiaSemana,
+  Encontro,
+  Materia,
+  RegrasAprovacao,
+  Semestre,
+  SituacaoMateria,
+} from './types';
+import { calcularMediaFinalMateria } from './notas';
+
+export {
+  calcularCR,
+  calcularMediaFinalMateria,
+  calcularMediaParcialMateria,
+  calcularNotaAvaliacao,
+  calcularSomaTrabalhosVinculados,
+  determinarSituacaoPorNotas,
+  simularNotaNecessaria,
+  simularNotaVS,
+  type ResultadoSimuladorNota,
+  type ResultadoSimuladorVS,
+  type ResumoCR,
+} from './notas';
 
 const SITUACOES_QUE_SOMAM_HORAS: ReadonlySet<SituacaoMateria> = new Set([
   'Aprovado',
@@ -140,48 +163,9 @@ export function calcularResumoFaltas(materia: Materia): ResumoFaltas {
   };
 }
 
-export function calcularMediaAtual(materia: Materia): number | null {
-  if (materia.notaFinal !== undefined && materia.notaFinal !== null) {
-    return materia.notaFinal;
-  }
-
-  const componentes: { nota: number; peso: number }[] = [];
-
-  for (const avaliacao of materia.avaliacoes) {
-    let notaBase = avaliacao.nota ?? null;
-
-    if (materia.vr && materia.vr.avaliacaoSubstituidaId === avaliacao.id && materia.vr.nota != null) {
-      notaBase = materia.vr.nota;
-    }
-
-    const trabalhosVinculados = materia.trabalhos.filter(
-      (t) => t.avaliacaoVinculadaId === avaliacao.id && t.nota != null,
-    );
-
-    if (notaBase === null && trabalhosVinculados.length === 0) {
-      continue;
-    }
-
-    const somaTrabalhos = trabalhosVinculados.reduce((acc, t) => acc + (t.nota ?? 0), 0);
-    const notaComposta = Math.min(avaliacao.notaMax, (notaBase ?? 0) + somaTrabalhos);
-    componentes.push({ nota: notaComposta, peso: avaliacao.peso ?? 1 });
-  }
-
-  for (const trabalho of materia.trabalhos) {
-    if (trabalho.avaliacaoVinculadaId) continue;
-    if (trabalho.nota === undefined || trabalho.nota === null) continue;
-    componentes.push({ nota: trabalho.nota, peso: trabalho.peso ?? 1 });
-  }
-
-  if (componentes.length === 0) return null;
-
-  if (materia.modoMedia === 'ponderada') {
-    const somaPesos = componentes.reduce((acc, item) => acc + item.peso, 0);
-    if (somaPesos <= 0) return null;
-    const somaPonderada = componentes.reduce((acc, item) => acc + item.nota * item.peso, 0);
-    return somaPonderada / somaPesos;
-  }
-
-  const soma = componentes.reduce((acc, item) => acc + item.nota, 0);
-  return soma / componentes.length;
+export function calcularMediaAtual(
+  materia: Materia,
+  regras?: RegrasAprovacao,
+): number | null {
+  return calcularMediaFinalMateria(materia, regras);
 }

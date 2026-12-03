@@ -2,15 +2,19 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  AvaliacaoInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
   NovoSemestreInput,
   OnboardingInput,
   PREFERENCIAS_PADRAO,
+  RegistroVR,
+  RegistroVS,
   SemestraState,
   Semestre,
   TemaPreferencia,
+  TrabalhoInput,
 } from '@/domain/types';
 import { createSemestraRepository, SemestraRepository } from '@/storage/semestra-repository';
 
@@ -27,6 +31,20 @@ interface SemestraContextValue {
   criarMateria: (input: MateriaInput) => Promise<Materia>;
   atualizarMateria: (materiaId: string, input: MateriaUpdateInput) => Promise<Materia>;
   excluirMateria: (materiaId: string) => Promise<void>;
+  salvarAvaliacao: (
+    materiaId: string,
+    input: AvaliacaoInput,
+    avaliacaoId?: string,
+  ) => Promise<Materia>;
+  excluirAvaliacao: (materiaId: string, avaliacaoId: string) => Promise<Materia>;
+  salvarTrabalho: (
+    materiaId: string,
+    input: TrabalhoInput,
+    trabalhoId?: string,
+  ) => Promise<Materia>;
+  excluirTrabalho: (materiaId: string, trabalhoId: string) => Promise<Materia>;
+  definirVR: (materiaId: string, vr: RegistroVR | null) => Promise<Materia>;
+  definirVS: (materiaId: string, vs: RegistroVS | null) => Promise<Materia>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -165,6 +183,60 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const salvarAvaliacao = useCallback(
+    async (materiaId: string, input: AvaliacaoInput, avaliacaoId?: string) => {
+      const atualizada = await repo.salvarAvaliacao(materiaId, input, avaliacaoId);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirAvaliacao = useCallback(
+    async (materiaId: string, avaliacaoId: string) => {
+      const atualizada = await repo.excluirAvaliacao(materiaId, avaliacaoId);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const salvarTrabalho = useCallback(
+    async (materiaId: string, input: TrabalhoInput, trabalhoId?: string) => {
+      const atualizada = await repo.salvarTrabalho(materiaId, input, trabalhoId);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirTrabalho = useCallback(
+    async (materiaId: string, trabalhoId: string) => {
+      const atualizada = await repo.excluirTrabalho(materiaId, trabalhoId);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const definirVR = useCallback(
+    async (materiaId: string, vr: RegistroVR | null) => {
+      const atualizada = await repo.definirVR(materiaId, vr);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const definirVS = useCallback(
+    async (materiaId: string, vs: RegistroVS | null) => {
+      const atualizada = await repo.definirVS(materiaId, vs);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       const preferencias = await repo.salvarPreferencias({ tema });
@@ -192,6 +264,12 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       criarMateria,
       atualizarMateria,
       excluirMateria,
+      salvarAvaliacao,
+      excluirAvaliacao,
+      salvarTrabalho,
+      excluirTrabalho,
+      definirVR,
+      definirVS,
       alterarTema,
       recarregar,
     }),
@@ -208,6 +286,12 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       criarMateria,
       atualizarMateria,
       excluirMateria,
+      salvarAvaliacao,
+      excluirAvaliacao,
+      salvarTrabalho,
+      excluirTrabalho,
+      definirVR,
+      definirVS,
       alterarTema,
       recarregar,
     ],

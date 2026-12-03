@@ -183,6 +183,23 @@ export interface MateriaInput {
 
 export type MateriaUpdateInput = Partial<Omit<MateriaInput, 'semestreId'>>;
 
+export interface AvaliacaoInput {
+  titulo: string;
+  data?: string;
+  peso?: number;
+  notaMax?: number;
+  nota?: number | null;
+}
+
+export interface TrabalhoInput {
+  titulo: string;
+  data?: string;
+  avaliacaoVinculadaId?: string | null;
+  peso?: number;
+  notaMax?: number;
+  nota?: number | null;
+}
+
 export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
   { id: 'account_tree', label: 'Estruturas / Grafos' },
   { id: 'database', label: 'Banco de Dados' },
