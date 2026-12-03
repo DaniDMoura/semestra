@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
@@ -65,7 +65,9 @@ describe('MateriaFaltasTab — Sub-aba Faltas no Detalhe da Matéria', () => {
     await user.click(screen.getByRole('button', { name: /Salvar falta/i }));
 
     // 8h + 8h = 16h > 15h -> Reprovado por falta!
-    expect(await screen.findByTestId('situacao-atual')).toHaveTextContent('Reprovado por falta');
+    await waitFor(() => {
+      expect(screen.getByTestId('situacao-atual')).toHaveTextContent('Reprovado por falta');
+    });
     expect(consumoSection).toHaveTextContent('16h / 15h');
     expect(consumoSection).toHaveTextContent(/Reprovado por falta/i);
 
@@ -88,7 +90,9 @@ describe('MateriaFaltasTab — Sub-aba Faltas no Detalhe da Matéria', () => {
 
     await user.click(within(itemNovo).getByRole('button', { name: /Salvar/i }));
 
-    expect(await screen.findByTestId('situacao-atual')).toHaveTextContent('Em curso');
+    await waitFor(() => {
+      expect(screen.getByTestId('situacao-atual')).toHaveTextContent('Em curso');
+    });
     expect(consumoSection).toHaveTextContent('12h / 15h');
     expect(within(historicoSection).getByText('Faltei apenas um bloco')).toBeInTheDocument();
 
