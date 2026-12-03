@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-crimson-pro: 'Crimson Pro', Georgia, serif;
+  --font-lato: 'Lato', system-ui, -apple-system, sans-serif;
+  --font-spline-sans-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-lato);
+    background-color: #fbf8fb;
+    color: #1b1b1e;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.dark {
+    background-color: #131315;
+    color: #e4e2e4;
+  }
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-outlined.icon-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.font-metric {
+  font-variant-numeric: tabular-nums;
+}
