@@ -70,4 +70,22 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     const aulasSection = await screen.findByRole('region', { name: /Aulas de Hoje/i });
     expect(within(aulasSection).getByText(/Nenhuma aula agendada para hoje/i)).toBeInTheDocument();
   });
+
+  it('exibe Próximas Avaliações ordenadas por data com link direto para a Agenda', async () => {
+    // 2026-12-02: 04/12 Modelagem ER & SQL (BD), 08/12 P2 (ED2), 10/12 P2 (BD)
+    await renderDashboardDemo('ui-test-dashboard-proximas', new Date(2026, 11, 2, 9, 0));
+
+    const proximasSection = await screen.findByRole('region', { name: /Próximas Avaliações/i });
+    const verAgendaLink = within(proximasSection).getByRole('link', { name: /Ver agenda/i });
+    expect(verAgendaLink).toHaveAttribute('href', '/grade?tab=agenda');
+
+    const itens = within(proximasSection).getAllByTestId('proxima-avaliacao-item');
+    expect(itens).toHaveLength(3);
+    expect(itens[0]).toHaveTextContent('Modelagem ER & SQL · Banco de Dados');
+    expect(itens[0]).toHaveTextContent('04/12');
+    expect(itens[1]).toHaveTextContent('P2 · Estruturas de Dados II');
+    expect(itens[1]).toHaveTextContent('08/12');
+    expect(itens[2]).toHaveTextContent('P2 · Banco de Dados');
+    expect(itens[2]).toHaveTextContent('10/12');
+  });
 });

@@ -2,6 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  Falta,
+  FaltaInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
@@ -10,6 +12,8 @@ import {
   PREFERENCIAS_PADRAO,
   SemestraState,
   Semestre,
+  Tarefa,
+  TarefaInput,
   TemaPreferencia,
 } from '@/domain/types';
 import { createSemestraRepository, SemestraRepository } from '@/storage/semestra-repository';
@@ -27,6 +31,11 @@ interface SemestraContextValue {
   criarMateria: (input: MateriaInput) => Promise<Materia>;
   atualizarMateria: (materiaId: string, input: MateriaUpdateInput) => Promise<Materia>;
   excluirMateria: (materiaId: string) => Promise<void>;
+  adicionarTarefa: (materiaId: string, input: TarefaInput) => Promise<Tarefa>;
+  alternarTarefa: (materiaId: string, tarefaId: string) => Promise<Tarefa>;
+  excluirTarefa: (materiaId: string, tarefaId: string) => Promise<void>;
+  registrarFalta: (materiaId: string, input: FaltaInput) => Promise<Falta>;
+  removerFalta: (materiaId: string, faltaId: string) => Promise<void>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -165,6 +174,49 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const adicionarTarefa = useCallback(
+    async (materiaId: string, input: TarefaInput) => {
+      const nova = await repo.adicionarTarefa(materiaId, input);
+      await recarregar();
+      return nova;
+    },
+    [repo, recarregar],
+  );
+
+  const alternarTarefa = useCallback(
+    async (materiaId: string, tarefaId: string) => {
+      const atualizada = await repo.alternarTarefa(materiaId, tarefaId);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirTarefa = useCallback(
+    async (materiaId: string, tarefaId: string) => {
+      await repo.excluirTarefa(materiaId, tarefaId);
+      await recarregar();
+    },
+    [repo, recarregar],
+  );
+
+  const registrarFalta = useCallback(
+    async (materiaId: string, input: FaltaInput) => {
+      const nova = await repo.registrarFalta(materiaId, input);
+      await recarregar();
+      return nova;
+    },
+    [repo, recarregar],
+  );
+
+  const removerFalta = useCallback(
+    async (materiaId: string, faltaId: string) => {
+      await repo.removerFalta(materiaId, faltaId);
+      await recarregar();
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       const preferencias = await repo.salvarPreferencias({ tema });
@@ -192,6 +244,11 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       criarMateria,
       atualizarMateria,
       excluirMateria,
+      adicionarTarefa,
+      alternarTarefa,
+      excluirTarefa,
+      registrarFalta,
+      removerFalta,
       alterarTema,
       recarregar,
     }),
@@ -208,6 +265,11 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       criarMateria,
       atualizarMateria,
       excluirMateria,
+      adicionarTarefa,
+      alternarTarefa,
+      excluirTarefa,
+      registrarFalta,
+      removerFalta,
       alterarTema,
       recarregar,
     ],

@@ -2,6 +2,8 @@ import {
   Curso,
   Encontro,
   EncontroInput,
+  Falta,
+  FaltaInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
@@ -13,7 +15,10 @@ import {
   SemestraBackup,
   SemestraState,
   Semestre,
+  Tarefa,
+  TarefaInput,
 } from '@/domain/types';
+import { calcularResumoFaltas } from '@/domain/calculations';
 import {
   IndexedDbOptions,
   openSemestraDatabase,
@@ -48,6 +53,11 @@ export interface SemestraRepository {
   criarMateria(input: MateriaInput): Promise<Materia>;
   atualizarMateria(materiaId: string, input: MateriaUpdateInput): Promise<Materia>;
   excluirMateria(materiaId: string): Promise<void>;
+  adicionarTarefa(materiaId: string, input: TarefaInput): Promise<Tarefa>;
+  alternarTarefa(materiaId: string, tarefaId: string): Promise<Tarefa>;
+  excluirTarefa(materiaId: string, tarefaId: string): Promise<void>;
+  registrarFalta(materiaId: string, input: FaltaInput): Promise<Falta>;
+  removerFalta(materiaId: string, faltaId: string): Promise<void>;
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
@@ -382,6 +392,115 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     });
   }
 
+  async function salvarMateriaAtualizada(materia: Materia): Promise<Materia> {
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_MATERIAS], 'readwrite');
+      tx.objectStore(STORE_MATERIAS).put(materia);
+      await transactionComplete(tx);
+    });
+    return materia;
+  }
+
+  async function obterMateriaOuFalhar(materiaId: string): Promise<Materia> {
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+    return existente;
+  }
+
+  async function adicionarTarefa(materiaId: string, input: TarefaInput): Promise<Tarefa> {
+    const materia = await obterMateriaOuFalhar(materiaId);
+    const titulo = input.titulo.trim();
+    if (!titulo) {
+      throw new Error('Título da tarefa é obrigatório.');
+    }
+    const data = input.data?.trim() || undefined;
+    const novaTarefa: Tarefa = {
+      id: gerarId('tar'),
+      titulo,
+      ...(data ? { data } : {}),
+      concluida: false,
+    };
+
+    await salvarMateriaAtualizada({
+      ...materia,
+      tarefas: [...materia.tarefas, novaTarefa],
+    });
+
+    return novaTarefa;
+  }
+
+  async function alternarTarefa(materiaId: string, tarefaId: string): Promise<Tarefa> {
+    const materia = await obterMateriaOuFalhar(materiaId);
+    let tarefaAtualizada: Tarefa | null = null;
+    const tarefas = materia.tarefas.map((t) => {
+      if (t.id !== tarefaId) return t;
+      tarefaAtualizada = { ...t, concluida: !t.concluida };
+      return tarefaAtualizada;
+    });
+
+    if (!tarefaAtualizada) {
+      throw new Error(`Tarefa não encontrada: ${tarefaId}`);
+    }
+
+    await salvarMateriaAtualizada({
+      ...materia,
+      tarefas,
+    });
+
+    return tarefaAtualizada;
+  }
+
+  async function excluirTarefa(materiaId: string, tarefaId: string): Promise<void> {
+    const materia = await obterMateriaOuFalhar(materiaId);
+    await salvarMateriaAtualizada({
+      ...materia,
+      tarefas: materia.tarefas.filter((t) => t.id !== tarefaId),
+    });
+  }
+
+  async function registrarFalta(materiaId: string, input: FaltaInput): Promise<Falta> {
+    const materia = await obterMateriaOuFalhar(materiaId);
+    const observacao = input.observacao?.trim() || undefined;
+    const novaFalta: Falta = {
+      id: gerarId('falta'),
+      data: input.data,
+      horas: input.horas,
+      ...(input.encontroId ? { encontroId: input.encontroId } : {}),
+      ...(observacao ? { observacao } : {}),
+    };
+
+    const atualizada: Materia = {
+      ...materia,
+      faltas: [...materia.faltas, novaFalta],
+    };
+
+    const resumo = calcularResumoFaltas(atualizada);
+    if (resumo.estourado) {
+      atualizada.situacao = 'Reprovado por falta';
+    }
+
+    await salvarMateriaAtualizada(atualizada);
+    return novaFalta;
+  }
+
+  async function removerFalta(materiaId: string, faltaId: string): Promise<void> {
+    const materia = await obterMateriaOuFalhar(materiaId);
+    const atualizada: Materia = {
+      ...materia,
+      faltas: materia.faltas.filter((f) => f.id !== faltaId),
+    };
+
+    const resumo = calcularResumoFaltas(atualizada);
+    if (atualizada.situacao === 'Reprovado por falta' && !resumo.estourado) {
+      atualizada.situacao = 'Em curso';
+    }
+
+    await salvarMateriaAtualizada(atualizada);
+  }
+
   return {
     carregarEstado,
     salvarOnboarding,
@@ -392,6 +511,11 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     criarMateria,
     atualizarMateria,
     excluirMateria,
+    adicionarTarefa,
+    alternarTarefa,
+    excluirTarefa,
+    registrarFalta,
+    removerFalta,
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
