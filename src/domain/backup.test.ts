@@ -128,6 +128,53 @@ describe('Backup JSON — Validação, Resumo e Armazenamento Local', () => {
     expect(() => validarBackupJson(cursoInvalido)).toThrow(/Curso inválido/i);
   });
 
+  it('rejeita modoMedia, limiteFaltasPercentual, icone e arrays aninhados malformados e respeita onboardingConcluido', () => {
+    const modoMediaInvalido = criarBackupValido();
+    // @ts-expect-error testando payload malformado
+    modoMediaInvalido.data.materias[0].modoMedia = 'harmonica';
+    expect(() => validarBackupJson(modoMediaInvalido)).toThrow(/modo de média/i);
+
+    const limiteInvalido = criarBackupValido();
+    limiteInvalido.data.materias[0].limiteFaltasPercentual = 150;
+    expect(() => validarBackupJson(limiteInvalido)).toThrow(/limite de faltas/i);
+
+    const iconeInvalido = criarBackupValido();
+    // @ts-expect-error testando payload malformado
+    iconeInvalido.data.materias[0].icone = 123;
+    expect(() => validarBackupJson(iconeInvalido)).toThrow(/ícone/i);
+
+    const encontrosMalformados = criarBackupValido();
+    // @ts-expect-error testando payload malformado
+    encontrosMalformados.data.materias[0].encontros = [{ id: 'e1', diaSemana: 9, horarioInicio: '', duracaoHoras: -2 }];
+    expect(() => validarBackupJson(encontrosMalformados)).toThrow(/encontro inválido/i);
+
+    const avaliacoesMalformadas = criarBackupValido();
+    avaliacoesMalformadas.data.materias[0].avaliacoes = [{ id: 'a1', titulo: 'P1', notaMax: 0 }];
+    expect(() => validarBackupJson(avaliacoesMalformadas)).toThrow(/avaliação inválida/i);
+
+    const faltasMalformadas = criarBackupValido();
+    faltasMalformadas.data.materias[0].faltas = [{ id: 'f1', data: '2026-10-01', horas: 0 }];
+    expect(() => validarBackupJson(faltasMalformadas)).toThrow(/falta inválida/i);
+
+    const vrMalformada = criarBackupValido();
+    // @ts-expect-error testando payload malformado
+    vrMalformada.data.materias[0].vr = { avaliacaoSubstituidaId: '', nota: 'abc' };
+    expect(() => validarBackupJson(vrMalformada)).toThrow(/VR inválido/i);
+
+    const semCursoNaoForcaOnboarding = criarBackupValido();
+    semCursoNaoForcaOnboarding.data.curso = null;
+    semCursoNaoForcaOnboarding.data.preferencias = { tema: 'light', onboardingConcluido: false };
+    const validadoSemCurso = validarBackupJson(semCursoNaoForcaOnboarding);
+    expect(validadoSemCurso.data.preferencias.onboardingConcluido).toBe(false);
+
+    const semCursoSemCampoOnboarding = criarBackupValido();
+    semCursoSemCampoOnboarding.data.curso = null;
+    // @ts-expect-error testando campo omitido
+    semCursoSemCampoOnboarding.data.preferencias = { tema: 'light' };
+    const validadoOmitido = validarBackupJson(semCursoSemCampoOnboarding);
+    expect(validadoOmitido.data.preferencias.onboardingConcluido).toBe(false);
+  });
+
   it('calcula resumo do armazenamento local com contagens e tamanho estimado', () => {
     const state: SemestraState = criarBackupValido().data;
     const resumo = calcularResumoArmazenamento(state);

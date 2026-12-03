@@ -19,6 +19,7 @@ import {
   PREFERENCIAS_PADRAO,
   Preferencias,
   REGRAS_APROVACAO_PADRAO,
+  RegrasAprovacao,
   RegistroFaltaEmLoteItem,
   RegistroVR,
   RegistroVS,
@@ -27,6 +28,7 @@ import {
   SemestraState,
   Semestre,
   SemestreUpdateInput,
+  SituacaoMateria,
   Tarefa,
   TarefaInput,
   Trabalho,
@@ -111,6 +113,24 @@ export interface SemestraRepository {
 }
 
 export function createSemestraRepository(options?: IndexedDbOptions): SemestraRepository {
+  function recalcularSituacaoMateria(
+    materia: Materia,
+    regras: RegrasAprovacao,
+  ): SituacaoMateria {
+    if (materia.situacao === 'Trancado' || materia.situacao === 'Dispensado') {
+      return materia.situacao;
+    }
+    const baseSemFalta: Materia =
+      materia.situacao === 'Reprovado por falta'
+        ? { ...materia, situacao: 'Em curso' }
+        : materia;
+    const situacaoPorNotas = determinarSituacaoPorNotas(baseSemFalta, regras);
+    return resolverSituacaoComFaltas(
+      { ...materia, situacao: situacaoPorNotas },
+      situacaoPorNotas,
+    );
+  }
+
   async function withDb<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
     const db = await openSemestraDatabase(options);
     try {
@@ -357,11 +377,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     const materiasRecalculadas: Materia[] = [];
     for (const materia of estadoAtual.materias) {
       if (semestresArquivadosIds.has(materia.semestreId)) continue;
-      const comSituacaoNotas: Materia = {
-        ...materia,
-        situacao: determinarSituacaoPorNotas(materia, cursoAtualizado.regrasAprovacao),
-      };
-      const novaSituacao = resolverSituacaoComFaltas(comSituacaoNotas);
+      const novaSituacao = recalcularSituacaoMateria(materia, cursoAtualizado.regrasAprovacao);
       if (novaSituacao !== materia.situacao) {
         materiasRecalculadas.push({
           ...materia,
@@ -529,9 +545,10 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
           : existente.encontros,
     };
 
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
     const atualizada: Materia = {
       ...atualizadaBase,
-      situacao: resolverSituacaoComFaltas(atualizadaBase),
+      situacao: recalcularSituacaoMateria(atualizadaBase, regras),
     };
 
     await withDb(async (db) => {
@@ -632,13 +649,9 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
 
     const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
     const modificada = mutator(existente);
-    const comSituacaoNotas: Materia = {
-      ...modificada,
-      situacao: determinarSituacaoPorNotas(modificada, regras),
-    };
     const atualizada: Materia = {
-      ...comSituacaoNotas,
-      situacao: resolverSituacaoComFaltas(comSituacaoNotas),
+      ...modificada,
+      situacao: recalcularSituacaoMateria(modificada, regras),
     };
 
     return salvarMateriaAtualizada(atualizada);
@@ -824,7 +837,12 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     materiaId: string,
     input: FaltaInput,
   ): Promise<{ materia: Materia; falta: Falta }> {
-    const existente = await obterMateriaOuFalhar(materiaId);
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
 
     const falta = criarRegistroFalta(input);
     const atualizadaBase: Materia = {
@@ -833,7 +851,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     };
     const materia: Materia = {
       ...atualizadaBase,
-      situacao: resolverSituacaoComFaltas(atualizadaBase),
+      situacao: recalcularSituacaoMateria(atualizadaBase, regras),
     };
 
     await salvarMateriaAtualizada(materia);
@@ -846,7 +864,12 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     faltaId: string,
     input: FaltaUpdateInput,
   ): Promise<Materia> {
-    const existente = await obterMateriaOuFalhar(materiaId);
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
 
     const existeFalta = existente.faltas.some((f) => f.id === faltaId);
     if (!existeFalta) {
@@ -883,7 +906,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     };
     const materia: Materia = {
       ...atualizadaBase,
-      situacao: resolverSituacaoComFaltas(atualizadaBase),
+      situacao: recalcularSituacaoMateria(atualizadaBase, regras),
     };
 
     await salvarMateriaAtualizada(materia);
@@ -892,7 +915,12 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
   }
 
   async function removerFalta(materiaId: string, faltaId: string): Promise<Materia> {
-    const existente = await obterMateriaOuFalhar(materiaId);
+    const estadoAtual = await carregarEstado();
+    const existente = estadoAtual.materias.find((m) => m.id === materiaId);
+    if (!existente) {
+      throw new Error(`Matéria não encontrada: ${materiaId}`);
+    }
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
 
     const atualizadaBase: Materia = {
       ...existente,
@@ -900,7 +928,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     };
     const materia: Materia = {
       ...atualizadaBase,
-      situacao: resolverSituacaoComFaltas(atualizadaBase),
+      situacao: recalcularSituacaoMateria(atualizadaBase, regras),
     };
 
     await salvarMateriaAtualizada(materia);
@@ -914,6 +942,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     if (itens.length === 0) return [];
 
     const estadoAtual = await carregarEstado();
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
     const materiasPorId = new Map<string, Materia>(
       estadoAtual.materias.map((m) => [m.id, m]),
     );
@@ -932,7 +961,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
       };
       materiasPorId.set(item.materiaId, {
         ...base,
-        situacao: resolverSituacaoComFaltas(base),
+        situacao: recalcularSituacaoMateria(base, regras),
       });
       modificadas.add(item.materiaId);
       resultados.push({ materiaId: item.materiaId, falta });
@@ -959,6 +988,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     if (itens.length === 0) return;
 
     const estadoAtual = await carregarEstado();
+    const regras = estadoAtual.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
     const materiasPorId = new Map<string, Materia>(
       estadoAtual.materias.map((m) => [m.id, m]),
     );
@@ -973,7 +1003,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
       };
       materiasPorId.set(item.materiaId, {
         ...base,
-        situacao: resolverSituacaoComFaltas(base),
+        situacao: recalcularSituacaoMateria(base, regras),
       });
       modificadas.add(item.materiaId);
     }

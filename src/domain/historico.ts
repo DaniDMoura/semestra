@@ -5,24 +5,13 @@ import {
   REGRAS_APROVACAO_PADRAO,
   RegrasAprovacao,
   Semestre,
+  SITUACOES_QUE_ENTRAM_NO_CR,
+  SITUACOES_QUE_SOMAM_HORAS,
   SituacaoHistorico,
   SituacaoMateria,
 } from './types';
 import { calcularProgressoCurso, ProgressoCurso } from './calculations';
 import { calcularCR, calcularMediaFinalMateria } from './notas';
-
-const SITUACOES_QUE_SOMAM_HORAS: ReadonlySet<SituacaoMateria> = new Set([
-  'Aprovado',
-  'Aprovado via VS',
-  'Dispensado',
-]);
-
-const SITUACOES_QUE_ENTRAM_NO_CR: ReadonlySet<SituacaoMateria> = new Set([
-  'Aprovado',
-  'Aprovado via VS',
-  'Reprovado por nota',
-  'Reprovado por falta',
-]);
 
 const SITUACOES_SEM_NOTA: ReadonlySet<SituacaoMateria> = new Set(['Trancado', 'Dispensado']);
 
@@ -75,8 +64,8 @@ export function inferirDatasPorNomeSemestre(nomeSemestre: string): {
   const match = nomeSemestre.trim().match(/^(\d{4})\.([12])$/);
   if (match) {
     const ano = match[1];
-    const periodo = match[2];
-    if (periodo === '1') {
+    const numeroSemestre = match[2];
+    if (numeroSemestre === '1') {
       return { dataInicio: `${ano}-03-01`, dataFim: `${ano}-07-15` };
     }
     return { dataInicio: `${ano}-08-01`, dataFim: `${ano}-12-18` };
@@ -292,8 +281,8 @@ export function sugerirProximoSemestre(semestreAtual: Semestre | null): {
     const match = semestreAtual.nome.trim().match(/^(\d{4})\.([12])$/);
     if (match) {
       const ano = Number(match[1]);
-      const periodo = Number(match[2]);
-      if (periodo === 1) {
+      const numeroSemestre = Number(match[2]);
+      if (numeroSemestre === 1) {
         return {
           nome: `${ano}.2`,
           dataInicio: `${ano}-08-01`,

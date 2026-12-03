@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
 
   if (!isSameOrigin && !isGoogleFonts) return;
 
-  // Navegação HTML: Network-first com fallback para cache da rota ou app shell "/"
+  // Navegação HTML (incluindo /materias/[id]): Network-first com fallback para cache da rota ou app shell "/"
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
           if (fallback) return fallback;
           return new Response('Semestra está offline. Reabra quando houver cache disponível.', {
             status: 503,
+            statusText: 'Offline',
             headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           });
         }),
@@ -75,7 +76,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets estáticos e fontes: Stale-while-revalidate
+  // Chunks imutáveis do Next.js (/_next/static/): Cache-first com persistência automática
+  if (isSameOrigin && url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
+      }),
+    );
+    return;
+  }
+
+  // Demais assets estáticos, RSC e fontes: Stale-while-revalidate sem nunca resolver para undefined
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
@@ -86,7 +106,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
 
       return cached || networkFetch;
     }),

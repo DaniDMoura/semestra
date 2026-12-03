@@ -53,6 +53,13 @@ function formatarDataCurta(data: Date): string {
   return `${diaSemana}, ${diaMes} ${mes}`;
 }
 
+function isRotaFluxoDedicado(pathname: string): boolean {
+  if (pathname === '/materias/nova' || pathname === '/semestres/fechar') {
+    return true;
+  }
+  return /^\/materias\/[^/]+\/editar\/?$/.test(pathname);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { state, loading, semestreAtivo, criarSemestre, alternarSemestreAtivo } = useSemestra();
   const pathname = usePathname();
@@ -114,6 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const faculdade = state.curso?.faculdade ?? 'Minha Faculdade';
   const semestreLabel = semestreAtivo?.nome ?? 'Semestre';
+  const ocultarNavInferiorMobile = isRotaFluxoDedicado(pathname);
 
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface flex flex-col lg:flex-row">
@@ -223,35 +231,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Workspace */}
-        <main className="flex-1 w-full max-w-md mx-auto lg:max-w-5xl lg:mx-0 px-page-margin lg:px-gutter-xl pt-gutter-lg lg:pt-gutter-xl pb-24 lg:pb-gutter-xl flex flex-col gap-section">
+        <main
+          className={`flex-1 w-full max-w-md mx-auto lg:max-w-5xl lg:mx-0 px-page-margin lg:px-gutter-xl pt-gutter-lg lg:pt-gutter-xl ${
+            ocultarNavInferiorMobile ? 'pb-gutter-xl' : 'pb-24'
+          } lg:pb-gutter-xl flex flex-col gap-section`}
+        >
           {children}
         </main>
 
-        {/* Mobile Fixed 4-Tab Bottom Bar */}
-        <nav
-          aria-label="Navegação inferior"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-20 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant"
-        >
-          <div className="max-w-md mx-auto grid grid-cols-4">
-            {NAV_ITEMS.map((item) => {
-              const active = isNavActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex flex-col items-center justify-center gap-0.5 py-gutter-sm transition-colors duration-state-change ${
-                    active
-                      ? 'text-navy dark:text-dark-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                  }`}
-                >
-                  <MaterialIcon name={item.icon} filled={active} className="text-[22px]" />
-                  <span className="font-label text-label-sm">{item.mobileLabel}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+        {/* Mobile Fixed 4-Tab Bottom Bar (oculto em fluxos dedicados) */}
+        {!ocultarNavInferiorMobile && (
+          <nav
+            aria-label="Navegação inferior"
+            className="lg:hidden fixed bottom-0 left-0 right-0 z-20 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant"
+          >
+            <div className="max-w-md mx-auto grid grid-cols-4">
+              {NAV_ITEMS.map((item) => {
+                const active = isNavActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex flex-col items-center justify-center gap-0.5 py-gutter-sm transition-colors duration-state-change ${
+                      active
+                        ? 'text-navy dark:text-dark-primary'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                    }`}
+                  >
+                    <MaterialIcon name={item.icon} filled={active} className="text-[22px]" />
+                    <span className="font-label text-label-sm">{item.mobileLabel}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </div>
 
       {/* Quick-Create (+) Menu Sheet */}

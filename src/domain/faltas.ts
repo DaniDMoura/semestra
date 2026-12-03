@@ -50,7 +50,10 @@ export function calcularResumoFaltas(materia: Materia): ResumoFaltas {
   };
 }
 
-export function resolverSituacaoComFaltas(materia: Materia): SituacaoMateria {
+export function resolverSituacaoComFaltas(
+  materia: Materia,
+  situacaoFallback: SituacaoMateria = 'Em curso',
+): SituacaoMateria {
   if (SITUACOES_IMUTAVEIS_POR_FALTA.has(materia.situacao)) {
     return materia.situacao;
   }
@@ -61,18 +64,13 @@ export function resolverSituacaoComFaltas(materia: Materia): SituacaoMateria {
   }
 
   if (materia.situacao === 'Reprovado por falta') {
-    return 'Em curso';
+    return situacaoFallback;
   }
 
   return materia.situacao;
 }
 
-export function formatarDataIsoLocal(data: Date): string {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, '0');
-  const dia = String(data.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
-}
+export { formatarDataIsoLocal } from './formatters';
 
 export function encontroJaRegistradoNaData(
   materia: Materia,

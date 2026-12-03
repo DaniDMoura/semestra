@@ -1,4 +1,5 @@
 import { DIAS_SEMANA_OPTIONS } from './formatters';
+import { formatarDataIsoLocal } from './formatters';
 import { DiaSemana, Encontro, IconeMateria, Materia, Semestre } from './types';
 
 export interface BlocoGrade {
@@ -78,12 +79,7 @@ export const NOMES_MESES_PT_BR = [
   'Dezembro',
 ] as const;
 
-export function toLocalDateISO(date: Date): string {
-  const ano = date.getFullYear();
-  const mes = String(date.getMonth() + 1).padStart(2, '0');
-  const dia = String(date.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
-}
+export { formatarDataIsoLocal as toLocalDateISO } from './formatters';
 
 function addDays(base: Date, days: number): Date {
   return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
@@ -128,11 +124,11 @@ export function construirGradeSemanal(
     ? materias.filter((m) => m.semestreId === semestreId)
     : [];
   const segunda = getMondayOfWeek(referencia);
-  const hojeISO = toLocalDateISO(referencia);
+  const hojeISO = formatarDataIsoLocal(referencia);
 
   return DIAS_SEMANA_OPTIONS.map((diaOpt) => {
     const dataDia = addDays(segunda, diaOpt.id - 1);
-    const dataISO = toLocalDateISO(dataDia);
+    const dataISO = formatarDataIsoLocal(dataDia);
     const blocosDia: BlocoGrade[] = [];
 
     for (const materia of materiasSemestre) {
@@ -168,7 +164,7 @@ export function obterProximasAvaliacoes(
 ): ProximaAvaliacao[] {
   if (!semestreId) return [];
 
-  const hojeISO = toLocalDateISO(referencia);
+  const hojeISO = formatarDataIsoLocal(referencia);
   const proximas: ProximaAvaliacao[] = [];
 
   for (const materia of materias) {
@@ -294,11 +290,11 @@ export function agruparItensAgenda(
   itens: ItemAgenda[],
   referencia: Date = new Date(),
 ): GruposAgenda {
-  const hojeISO = toLocalDateISO(referencia);
+  const hojeISO = formatarDataIsoLocal(referencia);
   const segundaAtual = getMondayOfWeek(referencia);
-  const fimEstaSemanaISO = toLocalDateISO(addDays(segundaAtual, 6));
-  const inicioProximaSemanaISO = toLocalDateISO(addDays(segundaAtual, 7));
-  const fimProximaSemanaISO = toLocalDateISO(addDays(segundaAtual, 13));
+  const fimEstaSemanaISO = formatarDataIsoLocal(addDays(segundaAtual, 6));
+  const inicioProximaSemanaISO = formatarDataIsoLocal(addDays(segundaAtual, 7));
+  const fimProximaSemanaISO = formatarDataIsoLocal(addDays(segundaAtual, 13));
 
   const estaSemana: ItemAgenda[] = [];
   const proximaSemana: ItemAgenda[] = [];
@@ -343,7 +339,7 @@ export function construirCalendarioMensal(
     ? materias.filter((m) => m.semestreId === semestreAtivo.id)
     : [];
 
-  const hojeISO = toLocalDateISO(referencia);
+  const hojeISO = formatarDataIsoLocal(referencia);
   const primeiroDiaMes = new Date(ano, mes, 1);
   const ultimoDiaMes = new Date(ano, mes + 1, 0);
 
@@ -386,7 +382,7 @@ export function construirCalendarioMensal(
   let cursor = inicioGrid;
 
   while (cursor <= fimGrid) {
-    const dataISO = toLocalDateISO(cursor);
+    const dataISO = formatarDataIsoLocal(cursor);
     const jsDay = cursor.getDay();
     const dentroDoSemestre =
       !semestreAtivo ||

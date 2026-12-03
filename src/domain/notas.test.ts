@@ -4,6 +4,7 @@ import {
   calcularCR,
   calcularMediaFinalMateria,
   calcularMediaParcialMateria,
+  calcularNotaAvaliacao,
   determinarSituacaoPorNotas,
   simularNotaNecessaria,
   simularNotaVS,
@@ -60,6 +61,47 @@ describe('Motor de Notas, Trabalhos, VR, VS, Simuladores e CR Projetado', () => 
 
     // (6.0*40 + 7.0*40 + 9.0*20) / 100 = (240 + 280 + 180) / 100 = 7.0
     expect(calcularMediaParcialMateria(ponderada)).toBeCloseTo(7.0, 2);
+  });
+
+  it('não contabiliza Avaliação sem nota na média parcial ou final mesmo quando há Trabalho vinculado com nota', () => {
+    const apenasTrabalhoVinculado = criarMateria({
+      modoMedia: 'simples',
+      avaliacoes: [{ id: 'p1', titulo: 'P1', notaMax: 10, nota: null }],
+      trabalhos: [
+        { id: 't1', titulo: 'Trabalho P1', avaliacaoVinculadaId: 'p1', notaMax: 2, nota: 2.0 },
+      ],
+    });
+
+    expect(calcularNotaAvaliacao(apenasTrabalhoVinculado.avaliacoes[0], apenasTrabalhoVinculado)).toBeNull();
+    expect(calcularMediaParcialMateria(apenasTrabalhoVinculado)).toBeNull();
+    expect(calcularMediaFinalMateria(apenasTrabalhoVinculado)).toBeNull();
+
+    const p1ComNotaP2PendenteComTrabalho = criarMateria({
+      modoMedia: 'simples',
+      avaliacoes: [
+        { id: 'p1', titulo: 'P1', notaMax: 10, nota: 8.0 },
+        { id: 'p2', titulo: 'P2', notaMax: 10, nota: null },
+      ],
+      trabalhos: [
+        { id: 't2', titulo: 'Lista P2', avaliacaoVinculadaId: 'p2', notaMax: 2, nota: 1.5 },
+      ],
+    });
+
+    // P2 está pendente, então a média parcial considera apenas P1 (8.0), não (8.0 + 1.5)/2 = 4.75
+    expect(calcularMediaParcialMateria(p1ComNotaP2PendenteComTrabalho)).toBeCloseTo(8.0, 2);
+    expect(calcularMediaFinalMateria(p1ComNotaP2PendenteComTrabalho)).toBeCloseTo(8.0, 2);
+
+    // Assim que P2 recebe nota, os pontos do trabalho vinculado são somados
+    const p2ComNota: Materia = {
+      ...p1ComNotaP2PendenteComTrabalho,
+      avaliacoes: [
+        { id: 'p1', titulo: 'P1', notaMax: 10, nota: 8.0 },
+        { id: 'p2', titulo: 'P2', notaMax: 10, nota: 6.5 },
+      ],
+    };
+    // P1 = 8.0, P2 = 6.5 + 1.5 = 8.0 -> média = 8.0
+    expect(calcularNotaAvaliacao(p2ComNota.avaliacoes[1], p2ComNota)).toBeCloseTo(8.0, 2);
+    expect(calcularMediaParcialMateria(p2ComNota)).toBeCloseTo(8.0, 2);
   });
 
   it('substitui diretamente a nota da Avaliação faltada pela VR e preserva trabalhos vinculados', () => {
