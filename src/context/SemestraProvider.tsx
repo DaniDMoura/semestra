@@ -4,6 +4,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   AtualizarRegistroHistoricoInput,
   AvaliacaoInput,
+  Curso,
+  CursoUpdateInput,
   Falta,
   FaltaInput,
   FaltaUpdateInput,
@@ -19,8 +21,10 @@ import {
   RegistroVR,
   RegistroVS,
   ResultadoFaltaEmLote,
+  SemestraBackup,
   SemestraState,
   Semestre,
+  SemestreUpdateInput,
   Tarefa,
   TarefaInput,
   TemaPreferencia,
@@ -36,7 +40,11 @@ interface SemestraContextValue {
   pularOnboarding: () => Promise<void>;
   carregarDemonstracao: () => Promise<void>;
   importarBackupJson: (payload: unknown) => Promise<void>;
+  exportarBackupJson: () => Promise<SemestraBackup>;
+  limparTodosOsDados: () => Promise<void>;
+  atualizarCurso: (input: CursoUpdateInput) => Promise<Curso>;
   criarSemestre: (input: NovoSemestreInput) => Promise<Semestre>;
+  atualizarSemestre: (semestreId: string, input: SemestreUpdateInput) => Promise<Semestre>;
   alternarSemestreAtivo: (semestreId: string) => Promise<void>;
   criarMateria: (input: MateriaInput) => Promise<Materia>;
   atualizarMateria: (materiaId: string, input: MateriaUpdateInput) => Promise<Materia>;
@@ -97,6 +105,8 @@ const ESTADO_INICIAL: SemestraState = {
 
 const SemestraContext = createContext<SemestraContextValue | null>(null);
 
+export const TEMA_STORAGE_KEY = 'semestra:tema';
+
 function aplicarTemaNoDocumento(tema: TemaPreferencia) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -110,6 +120,16 @@ function aplicarTemaNoDocumento(tema: TemaPreferencia) {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches;
     root.classList.toggle('dark', prefersDark);
+  }
+}
+
+function sincronizarTemaStorage(tema: TemaPreferencia) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(TEMA_STORAGE_KEY, tema);
+    }
+  } catch {
+    // Ignora falhas de acesso ao localStorage em modos restritos
   }
 }
 
@@ -150,8 +170,28 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
   }, [repo]);
 
   useEffect(() => {
-    aplicarTemaNoDocumento(state.preferencias.tema);
-  }, [state.preferencias.tema]);
+    const tema = state.preferencias.tema;
+    aplicarTemaNoDocumento(tema);
+    if (!loading) {
+      sincronizarTemaStorage(tema);
+    }
+
+    if (
+      tema !== 'system' ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => aplicarTemaNoDocumento('system');
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+    return undefined;
+  }, [state.preferencias.tema, loading]);
 
   const concluirOnboarding = useCallback(
     async (input: OnboardingInput) => {
@@ -175,8 +215,30 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     async (payload: unknown) => {
       const updated = await repo.importarSnapshot(payload);
       setState(updated);
+      sincronizarTemaStorage(updated.preferencias.tema);
+      aplicarTemaNoDocumento(updated.preferencias.tema);
     },
     [repo],
+  );
+
+  const exportarBackupJson = useCallback(async () => {
+    return repo.exportarSnapshot();
+  }, [repo]);
+
+  const limparTodosOsDados = useCallback(async () => {
+    const limpo = await repo.limparTodosOsDados();
+    setState(limpo);
+    sincronizarTemaStorage(limpo.preferencias.tema);
+    aplicarTemaNoDocumento(limpo.preferencias.tema);
+  }, [repo]);
+
+  const atualizarCurso = useCallback(
+    async (input: CursoUpdateInput) => {
+      const curso = await repo.atualizarCurso(input);
+      await recarregar();
+      return curso;
+    },
+    [repo, recarregar],
   );
 
   const criarSemestre = useCallback(
@@ -184,6 +246,15 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       const novo = await repo.criarSemestre(input);
       await recarregar();
       return novo;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarSemestre = useCallback(
+    async (semestreId: string, input: SemestreUpdateInput) => {
+      const atualizado = await repo.atualizarSemestre(semestreId, input);
+      await recarregar();
+      return atualizado;
     },
     [repo, recarregar],
   );
@@ -375,6 +446,8 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
 
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
+      aplicarTemaNoDocumento(tema);
+      sincronizarTemaStorage(tema);
       const preferencias = await repo.salvarPreferencias({ tema });
       setState((prev) => ({ ...prev, preferencias }));
     },
@@ -395,7 +468,11 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       pularOnboarding,
       carregarDemonstracao,
       importarBackupJson,
+      exportarBackupJson,
+      limparTodosOsDados,
+      atualizarCurso,
       criarSemestre,
+      atualizarSemestre,
       alternarSemestreAtivo,
       criarMateria,
       atualizarMateria,
@@ -428,7 +505,11 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       pularOnboarding,
       carregarDemonstracao,
       importarBackupJson,
+      exportarBackupJson,
+      limparTodosOsDados,
+      atualizarCurso,
       criarSemestre,
+      atualizarSemestre,
       alternarSemestreAtivo,
       criarMateria,
       atualizarMateria,

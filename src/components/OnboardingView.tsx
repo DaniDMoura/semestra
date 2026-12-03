@@ -2,7 +2,10 @@
 
 import React, { useRef, useState } from 'react';
 import { useSemestra } from '@/context/SemestraProvider';
+import { SemestraBackup } from '@/domain/types';
+import { validarBackupJson } from '@/domain/backup';
 import { MaterialIcon } from './MaterialIcon';
+import { ImportarBackupModal, lerArquivoComoTexto } from './ImportarBackupModal';
 
 function defaultsDoSemestreAtual() {
   const hoje = new Date();
@@ -16,7 +19,7 @@ function defaultsDoSemestreAtual() {
 }
 
 export function OnboardingView() {
-  const { concluirOnboarding, pularOnboarding, carregarDemonstracao, importarBackupJson } =
+  const { state, concluirOnboarding, pularOnboarding, carregarDemonstracao, importarBackupJson } =
     useSemestra();
 
   const defaults = defaultsDoSemestreAtual();
@@ -28,6 +31,7 @@ export function OnboardingView() {
   const [semestreFim, setSemestreFim] = useState(defaults.fim);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [backupPendente, setBackupPendente] = useState<SemestraBackup | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -67,11 +71,16 @@ export function OnboardingView() {
     const file = e.target.files?.[0];
     if (!file) return;
     setErro(null);
-    setSalvando(true);
     try {
-      const text = await file.text();
-      const parsed: unknown = JSON.parse(text);
-      await importarBackupJson(parsed);
+      const text = await lerArquivoComoTexto(file);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('Arquivo JSON malformado. Não foi possível ler o conteúdo.');
+      }
+      const validado = validarBackupJson(parsed);
+      setBackupPendente(validado);
     } catch (err) {
       setErro(
         err instanceof Error
@@ -79,11 +88,15 @@ export function OnboardingView() {
           : 'Arquivo JSON inválido. Verifique o backup e tente novamente.',
       );
     } finally {
-      setSalvando(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
+  }
+
+  async function handleConfirmarBackup(backup: SemestraBackup) {
+    await importarBackupJson(backup);
+    setBackupPendente(null);
   }
 
   return (
@@ -279,6 +292,16 @@ export function OnboardingView() {
           </button>
         </footer>
       </div>
+
+      {backupPendente && (
+        <ImportarBackupModal
+          backup={backupPendente}
+          estadoAtual={state}
+          mostrarOpcaoBackupAtual={false}
+          onConfirmar={handleConfirmarBackup}
+          onCancelar={() => setBackupPendente(null)}
+        />
+      )}
     </div>
   );
 }
