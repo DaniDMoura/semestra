@@ -1,4 +1,4 @@
-const CACHE_NAME = 'semestra-offline-v1';
+const CACHE_NAME = 'semestra-offline-v2';
 
 const APP_SHELL_URLS = [
   '/',
