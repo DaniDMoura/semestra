@@ -16,7 +16,7 @@ const SAMPLE_CHANGELOG = `# Changelog
 
 ### Bug Fixes
 
-* fix **CR** rounding for [weighted averages](https://example.com) ([#42](https://github.com/DaniDMoura/semestra/issues/42))
+* fix **CR** rounding for [weighted averages](https://example.com) ([#42](https://github.com/DaniDMoura/semestra/issues/42)) ([d4e5f6a](https://github.com/DaniDMoura/semestra/commit/d4e5f6a))
 
 ## [1.1.0](https://github.com/DaniDMoura/semestra/compare/v1.0.0...v1.1.0) (2026-12-10)
 
@@ -39,7 +39,6 @@ describe('parseChangelog', () => {
       {
         version: '1.2.0',
         date: '2026-12-20',
-        url: 'https://github.com/DaniDMoura/semestra/compare/v1.1.0...v1.2.0',
         sections: [
           {
             title: 'Features',
@@ -54,7 +53,6 @@ describe('parseChangelog', () => {
       {
         version: '1.1.0',
         date: '2026-12-10',
-        url: 'https://github.com/DaniDMoura/semestra/compare/v1.0.0...v1.1.0',
         sections: [
           {
             title: 'Performance Improvements',
@@ -65,7 +63,6 @@ describe('parseChangelog', () => {
       {
         version: '1.0.0',
         date: '2026-12-07',
-        url: 'https://github.com/DaniDMoura/semestra/releases/tag/v1.0.0',
         sections: [
           {
             title: 'Features',
@@ -90,7 +87,6 @@ describe('parseChangelog', () => {
       {
         version: '1.0.1',
         date: '2026-12-08',
-        url: undefined,
         sections: [
           {
             title: 'Bug Fixes',

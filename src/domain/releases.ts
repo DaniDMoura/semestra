@@ -6,7 +6,6 @@ export interface ReleaseSection {
 export interface ReleaseEntry {
   version: string;
   date: string;
-  url?: string;
   sections: ReleaseSection[];
 }
 
@@ -19,14 +18,28 @@ const BULLET_LINE = /^[-*]\s+(.+?)\s*$/;
 
 function limparTextoItem(raw: string): string {
   return raw
-    // Remove trailing commit/PR references in parentheses, e.g. ([abc1234](...)) or ([#42](...))
-    .replace(/\s*\(\[(?:[0-9a-f]{7,40}|#\d+)\]\([^)]+\)\)\s*$/gi, '')
+    // Remove trailing PR and commit references in parentheses, e.g. ([#42](...)) ([abc1234](...))
+    .replace(/(?:\s*\(\[(?:[0-9a-f]{7,40}|#\d+)\]\([^)]+\)\))+\s*$/gi, '')
     // Replace remaining inline markdown links [label](url) with label
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     // Strip bold/italic/code markdown markers
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .trim();
+}
+
+function parseReleaseHeading(line: string): Pick<ReleaseEntry, 'version' | 'date'> | null {
+  const linkedMatch = line.match(RELEASE_HEADING_WITH_LINK);
+  if (linkedMatch) {
+    return { version: linkedMatch[1], date: linkedMatch[3] };
+  }
+
+  const plainMatch = line.match(RELEASE_HEADING_PLAIN);
+  if (plainMatch) {
+    return { version: plainMatch[1], date: plainMatch[2] };
+  }
+
+  return null;
 }
 
 export function parseChangelog(markdown: string): ReleaseEntry[] {
@@ -39,25 +52,10 @@ export function parseChangelog(markdown: string): ReleaseEntry[] {
     const trimmed = line.trim();
     if (!trimmed) continue;
 
-    const linkedMatch = trimmed.match(RELEASE_HEADING_WITH_LINK);
-    if (linkedMatch) {
+    const heading = parseReleaseHeading(trimmed);
+    if (heading) {
       currentRelease = {
-        version: linkedMatch[1],
-        url: linkedMatch[2],
-        date: linkedMatch[3],
-        sections: [],
-      };
-      releases.push(currentRelease);
-      currentSection = null;
-      continue;
-    }
-
-    const plainMatch = trimmed.match(RELEASE_HEADING_PLAIN);
-    if (plainMatch) {
-      currentRelease = {
-        version: plainMatch[1],
-        url: undefined,
-        date: plainMatch[2],
+        ...heading,
         sections: [],
       };
       releases.push(currentRelease);

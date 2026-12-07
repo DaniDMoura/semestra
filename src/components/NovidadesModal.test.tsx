@@ -18,7 +18,6 @@ const MOCK_RELEASES: ReleaseEntry[] = [
   {
     version: '1.2.0',
     date: '2026-12-20',
-    url: 'https://github.com/DaniDMoura/semestra/compare/v1.1.0...v1.2.0',
     sections: [
       {
         title: 'Features',
@@ -29,7 +28,6 @@ const MOCK_RELEASES: ReleaseEntry[] = [
   {
     version: '1.1.0',
     date: '2026-12-10',
-    url: 'https://github.com/DaniDMoura/semestra/compare/v1.0.0...v1.1.0',
     sections: [
       {
         title: 'Bug Fixes',
@@ -40,7 +38,6 @@ const MOCK_RELEASES: ReleaseEntry[] = [
   {
     version: '1.0.0',
     date: '2026-12-07',
-    url: 'https://github.com/DaniDMoura/semestra/releases/tag/v1.0.0',
     sections: [
       {
         title: 'Features',

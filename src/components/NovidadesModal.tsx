@@ -88,7 +88,7 @@ export function NovidadesModal() {
                     <h3 className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {section.title}
                     </h3>
-                    <ul className="flex flex-col gap-1 list-disc pl-gutter-lg font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                    <ul className="flex flex-col gap-gutter-xs list-disc pl-gutter-lg font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                       {section.items.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
