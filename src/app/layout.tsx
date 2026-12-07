@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { ReleasesProvider } from '@/context/ReleasesProvider';
 import { AppShell } from '@/components/AppShell';
 import { PwaRegistrar } from '@/components/PwaRegistrar';
+import { loadReleasesData } from '@/lib/releases-server';
 
 export const metadata: Metadata = {
   title: 'Semestra — Planejador Acadêmico',
@@ -46,6 +48,8 @@ const THEME_INIT_SCRIPT = `
 `;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const { currentVersion, releases } = loadReleasesData();
+
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
@@ -64,7 +68,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-body bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface min-h-screen">
         <PwaRegistrar />
         <SemestraProvider>
-          <AppShell>{children}</AppShell>
+          <ReleasesProvider currentVersion={currentVersion} releases={releases}>
+            <AppShell>{children}</AppShell>
+          </ReleasesProvider>
         </SemestraProvider>
       </body>
     </html>

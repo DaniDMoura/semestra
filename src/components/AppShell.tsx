@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
 import { MaterialIcon } from './MaterialIcon';
+import { NovidadesModal } from './NovidadesModal';
 import { OnboardingView } from './OnboardingView';
 
 interface NavItem {
@@ -496,6 +497,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+      {/* Modal de Novidades / Histórico de versões */}
+      <NovidadesModal />
     </div>
   );
 }

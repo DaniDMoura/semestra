@@ -1,35 +1,31 @@
-<div align="center">
-  <img src="public/icons/icon.svg" alt="Semestra icon" width="72" height="72" />
-  <h1>Semestra</h1>
-  <p>
-    <strong>A 100% local-first university academic planner (PWA)</strong><br />
-    Track course progress, GPA (CR), attendance limits, assessments, weekly schedule, and agenda — completely offline.
-  </p>
-  <p>
-    <strong>English</strong> · <a href="README.pt-BR.md">Português (Brasil)</a>
-  </p>
-  <p>
-    <a href="https://semestra-alpha.vercel.app"><strong>🚀 Live Demo — semestra-alpha.vercel.app</strong></a>
-  </p>
-  <p>
-    <img src="https://img.shields.io/badge/Next.js-15-071732?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 15" />
-    <img src="https://img.shields.io/badge/TypeScript-5.8-071732?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8" />
-    <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-071732?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 3.4" />
-    <img src="https://img.shields.io/badge/PWA-Local--First-071732?style=flat-square" alt="PWA Local-First" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-071732?style=flat-square" alt="MIT License" /></a>
-  </p>
-</div>
+<br />
+<img src="public/icons/icon.svg" alt="Semestra" width="72" />
 
----
+### Semestra — A 100% local-first university academic planner.
 
-## Preview
+[![GitHub Release](https://img.shields.io/github/v/release/DaniDMoura/semestra?color=071732)](https://github.com/DaniDMoura/semestra/releases)
+[![CI](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml)
+[![Live App](https://img.shields.io/badge/App-Open%20Semestra-071732)](https://semestra-alpha.vercel.app)
+[![License: MIT](https://img.shields.io/badge/License-MIT-071732)](LICENSE)
 
-<table align="center">
+**English** | [Português (BR)](README.pt-BR.md)
+
+Semestra is a mobile-first academic planner built for university students who want full control over their degree — without accounts, subscriptions, or cloud lock-in.
+
+All of your academic data lives directly on your device in your browser. You can export or restore everything anytime as a single JSON backup.
+
+Semestra works completely offline as an installable Progressive Web App (PWA). Your grades, attendance limits, and schedule stay private on your device.
+
+[Open Semestra](https://semestra-alpha.vercel.app)
+
+<br />
+
+<table>
   <tr>
     <td align="center" valign="top">
       <img src="assets/dashboard.png" alt="Semestra Dashboard showing course progress, current and projected CR, today's classes, and active subjects" width="250" /><br />
       <strong>Dashboard</strong><br />
-      <sub>Course progress, CR &amp; Projected CR, Today's Classes, and active Subjects</sub>
+      <sub>Course progress, CR and Projected CR, today's classes, and active subjects</sub>
     </td>
     <td align="center" valign="top">
       <img src="assets/agenda.png" alt="Semestra Schedule and Agenda showing interactive monthly calendar and weekly upcoming items" width="250" /><br />
@@ -39,79 +35,69 @@
     <td align="center" valign="top">
       <img src="assets/history.png" alt="Semestra Academic History and CR showing cumulative CR, semester evolution chart, and archived semesters" width="250" /><br />
       <strong>History &amp; CR</strong><br />
-      <sub>Cumulative CR evolution, semester closing wizard, and archived semesters</sub>
+      <sub>Cumulative CR evolution, guided semester closing, and archived semesters</sub>
     </td>
   </tr>
 </table>
 
----
+<br />
 
-## About
+## Table of Contents
 
-**Semestra** is a mobile-first academic planner built for university students who want full control over their degree without accounts, subscriptions, or cloud lock-in.
+- [Use & Install](#use--install)
+- [Features](#features)
+- [Releases & Changelog](#releases--changelog)
+- [Contribute & Local Development](#contribute--local-development)
+- [License](#license)
 
-All academic data lives directly in your browser via **IndexedDB**, works offline as an installable **PWA**, and can be exported or restored anytime as a single **JSON backup**. Its academic rules — approval thresholds, attendance limits, simple or weighted averages, makeup exams (**VR**), and supplementary finals (**VS**) — are fully configurable to fit different university grading systems.
+## Use & Install
 
----
+Semestra runs directly in your browser at [semestra-alpha.vercel.app](https://semestra-alpha.vercel.app) with a built-in **Demo Mode** so you can explore the app immediately.
+
+To install it on your phone or computer like a native app (offline-ready):
+
+- **Android (Chrome / Edge)**: Open [semestra-alpha.vercel.app](https://semestra-alpha.vercel.app), tap the browser menu, and choose **Install app** or **Add to Home screen**.
+- **iOS (Safari)**: Open [semestra-alpha.vercel.app](https://semestra-alpha.vercel.app), tap **Share**, and select **Add to Home Screen**.
+- **Desktop (Chrome / Edge / Brave)**: Click the install icon in the address bar.
 
 ## Features
 
-- **Dashboard Overview**: Track total course hours completed, **Current CR** (GPA on a 0–10 scale), **Projected CR** combining completed subjects with in-progress averages, active semester progress, and automatic risk alerts.
-- **Today's Classes & Quick Absence Logging**: View today's scheduled class blocks and log an individual absence (`+ Falta`) or a full-day absence (`Faltei o dia todo`) in one tap.
-- **Subject Management**:
-  - **Assessments & Assignments**: Support for simple or weighted averages, with assignments that either add points to a main exam or count as independent grade components.
-  - **VR & VS Rules**: Built-in support for makeup exams (**VR — Verificação de Reposição**) replacing a missed main exam and supplementary finals (**VS — Verificação Suplementar**) for recovery ranges, with configurable thresholds.
-  - **Hour-Based Attendance Tracking**: Track absences in hours against each subject's percentage limit (default 25%), automatically recalculating subject status when limits are exceeded.
-  - **Per-Subject Tasks**: Lightweight checklists with optional due dates linked to each subject.
-- **Weekly Schedule & Interactive Agenda**: Switch between a recurring Monday–Saturday class grid and an interactive monthly calendar + chronological agenda unifying classes, exams, assignments, and tasks.
-- **Academic History & Semester Closing**: Follow your semester-by-semester CR evolution chart, archive finished semesters via a guided closing flow, or quickly backfill past semesters.
-- **100% Local-First & Portable**: Zero backend, offline PWA support via Service Worker, JSON export/import for backups and device migration, plus a built-in Demo Mode to explore the app right away.
+### Dashboard & GPA (CR) Tracking
 
----
+Track completed course hours, **Current CR** (GPA on a 0–10 scale), **Projected CR** combining completed subjects with in-progress averages, active semester progress, and automatic academic risk alerts.
 
-## Tech Stack
+### Today's Classes & Quick Attendance Logging
 
-- **Framework**: [Next.js 15](https://nextjs.org/) (App Router) & [React 19](https://react.dev/)
-- **Language**: [TypeScript 5.8](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS 3.4](https://tailwindcss.com/)
-- **Storage & Offline**: Browser IndexedDB + PWA Web App Manifest & Service Worker
-- **Testing**: [Vitest](https://vitest.dev/), [Testing Library](https://testing-library.com/), and `fake-indexeddb`
-- **Package Manager**: [pnpm](https://pnpm.io/)
+View today's scheduled class blocks at a glance and log an individual absence (`+ Falta`) or a full-day absence (`Faltei o dia todo`) in one tap.
 
----
+### Complete Subject Management
 
-## Architecture & Documentation
+- **Assessments & Assignments**: Simple or weighted averages, with assignments that add points to a main exam or act as independent grade components.
+- **VR & VS Rules**: Configurable support for makeup exams (**VR — Verificação de Reposição**) and supplementary finals (**VS — Verificação Suplementar**) tailored to your university's grading thresholds.
+- **Hour-Based Attendance Limits**: Track absences in hours against each subject's percentage limit (default 25%), automatically updating subject status when exceeded.
+- **Per-Subject Tasks**: Lightweight checklists with optional due dates linked to each subject.
 
-Semestra follows a **100% local-first** architecture: pure domain logic is isolated from React UI, all state persists locally in the browser via **IndexedDB**, a **Service Worker** enables offline PWA usage, and full **JSON backup** export/import handles portability across devices:
+### Weekly Schedule & Interactive Agenda
 
-```text
-src/
-├── app/         # Next.js App Router pages, layout, and PWA manifest
-├── components/  # UI views, forms, wizards, and component tests
-├── context/     # React state provider bridging UI and local repository
-├── domain/      # Pure domain models, calculations (CR, grades, absences, alerts, agenda, backup)
-└── storage/     # IndexedDB adapter, repository layer, and demo seed
-```
+Switch between a recurring Monday–Saturday class grid and an interactive monthly calendar with a chronological agenda unifying classes, exams, assignments, and tasks.
 
-Further documentation in this repository (written in Portuguese to match the app's canonical domain language):
+### Academic History & Semester Closing
 
-- **[GLOSSARY.md](GLOSSARY.md)** — Canonical domain vocabulary (`Curso`, `Semestre`, `Matéria`, `Situação da Matéria`, `Encontro`, `Falta`, `Avaliação`, `Trabalho`, `VR`, `VS`, `CR`, `CR Projetado`, `Grade Semanal`, `Agenda`, `Tarefa`).
-- **[ADR 0001 — Local-First IndexedDB Storage](docs/adr/0001-local-first-indexeddb-storage.md)** — Why Semestra uses IndexedDB + JSON backup instead of a remote backend.
-- **[Design System](docs/design-system.md)** — Visual language, typography, color tokens, and mobile-first layout guidelines.
-- **[Coding Standards](CODING_STANDARDS.md)** — Domain invariants, component decomposition, and async UI testing conventions.
+Follow your semester-by-semester CR evolution chart, close and archive finished semesters via a guided flow, or quickly backfill past semesters.
 
----
+### Local-First & Portable
 
-## Getting Started
+Zero accounts, zero backend, full offline support, and one-click JSON backup export and import to migrate between devices anytime.
 
-### Prerequisites
+## Releases & Changelog
 
-- **Node.js** 20+
-- **pnpm** 9+
+New versions are published automatically on [GitHub Releases](https://github.com/DaniDMoura/semestra/releases) and documented in [CHANGELOG.md](CHANGELOG.md). Inside Semestra, you can also view what changed in each release under **Ajustes → Ver novidades**.
 
-### Installation & Local Development
+## Contribute & Local Development
 
-```bash
+Bug reports, feature requests, and pull requests are welcome. If you want to run Semestra locally:
+
+```sh
 git clone https://github.com/DaniDMoura/semestra.git
 cd semestra
 pnpm install
@@ -120,20 +106,13 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Available Scripts
+For contributors, see the project documentation:
 
-| Command | Description |
-| :--- | :--- |
-| `pnpm dev` | Starts the Next.js development server |
-| `pnpm build` | Builds the production bundle |
-| `pnpm start` | Serves the production build locally |
-| `pnpm test` | Runs the full Vitest unit & integration test suite |
-| `pnpm test:watch` | Runs Vitest in watch mode |
-| `pnpm lint` | Runs ESLint checks |
-| `pnpm typecheck` | Runs TypeScript type checking (`tsc --noEmit`) |
-
----
+- [GLOSSARY.md](GLOSSARY.md) — Canonical academic domain vocabulary
+- [ADR 0001](docs/adr/0001-local-first-indexeddb-storage.md) — Local-first storage decision
+- [Design System](docs/design-system.md) — Visual conventions and layout reference
+- [Coding Standards](CODING_STANDARDS.md) — Domain invariants and testing conventions
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE)

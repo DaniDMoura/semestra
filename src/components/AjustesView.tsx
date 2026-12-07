@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSemestra } from '@/context/SemestraProvider';
+import { useReleases } from '@/context/ReleasesProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup, TemaPreferencia } from '@/domain/types';
 import { calcularResumoArmazenamento, validarBackupJson } from '@/domain/backup';
 import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
@@ -37,6 +38,7 @@ export function AjustesView() {
     importarBackupJson,
     limparTodosOsDados,
   } = useSemestra();
+  const { currentVersion, abrirHistorico } = useReleases();
 
   // Estado do formulário Meu Curso
   const [faculdade, setFaculdade] = useState(state.curso?.faculdade ?? '');
@@ -273,7 +275,7 @@ export function AjustesView() {
       <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
         <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Ajustes</h1>
         <span className="font-metric text-metric-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          v1.0 PWA · Armazenamento local
+          v{currentVersion} PWA · Armazenamento local
         </span>
       </header>
 
@@ -715,6 +717,27 @@ export function AjustesView() {
                 <span>Apagar todos os dados</span>
               </button>
             </div>
+          </section>
+
+          {/* Sobre & Novidades */}
+          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
+            <div className="flex items-baseline justify-between gap-gutter-sm">
+              <h2 className="font-headline text-headline-md">Sobre o Semestra</h2>
+              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-dark-primary">
+                v{currentVersion}
+              </span>
+            </div>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Consulte as melhorias e correções lançadas em cada versão do aplicativo.
+            </p>
+            <button
+              type="button"
+              onClick={abrirHistorico}
+              className="w-full flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change"
+            >
+              <MaterialIcon name="new_releases" className="text-[20px]" />
+              <span>Ver novidades</span>
+            </button>
           </section>
         </div>
       </div>
