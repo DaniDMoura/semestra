@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { MotionProvider } from './MotionProvider';
 import { HistoricoView } from './HistoricoView';
 
 async function renderHistoricoDemo(dbName: string) {
@@ -12,9 +13,11 @@ async function renderHistoricoDemo(dbName: string) {
   await repository.carregarDadosDemonstracao();
 
   return render(
-    <SemestraProvider repository={repository}>
-      <HistoricoView />
-    </SemestraProvider>,
+    <MotionProvider>
+      <SemestraProvider repository={repository}>
+        <HistoricoView />
+      </SemestraProvider>
+    </MotionProvider>,
   );
 }
 
@@ -108,5 +111,56 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
     expect(await within(hero).findByText(/1 matéria concluída/i)).toBeInTheDocument();
     expect(within(hero).getByTestId('cr-geral-valor')).toHaveTextContent('10,00');
     expect(within(arquivadosSection).queryByText('Programação Orientada a Objetos')).not.toBeInTheDocument();
+  });
+
+  it('permite recolher e expandir acordeão de semestre arquivado e exibe painel de Integralização', async () => {
+    const user = userEvent.setup();
+    await renderHistoricoDemo('ui-historico-stitch-v11');
+
+    await screen.findByText('Cálculo II');
+
+    // Painel Integralização (layout Stitch v1.1) exibe horas concluídas, total e percentual
+    const integralizacao = screen.getByRole('region', { name: /Integralização/i });
+    expect(within(integralizacao).getByText('120h')).toBeInTheDocument();
+    expect(within(integralizacao).getByText(/de 3200h/i)).toBeInTheDocument();
+    expect(within(integralizacao).getByText('4%')).toBeInTheDocument();
+
+    // Acordeão 2026.1 inicia expandido e pode ser recolhido e reaberto
+    const arquivadosSection = screen.getByRole('region', { name: /Semestres Anteriores/i });
+    const toggleBtn = within(arquivadosSection).getByRole('button', { name: /2026\.1/i });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(await within(arquivadosSection).findByText('Cálculo II')).toBeInTheDocument();
+  });
+
+  it('exibe estado vazio do gráfico e de semestres anteriores quando não há histórico arquivado', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-historico-vazio' });
+    await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Ciência da Computação',
+      cargaHorariaTotal: 3000,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-01',
+      semestreFim: '2026-12-18',
+    });
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <HistoricoView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    expect(
+      await screen.findByRole('img', { name: /Evolução do CR sem semestres concluídos/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum semestre arquivado ainda/i)).toBeInTheDocument();
   });
 });
