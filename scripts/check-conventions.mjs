@@ -7,6 +7,10 @@ const IGNORE_MARKER = 'conventions-ignore';
 
 const ARBITRARY_HEX_CLASS_RE = /\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|decoration|divide|placeholder|accent|caret|shadow)-\[#[0-9a-fA-F]{3,8}(?:\/[0-9.]+)?\]/g;
 
+// Retired v1.0 fonts replaced by Mulish + Radio Canada Big + Spline Sans Mono in v1.1.
+const RETIRED_FONTS_RE = /\b(?:Crimson\+Pro|Crimson Pro|crimson-pro|family=Lato|font-lato)\b/g;
+const FONT_CHECK_FILES = ['tailwind.config.ts', 'src/app/layout.tsx', 'src/app/globals.css'];
+
 // High-precision avoided terms from GLOSSARY.md for user-facing UI copy.
 const AVOIDED_GLOSSARY_TERMS = [
   { term: 'ementa', preferred: 'Matriz Curricular', re: /\bementas?\b/i },
@@ -77,6 +81,22 @@ for (const dir of UI_DIRS) {
   }
 }
 
+for (const file of FONT_CHECK_FILES) {
+  if (!fs.existsSync(file)) continue;
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    if (line.includes(IGNORE_MARKER)) return;
+    const matches = line.match(RETIRED_FONTS_RE);
+    if (matches) {
+      for (const match of matches) {
+        violations.push(
+          `${file}:${index + 1} — retired v1.0 font "${match}" (v1.1 uses Mulish, Radio Canada Big, and Spline Sans Mono)`
+        );
+      }
+    }
+  });
+}
+
 if (violations.length > 0) {
   console.error('Convention check failed:\n');
   for (const v of violations) {
@@ -86,4 +106,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log('Convention check passed (0 arbitrary Tailwind hex classes, 0 avoided GLOSSARY.md terms in UI).');
+console.log('Convention check passed (0 arbitrary Tailwind hex classes, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts).');

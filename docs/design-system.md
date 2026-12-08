@@ -42,15 +42,15 @@
 
 ## 3. Screen Inventory
 
-| Route | Key Stitch v1.1 Visual Structure |
-|---|---|
-| `/` (**Início**) | Segmented tabs (`visão geral` / `matérias`) → charcoal status pill with overlapping subject avatars → asymmetric 5/7 bento rows (`cr atual` + `progresso do curso`, `cr projetado` + `sua semana` 6-bar pill chart) → `bg-navy` focus card (`aulas de hoje` + `onde focar agora`) → `bg-offwhite` subject rows |
-| `/grade` (**Grade & Agenda**) | Segmented tabs (`grade semanal` / `agenda`) → `bg-navy` today highlight card + `bg-offwhite` day cards / monthly calendar + chronological agenda cards |
-| `/curso` (**Curso**) | Segmented tabs (`grade curricular` / `horas complementares`) → AI import (`bg-navy`) & export (`bg-charcoal`) pills → 4/4/4 bento metrics → filter pills → charcoal period accordions (`fluxograma` grid on desktop) |
-| `/curso/importar` (**Importar Matriz**) | Back header + 3-step AI import wizard (`Prompt` → `Colar JSON` → `Pré-visualização`) |
-| `/historico` (**Histórico & CR**) | 6/6 `bg-offwhite` CR & hours cards → `bg-offwhite` CR evolution pill bar chart → `bg-navy` active semester (`fechar semestre`) + `+ lançar histórico rápido` → archived semester accordions |
-| `/ajustes` (**Ajustes**) | Theme segmented pill (`Claro`/`Escuro`/`Sistema`), `bg-offwhite` course & approval rules cards, `bg-navy` active semester card, `bg-charcoal` backup & danger zone cards (multi-university controls omitted per v1.1 scope) |
-| `/materias/[id]` (**Detalhe**) | Back header + `bg-navy` subject hero + 3-tab pill switcher (`notas`, `faltas`, `tarefas & info`) |
-| `/materias/nova`, `/materias/[id]/editar` | Back header + Matrix Picker + `bg-offwhite` / `bg-charcoal` form sections |
-| `/semestres/fechar` | Back header + 3-step pill stepper (`1. notas` → `2. impacto cr` → `3. próximo`) |
-| Onboarding | Centered Nocturne Bento welcome card with `bg-offwhite` form card + demo/import/skip actions |
+| Route | Stitch `screenId` (Mobile / Desktop) | Key Stitch v1.1 Visual Structure |
+|---|---|---|
+| `/` (**Início**) | `node_5418170190967356610` / `node_2044735657552820642` | Segmented tabs (`visão geral` / `matérias`) → charcoal status pill with overlapping subject avatars → asymmetric 5/7 bento rows (`cr atual` + `progresso do curso`, `cr projetado` + `sua semana` 6-bar pill chart) → `bg-navy` focus card (`aulas de hoje` + `onde focar agora`) → `bg-offwhite` subject rows |
+| `/grade` (**Grade & Agenda**) | `node_10886269535274971082` / `node_14761099712320367873` | Segmented tabs (`grade semanal` / `agenda`) → `bg-navy` today highlight card + `bg-offwhite` day cards / monthly calendar + chronological agenda cards |
+| `/curso` (**Curso**) | `node_12160803658241069174`, `node_17092382128439987600`, `node_13590737290049532090` / `node_14733388700325074901`, `node_1944676457961024766` | Segmented tabs (`grade curricular` / `horas complementares`) → AI import (`bg-navy`) & export (`bg-charcoal`) pills → 4/4/4 bento metrics → filter pills → charcoal period accordions (`fluxograma` grid on desktop) |
+| `/curso/importar` (**Importar Matriz**) | `node_5213160874126277334` | Back header + 3-step AI import wizard (`Prompt` → `Colar JSON` → `Pré-visualização`) |
+| `/historico` (**Histórico & CR**) | `node_9116383391341831693` / `node_10250141079694466892` | 6/6 `bg-offwhite` CR & hours cards → `bg-offwhite` CR evolution pill bar chart → `bg-navy` active semester (`fechar semestre`) + `+ lançar histórico rápido` → archived semester accordions |
+| `/ajustes` (**Ajustes**) | `node_18356702890834892264` / `node_18277225110766996453` | Theme segmented pill (`Claro`/`Escuro`/`Sistema`), `bg-offwhite` course & approval rules cards, `bg-navy` active semester card, `bg-charcoal` backup & danger zone cards (multi-university controls omitted per v1.1 scope) |
+| `/materias/[id]` (**Detalhe**) | `node_1380626146878010702` | Back header + `bg-navy` subject hero + 3-tab pill switcher (`notas`, `faltas`, `tarefas & info`) |
+| `/materias/nova`, `/materias/[id]/editar` | `node_2364493854419063352` | Back header + Matrix Picker + `bg-offwhite` / `bg-charcoal` form sections |
+| `/semestres/fechar` | `node_2154915924550470855` | Back header + 3-step pill stepper (`1. notas` → `2. impacto cr` → `3. próximo`) |
+| Onboarding | `node_18103398847219567133` | Centered Nocturne Bento welcome card with `bg-offwhite` form card + demo/import/skip actions |

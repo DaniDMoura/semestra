@@ -11,6 +11,7 @@ Judgement-call standards for code review. Mechanical checks (lint, TypeScript, a
 ## UI & Visual Consistency
 
 - **Design system tokens.** Follow `docs/design-system.md`: flat elevation (borders over shadows), semantic tokens from `tailwind.config.ts`, pt-BR formatting (`7,5`, `60h`), and `<MotionConfig reducedMotion="user">`-respecting subtle animations.
+- **Visual verification on UI changes.** Whenever a PR changes layout, theme polarity, typography, or shared visual components, capture and inspect real screenshots (`pnpm build && pnpm screenshot`) against the Stitch reference screens before marking the PR ready.
 - **Domain terminology.** Use canonical terms from `GLOSSARY.md` consistently in UI copy, labels, and tests.
 
 ## Testing

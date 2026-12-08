@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "pnpm lint && pnpm lint:conventions && pnpm typecheck && pnpm test && pnpm build"
+    "screenshot": "node scripts/capture-screenshots.mjs",
+    "verify": "pnpm lint && pnpm lint:conventions && pnpm typecheck && pnpm test && pnpm build",
+    "verify:ci": "pnpm install --frozen-lockfile && pnpm verify"
   },
   "dependencies": {
     "motion": "^15.0.1",
