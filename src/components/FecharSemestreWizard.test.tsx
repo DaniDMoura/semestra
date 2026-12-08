@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { MotionProvider } from './MotionProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
 import { FecharSemestreWizard } from './FecharSemestreWizard';
 
@@ -23,9 +24,11 @@ async function renderWizardDemo(dbName: string) {
   await repository.carregarDadosDemonstracao();
 
   const view = render(
-    <SemestraProvider repository={repository}>
-      <FecharSemestreWizard />
-    </SemestraProvider>,
+    <MotionProvider>
+      <SemestraProvider repository={repository}>
+        <FecharSemestreWizard />
+      </SemestraProvider>
+    </MotionProvider>,
   );
 
   return { ...view, repository };
@@ -38,6 +41,7 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
 
     // Passo 1: Notas finais de 2026.2
     expect(await screen.findByText(/Passo 1 de 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/semestra · 2026\.2 · Universidade Federal Fluminense/i)).toBeInTheDocument();
     expect(screen.getByText(/Confirme as notas de 2026\.2/i)).toBeInTheDocument();
 
     const rowEd2 = screen.getByTestId('fechar-materia-mat_demo_ed2');
@@ -71,6 +75,7 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
     expect(within(impactCard).getByText('8,00')).toBeInTheDocument();
     expect(within(impactCard).getByText('-0,50')).toBeInTheDocument();
     expect(within(impactCard).getByText('8%')).toBeInTheDocument();
+    expect(within(impactCard).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '8');
     expect(within(impactCard).getByText(/240h \/ 3200h/i)).toBeInTheDocument();
     expect(within(impactCard).getByText(/\+120h neste semestre/i)).toBeInTheDocument();
 

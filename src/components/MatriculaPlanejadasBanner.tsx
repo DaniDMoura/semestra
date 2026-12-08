@@ -27,7 +27,7 @@ export function MatriculaPlanejadasBanner({
       : `${itensPlanejados.length} matérias planejadas`;
 
   return (
-    <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col gap-gutter-sm">
+    <div className="rounded-xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-[#EEEDE9]/70 dark:bg-[#23252A] p-gutter-md flex flex-col gap-gutter-sm">
       <label htmlFor={inputId} className="flex items-start gap-gutter-sm cursor-pointer">
         <input
           id={inputId}
@@ -36,7 +36,7 @@ export function MatriculaPlanejadasBanner({
           onChange={(e) => onToggle(e.target.checked)}
           className="mt-0.5 h-4 w-4 rounded border-light-outline-variant accent-navy"
         />
-        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+        <span className="font-title text-title-md text-light-on-surface dark:text-[#F2F1EE]">
           Matricular {rotuloQuantidade} neste semestre
         </span>
       </label>
@@ -45,10 +45,10 @@ export function MatriculaPlanejadasBanner({
         {itensPlanejados.map(({ item }) => (
           <li
             key={item.id}
-            className="flex items-center justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            className="flex items-center justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]"
           >
             <span className="truncate">{item.nome}</span>
-            <span className="font-metric tabular-nums shrink-0">
+            <span className="font-metric tabular-nums text-navy dark:text-[#B8C6EA] shrink-0">
               {formatarHoras(item.cargaHoraria)}
               {item.semestrePlanejado ? ` · no rascunho ${item.semestrePlanejado}` : ''}
             </span>
@@ -56,7 +56,7 @@ export function MatriculaPlanejadasBanner({
         ))}
       </ul>
 
-      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant pl-6">
+      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6] pl-6">
         As matérias serão criadas vinculadas à Matriz Curricular e a marcação de planejada será
         limpa automaticamente.
       </p>

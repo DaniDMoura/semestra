@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { MotionProvider } from './MotionProvider';
 import { MateriaForm } from './MateriaForm';
 
 const pushMock = vi.fn();
@@ -33,12 +34,18 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
     const { repository } = await setupComSemestre('ui-test-materia-create');
 
     render(
-      <SemestraProvider repository={repository}>
-        <MateriaForm />
-      </SemestraProvider>,
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <MateriaForm />
+        </SemestraProvider>
+      </MotionProvider>,
     );
 
     const nomeInput = await screen.findByLabelText(/Nome da matéria/i);
+    expect(
+      await screen.findByText(/semestra · 2026\.2 · Universidade Federal Fluminense/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Fechar formulário/i })).toBeInTheDocument();
     await user.type(nomeInput, 'Sistemas Operacionais');
 
     // Seleciona ícone Banco de Dados
