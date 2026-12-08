@@ -15,11 +15,16 @@ import {
   FecharSemestreInput,
   HistoricoRapidoInput,
   ItemMatriz,
+  ItemMatrizInput,
+  ItemMatrizUpdateInput,
+  MarcarItemMatrizConcluidoInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
+  MatrizCurricular,
   NovoSemestreInput,
   OnboardingInput,
+  PeriodoMatrizInput,
   PlanejamentoItemMatrizInput,
   PREFERENCIAS_PADRAO,
   RegistroFaltaEmLoteItem,
@@ -116,6 +121,24 @@ interface SemestraContextValue {
     itemMatrizId: string,
     input: PlanejamentoItemMatrizInput,
   ) => Promise<ItemMatriz>;
+  criarPeriodoMatriz: (input?: PeriodoMatrizInput) => Promise<MatrizCurricular>;
+  atualizarPeriodoMatriz: (
+    numeroAtual: number,
+    input: PeriodoMatrizInput,
+  ) => Promise<MatrizCurricular>;
+  excluirPeriodoMatriz: (numero: number) => Promise<MatrizCurricular>;
+  criarItemMatriz: (
+    input: ItemMatrizInput,
+  ) => Promise<{ matriz: MatrizCurricular; item: ItemMatriz }>;
+  atualizarItemMatriz: (
+    itemId: string,
+    input: ItemMatrizUpdateInput,
+  ) => Promise<{ matriz: MatrizCurricular; item: ItemMatriz }>;
+  excluirItemMatriz: (itemId: string) => Promise<MatrizCurricular>;
+  marcarItemMatrizConcluido: (
+    itemId: string,
+    input: MarcarItemMatrizConcluidoInput,
+  ) => Promise<{ semestre: Semestre; materia: Materia; matriz: MatrizCurricular }>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -530,6 +553,69 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const criarPeriodoMatriz = useCallback(
+    async (input?: PeriodoMatrizInput) => {
+      const matriz = await repo.criarPeriodoMatriz(input);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarPeriodoMatriz = useCallback(
+    async (numeroAtual: number, input: PeriodoMatrizInput) => {
+      const matriz = await repo.atualizarPeriodoMatriz(numeroAtual, input);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirPeriodoMatriz = useCallback(
+    async (numero: number) => {
+      const matriz = await repo.excluirPeriodoMatriz(numero);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const criarItemMatriz = useCallback(
+    async (input: ItemMatrizInput) => {
+      const resultado = await repo.criarItemMatriz(input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarItemMatriz = useCallback(
+    async (itemId: string, input: ItemMatrizUpdateInput) => {
+      const resultado = await repo.atualizarItemMatriz(itemId, input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirItemMatriz = useCallback(
+    async (itemId: string) => {
+      const matriz = await repo.excluirItemMatriz(itemId);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const marcarItemMatrizConcluido = useCallback(
+    async (itemId: string, input: MarcarItemMatrizConcluidoInput) => {
+      const resultado = await repo.marcarItemMatrizConcluido(itemId, input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       aplicarTemaNoDocumento(tema);
@@ -587,6 +673,13 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       atualizarRegistroHistorico,
       fecharSemestre,
       atualizarPlanejamentoItemMatriz,
+      criarPeriodoMatriz,
+      atualizarPeriodoMatriz,
+      excluirPeriodoMatriz,
+      criarItemMatriz,
+      atualizarItemMatriz,
+      excluirItemMatriz,
+      marcarItemMatrizConcluido,
       alterarTema,
       recarregar,
     }),
@@ -631,6 +724,13 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       atualizarRegistroHistorico,
       fecharSemestre,
       atualizarPlanejamentoItemMatriz,
+      criarPeriodoMatriz,
+      atualizarPeriodoMatriz,
+      excluirPeriodoMatriz,
+      criarItemMatriz,
+      atualizarItemMatriz,
+      excluirItemMatriz,
+      marcarItemMatrizConcluido,
       alterarTema,
       recarregar,
     ],

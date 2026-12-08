@@ -1,4 +1,11 @@
-import { ItemMatriz, Materia, MatrizCurricular, SITUACOES_QUE_SOMAM_HORAS } from './types';
+import {
+  ItemMatriz,
+  Materia,
+  MatrizCurricular,
+  PeriodoMatriz,
+  PeriodoMatrizInput,
+  SITUACOES_QUE_SOMAM_HORAS,
+} from './types';
 
 export type StatusItemMatriz =
   | 'concluida'
@@ -257,4 +264,193 @@ export function obterItensPlanejadosMatriz(
   return matrizCurricular.itens
     .map((item) => resolvidos.get(item.id))
     .filter((r): r is ItemMatrizResolvido => Boolean(r && r.status === 'planejada'));
+}
+
+export interface ValidacaoCicloPreRequisito {
+  valido: boolean;
+  cicloNomes?: string[];
+  mensagem?: string;
+}
+
+/**
+ * Valida se atribuir `novosPreRequisitos` ao item `itemId` criaria uma
+ * dependência circular (auto-dependência, ciclo direto ou transitivo).
+ */
+export function validarPreRequisitosSemCiclo(
+  itens: ItemMatriz[],
+  itemId: string,
+  novosPreRequisitos: string[],
+): ValidacaoCicloPreRequisito {
+  const itemPorId = new Map<string, ItemMatriz>(itens.map((i) => [i.id, i]));
+  const nomeItem = (id: string) => itemPorId.get(id)?.nome ?? id;
+
+  for (const prereqId of novosPreRequisitos) {
+    if (prereqId === itemId) {
+      return {
+        valido: false,
+        cicloNomes: [nomeItem(itemId), nomeItem(itemId)],
+        mensagem: `Dependência circular: "${nomeItem(itemId)}" não pode ser pré-requisito de si mesma.`,
+      };
+    }
+
+    // BFS/DFS a partir de prereqId seguindo arestas de pré-requisitos:
+    // se conseguirmos alcançar `itemId`, adicionar `itemId -> prereqId` fecha um ciclo.
+    const visitados = new Set<string>();
+    const pilha: { id: string; caminho: string[] }[] = [
+      { id: prereqId, caminho: [itemId, prereqId] },
+    ];
+
+    while (pilha.length > 0) {
+      const atual = pilha.pop()!;
+      if (visitados.has(atual.id)) continue;
+      visitados.add(atual.id);
+
+      const alvo = itemPorId.get(atual.id);
+      if (!alvo) continue;
+
+      for (const proxId of alvo.preRequisitos) {
+        if (proxId === itemId) {
+          const cicloNomes = [...atual.caminho, itemId].map(nomeItem);
+          return {
+            valido: false,
+            cicloNomes,
+            mensagem: `Dependência circular detectada: ${cicloNomes.join(' → ')}.`,
+          };
+        }
+        if (!visitados.has(proxId) && itemPorId.has(proxId)) {
+          pilha.push({ id: proxId, caminho: [...atual.caminho, proxId] });
+        }
+      }
+    }
+  }
+
+  return { valido: true };
+}
+
+function ordenarPeriodos(periodos: PeriodoMatriz[]): PeriodoMatriz[] {
+  return [...periodos].sort((a, b) => a.numero - b.numero);
+}
+
+export function adicionarPeriodoNaMatriz(
+  matriz: MatrizCurricular | null,
+  input?: PeriodoMatrizInput,
+  agoraIso: string = new Date().toISOString(),
+): MatrizCurricular {
+  const base: MatrizCurricular = matriz ?? {
+    origem: 'manual',
+    periodos: [],
+    itens: [],
+    atualizadaEm: agoraIso,
+  };
+
+  const maiorNumero = base.periodos.reduce((max, p) => Math.max(max, p.numero), 0);
+  const numero =
+    input?.numero !== undefined && Number.isInteger(input.numero) && input.numero > 0
+      ? input.numero
+      : maiorNumero + 1;
+
+  if (base.periodos.some((p) => p.numero === numero)) {
+    throw new Error(`Já existe um período com o número ${numero}.`);
+  }
+
+  const nomeLimpo = input?.nome?.trim();
+  const novoPeriodo: PeriodoMatriz = nomeLimpo ? { numero, nome: nomeLimpo } : { numero };
+
+  return {
+    ...base,
+    periodos: ordenarPeriodos([...base.periodos, novoPeriodo]),
+    atualizadaEm: agoraIso,
+  };
+}
+
+export function atualizarPeriodoNaMatriz(
+  matriz: MatrizCurricular,
+  numeroAtual: number,
+  input: PeriodoMatrizInput,
+  agoraIso: string = new Date().toISOString(),
+): MatrizCurricular {
+  const existente = matriz.periodos.find((p) => p.numero === numeroAtual);
+  if (!existente) {
+    throw new Error(`Período ${numeroAtual} não encontrado.`);
+  }
+
+  const novoNumero =
+    input.numero !== undefined && Number.isInteger(input.numero) && input.numero > 0
+      ? input.numero
+      : numeroAtual;
+
+  if (novoNumero !== numeroAtual && matriz.periodos.some((p) => p.numero === novoNumero)) {
+    throw new Error(`Já existe um período com o número ${novoNumero}.`);
+  }
+
+  const nomeLimpo = input.nome !== undefined ? input.nome.trim() : existente.nome?.trim();
+  const periodoAtualizado: PeriodoMatriz = nomeLimpo
+    ? { numero: novoNumero, nome: nomeLimpo }
+    : { numero: novoNumero };
+
+  const periodos = ordenarPeriodos(
+    matriz.periodos.map((p) => (p.numero === numeroAtual ? periodoAtualizado : p)),
+  );
+
+  const itens =
+    novoNumero !== numeroAtual
+      ? matriz.itens.map((item) =>
+          !item.optativa && item.periodo === numeroAtual
+            ? { ...item, periodo: novoNumero }
+            : item,
+        )
+      : matriz.itens;
+
+  return {
+    ...matriz,
+    periodos,
+    itens,
+    atualizadaEm: agoraIso,
+  };
+}
+
+export function excluirPeriodoNaMatriz(
+  matriz: MatrizCurricular,
+  numero: number,
+  agoraIso: string = new Date().toISOString(),
+): { matriz: MatrizCurricular; itensRemovidosIds: string[] } {
+  const itensRemovidosIds = matriz.itens
+    .filter((item) => !item.optativa && item.periodo === numero)
+    .map((item) => item.id);
+  const removidosSet = new Set(itensRemovidosIds);
+
+  const periodos = matriz.periodos.filter((p) => p.numero !== numero);
+  const itens = matriz.itens
+    .filter((item) => !removidosSet.has(item.id))
+    .map((item) => ({
+      ...item,
+      preRequisitos: item.preRequisitos.filter((prereqId) => !removidosSet.has(prereqId)),
+    }));
+
+  return {
+    matriz: {
+      ...matriz,
+      periodos,
+      itens,
+      atualizadaEm: agoraIso,
+    },
+    itensRemovidosIds,
+  };
+}
+
+export function removerItemDaMatriz(
+  matriz: MatrizCurricular,
+  itemId: string,
+  agoraIso: string = new Date().toISOString(),
+): MatrizCurricular {
+  return {
+    ...matriz,
+    itens: matriz.itens
+      .filter((item) => item.id !== itemId)
+      .map((item) => ({
+        ...item,
+        preRequisitos: item.preRequisitos.filter((prereqId) => prereqId !== itemId),
+      })),
+    atualizadaEm: agoraIso,
+  };
 }
