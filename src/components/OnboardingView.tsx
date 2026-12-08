@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { SemestraBackup } from '@/domain/types';
 import { validarBackupJson } from '@/domain/backup';
@@ -17,6 +18,11 @@ function defaultsDoSemestreAtual() {
     fim: segundoSemestre ? `${ano}-12-18` : `${ano}-07-17`,
   };
 }
+
+const INPUT_CLASS =
+  'w-full rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-4 py-3 font-body text-body-md text-on-offwhite placeholder:text-offwhite-muted/70 focus:outline-none focus:border-navy transition-colors duration-state-change ease-state-change';
+
+const LABEL_CLASS = 'font-label text-label-sm text-navy';
 
 export function OnboardingView() {
   const { state, concluirOnboarding, pularOnboarding, carregarDemonstracao, importarBackupJson } =
@@ -100,35 +106,40 @@ export function OnboardingView() {
   }
 
   return (
-    <div className="min-h-screen bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface flex flex-col justify-between px-page-margin py-gutter-xl">
-      <div className="w-full max-w-md mx-auto flex flex-col gap-gutter-xl my-auto">
-        <header className="flex flex-col gap-gutter-sm">
-          <div className="flex items-center justify-between">
-            <span className="font-headline text-headline-lg text-navy dark:text-dark-primary tracking-tight">
-              semestra
+    <div className="min-h-screen bg-canvas-light text-on-offwhite dark:bg-canvas dark:text-on-canvas flex flex-col justify-between px-gutter-lg py-gutter-xl">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+        className="w-full max-w-md mx-auto flex flex-col gap-gutter-xl my-auto"
+      >
+        <header className="flex flex-col gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <span className="font-label text-label-sm text-navy dark:text-blue-light tracking-tight">
+              semestra · v1.1
             </span>
-            <span className="rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-3 py-1 font-metric text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
               100% offline
             </span>
           </div>
-          <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface dark:text-dark-on-surface">
-            Seu semestre sob controle, sem planilhas.
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Configure seu Curso e o Semestre ativo em menos de um minuto. Tudo fica salvo
-            localmente no seu dispositivo.
-          </p>
+
+          <div className="flex flex-col gap-gutter-sm">
+            <h1 className="font-display text-display-lg-mobile sm:text-display-lg tracking-tight text-on-offwhite dark:text-on-canvas">
+              Seu semestre sob controle, sem planilhas.
+            </h1>
+            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+              Configure seu Curso e o Semestre ativo em menos de um minuto. Tudo fica salvo
+              localmente no seu dispositivo.
+            </p>
+          </div>
         </header>
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg"
+          className="rounded-2xl border border-outline-light dark:border-transparent bg-white dark:bg-offwhite text-on-offwhite p-gutter-xl flex flex-col gap-gutter-md"
         >
-          <div className="flex flex-col gap-gutter-xs">
-            <label
-              htmlFor="onboarding-faculdade"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="onboarding-faculdade" className={LABEL_CLASS}>
               Nome da faculdade
             </label>
             <input
@@ -138,15 +149,12 @@ export function OnboardingView() {
               placeholder="Ex.: Universidade Federal Fluminense"
               value={faculdade}
               onChange={(e) => setFaculdade(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="flex flex-col gap-gutter-xs">
-            <label
-              htmlFor="onboarding-curso"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="onboarding-curso" className={LABEL_CLASS}>
               Nome do curso
             </label>
             <input
@@ -156,16 +164,13 @@ export function OnboardingView() {
               placeholder="Ex.: Engenharia de Software"
               value={nomeCurso}
               onChange={(e) => setNomeCurso(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="onboarding-carga"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
+          <div className="grid grid-cols-2 gap-gutter-sm">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="onboarding-carga" className={LABEL_CLASS}>
                 Carga horária total (h)
               </label>
               <input
@@ -175,15 +180,12 @@ export function OnboardingView() {
                 required
                 value={cargaHorariaTotal}
                 onChange={(e) => setCargaHorariaTotal(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className={`${INPUT_CLASS} font-metric tabular-nums`}
               />
             </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="onboarding-semestre"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="onboarding-semestre" className={LABEL_CLASS}>
                 Semestre atual
               </label>
               <input
@@ -193,17 +195,14 @@ export function OnboardingView() {
                 placeholder="2026.2"
                 value={semestreNome}
                 onChange={(e) => setSemestreNome(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className={`${INPUT_CLASS} font-metric tabular-nums`}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="onboarding-inicio"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
+          <div className="grid grid-cols-2 gap-gutter-sm">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="onboarding-inicio" className={LABEL_CLASS}>
                 Início
               </label>
               <input
@@ -212,15 +211,12 @@ export function OnboardingView() {
                 required
                 value={semestreInicio}
                 onChange={(e) => setSemestreInicio(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className={`${INPUT_CLASS} font-metric tabular-nums`}
               />
             </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="onboarding-fim"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="onboarding-fim" className={LABEL_CLASS}>
                 Término
               </label>
               <input
@@ -229,26 +225,34 @@ export function OnboardingView() {
                 required
                 value={semestreFim}
                 onChange={(e) => setSemestreFim(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className={`${INPUT_CLASS} font-metric tabular-nums`}
               />
             </div>
           </div>
 
-          {erro && (
-            <p
-              role="alert"
-              className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
-            >
-              {erro}
-            </p>
-          )}
+          <AnimatePresence initial={false}>
+            {erro && (
+              <motion.p
+                key="onboarding-erro"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+              >
+                {erro}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <button
             type="submit"
             disabled={salvando}
-            className="w-full rounded bg-navy text-on-navy px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change disabled:opacity-60"
+            className="w-full mt-1 rounded-full bg-navy text-on-navy py-3.5 px-6 flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid transition-colors duration-state-change ease-state-change disabled:opacity-60"
           >
-            {salvando ? 'Salvando...' : 'Começar no Semestra'}
+            <span>{salvando ? 'Salvando...' : 'Começar no Semestra'}</span>
+            <MaterialIcon name="arrow_forward" className="text-[18px]" />
           </button>
         </form>
 
@@ -257,9 +261,9 @@ export function OnboardingView() {
             type="button"
             disabled={salvando}
             onClick={() => void carregarDemonstracao()}
-            className="w-full flex items-center justify-center gap-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+            className="w-full flex items-center justify-center gap-gutter-sm rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-gutter-lg py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="science" className="text-[20px]" />
+            <MaterialIcon name="science" className="text-[18px] text-navy dark:text-blue-light" />
             <span>Carregar dados de demonstração</span>
           </button>
 
@@ -276,9 +280,9 @@ export function OnboardingView() {
             type="button"
             disabled={salvando}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+            className="w-full flex items-center justify-center gap-gutter-sm rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-gutter-lg py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="download" className="text-[20px]" />
+            <MaterialIcon name="download" className="text-[18px] text-navy dark:text-blue-light" />
             <span>Já tenho backup JSON</span>
           </button>
 
@@ -286,22 +290,25 @@ export function OnboardingView() {
             type="button"
             disabled={salvando}
             onClick={() => void pularOnboarding()}
-            className="w-full py-gutter-sm text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant underline underline-offset-4 hover:text-light-on-surface dark:hover:text-dark-on-surface"
+            className="w-full py-gutter-sm text-center font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted underline underline-offset-4 hover:text-on-offwhite dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
           >
             Pular por agora
           </button>
         </footer>
-      </div>
+      </motion.div>
 
-      {backupPendente && (
-        <ImportarBackupModal
-          backup={backupPendente}
-          estadoAtual={state}
-          mostrarOpcaoBackupAtual={false}
-          onConfirmar={handleConfirmarBackup}
-          onCancelar={() => setBackupPendente(null)}
-        />
-      )}
+      <AnimatePresence>
+        {backupPendente && (
+          <ImportarBackupModal
+            key="onboarding-import-modal"
+            backup={backupPendente}
+            estadoAtual={state}
+            mostrarOpcaoBackupAtual={false}
+            onConfirmar={handleConfirmarBackup}
+            onCancelar={() => setBackupPendente(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

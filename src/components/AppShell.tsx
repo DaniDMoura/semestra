@@ -4,7 +4,9 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
+import { obterItensPlanejadosMatriz } from '@/domain/matriz';
 import { MaterialIcon } from './MaterialIcon';
+import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
 import { NovidadesModal } from './NovidadesModal';
 import { OnboardingView } from './OnboardingView';
 
@@ -16,46 +18,41 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: '/', mobileLabel: 'Início', desktopLabel: 'Início', icon: 'home' },
+  { href: '/', mobileLabel: 'início', desktopLabel: 'início', icon: 'home' },
   {
     href: '/grade',
-    mobileLabel: 'Grade',
-    desktopLabel: 'Grade & Agenda',
+    mobileLabel: 'grade',
+    desktopLabel: 'grade & agenda',
     icon: 'calendar_view_week',
   },
   {
+    href: '/curso',
+    mobileLabel: 'curso',
+    desktopLabel: 'curso',
+    icon: 'account_tree',
+  },
+  {
     href: '/historico',
-    mobileLabel: 'Histórico',
-    desktopLabel: 'Histórico & CR',
+    mobileLabel: 'histórico',
+    desktopLabel: 'histórico & cr',
     icon: 'school',
   },
-  { href: '/ajustes', mobileLabel: 'Ajustes', desktopLabel: 'Ajustes', icon: 'tune' },
 ];
 
-function formatarDataCurta(data: Date): string {
-  const dias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-  const meses = [
-    'Jan',
-    'Fev',
-    'Mar',
-    'Abr',
-    'Mai',
-    'Jun',
-    'Jul',
-    'Ago',
-    'Set',
-    'Out',
-    'Nov',
-    'Dez',
-  ];
-  const diaSemana = dias[data.getDay()];
-  const diaMes = String(data.getDate()).padStart(2, '0');
-  const mes = meses[data.getMonth()];
-  return `${diaSemana}, ${diaMes} ${mes}`;
-}
+const TOP_LEVEL_TITLES: Record<string, string> = {
+  '/': 'resumo',
+  '/grade': 'grade & agenda',
+  '/curso': 'curso',
+  '/historico': 'histórico & cr',
+  '/ajustes': 'ajustes',
+};
 
 function isRotaFluxoDedicado(pathname: string): boolean {
-  if (pathname === '/materias/nova' || pathname === '/semestres/fechar') {
+  if (
+    pathname === '/materias/nova' ||
+    pathname === '/semestres/fechar' ||
+    pathname === '/curso/importar'
+  ) {
     return true;
   }
   return /^\/materias\/[^/]+\/editar\/?$/.test(pathname);
@@ -73,17 +70,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [novoSemestreNome, setNovoSemestreNome] = useState('');
   const [novoSemestreInicio, setNovoSemestreInicio] = useState('2027-03-01');
   const [novoSemestreFim, setNovoSemestreFim] = useState('2027-07-15');
+  const [matricularPlanejadas, setMatricularPlanejadas] = useState(true);
 
-  const dataFormatada = useMemo(() => formatarDataCurta(new Date()), []);
+  const itensPlanejados = useMemo(
+    () => obterItensPlanejadosMatriz(state.matrizCurricular, state.materias),
+    [state.matrizCurricular, state.materias],
+  );
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-light-surface dark:bg-dark-surface flex items-center justify-center">
+      <div className="min-h-screen bg-canvas-light dark:bg-canvas flex items-center justify-center">
         <div className="flex flex-col items-center gap-gutter-sm">
-          <span className="font-headline text-headline-lg text-navy dark:text-dark-primary">
+          <span className="font-headline text-headline-lg text-navy dark:text-on-canvas">
             semestra
           </span>
-          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
             Carregando dados locais...
           </span>
         </div>
@@ -103,6 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   function abrirSeletorSemestre(modoCriar = false) {
     setQuickMenuOpen(false);
     setCriandoSemestre(modoCriar);
+    setMatricularPlanejadas(true);
     setSemesterModalOpen(true);
   }
 
@@ -114,6 +116,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       dataInicio: novoSemestreInicio,
       dataFim: novoSemestreFim,
       ativar: true,
+      ...(matricularPlanejadas && itensPlanejados.length > 0
+        ? { itensMatrizPlanejadosIds: itensPlanejados.map((r) => r.item.id) }
+        : {}),
     });
     setNovoSemestreNome('');
     setCriandoSemestre(false);
@@ -121,122 +126,124 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const faculdade = state.curso?.faculdade ?? 'Minha Faculdade';
+  const cursoNome = state.curso?.nome ?? '';
   const semestreLabel = semestreAtivo?.nome ?? 'Semestre';
   const ocultarNavInferiorMobile = isRotaFluxoDedicado(pathname);
+  const ajustesAtivo = isNavActive('/ajustes');
+  const pageTitle = TOP_LEVEL_TITLES[pathname] ?? null;
 
   return (
-    <div className="min-h-screen bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface flex flex-col lg:flex-row">
-      {/* Desktop Persistent Sidebar */}
+    <div className="min-h-screen bg-canvas-light text-on-offwhite dark:bg-canvas dark:text-on-canvas flex flex-col lg:flex-row">
+      {/* Desktop Persistent Left Navigation Rail */}
       <aside
         aria-label="Navegação principal"
-        className="hidden lg:flex w-64 shrink-0 min-h-screen border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex-col justify-between sticky top-0 h-screen"
+        className="hidden lg:flex w-64 shrink-0 min-h-screen bg-white dark:bg-canvas border-r border-outline-light dark:border-outline-dark p-gutter-xl flex-col justify-between sticky top-0 h-screen"
       >
         <div className="flex flex-col gap-gutter-xl">
-          <div className="flex flex-col gap-gutter-xs pb-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant">
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <span className="font-headline text-headline-lg text-navy dark:text-dark-primary">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-gutter-sm">
+              <span className="font-headline text-headline-md text-on-offwhite dark:text-on-canvas">
                 semestra
               </span>
               <button
                 type="button"
                 onClick={() => abrirSeletorSemestre(false)}
                 aria-label={`Alternar semestre ativo (${semestreLabel})`}
-                className="inline-flex items-center gap-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-sm py-gutter-xs font-metric tabular-nums text-label-sm uppercase text-navy dark:text-dark-primary hover:bg-light-surface-container transition-colors duration-state-change"
+                className="inline-flex items-center gap-0.5 font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light hover:underline transition-colors duration-state-change ease-state-change"
               >
                 <span>{semestreLabel}</span>
                 <MaterialIcon name="expand_more" className="text-[14px]" />
               </button>
             </div>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
               {faculdade}
             </p>
           </div>
 
-          <nav className="flex flex-col gap-gutter-xs">
-            {NAV_ITEMS.map((item) => {
-              const active = isNavActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-gutter-md rounded px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
-                    active
-                      ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
-                  }`}
-                >
-                  <MaterialIcon name={item.icon} filled={active} className="text-[20px]" />
-                  <span>{item.desktopLabel}</span>
-                </Link>
-              );
-            })}
+          <nav aria-label="Menu principal">
+            <ul className="flex flex-col gap-1.5">
+              {NAV_ITEMS.map((item) => {
+                const active = isNavActive(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-3 rounded-full px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                        active
+                          ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                          : 'text-offwhite-muted dark:text-on-canvas-muted hover:bg-offwhite dark:hover:bg-charcoal hover:text-on-offwhite dark:hover:text-on-canvas'
+                      }`}
+                    >
+                      <MaterialIcon name={item.icon} filled={active} className="text-[20px]" />
+                      <span>{item.desktopLabel}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
-        </div>
-
-        <div className="flex flex-col gap-gutter-sm">
-          <Link
-            href="/materias/nova"
-            className="w-full flex items-center justify-center gap-gutter-xs rounded bg-navy text-on-navy px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
-          >
-            <MaterialIcon name="add" className="text-[20px]" />
-            <span>Nova Matéria</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setQuickMenuOpen(true)}
-            className="w-full flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
-          >
-            <MaterialIcon name="bolt" className="text-[16px]" />
-            <span>Menu rápido</span>
-          </button>
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile Sticky Top Header */}
-        <header className="lg:hidden sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-gutter-sm">
-              <span className="font-headline text-headline-lg text-navy dark:text-dark-primary">
-                semestra
-              </span>
-              <button
-                type="button"
-                onClick={() => abrirSeletorSemestre(false)}
-                aria-label={`Semestre ${semestreLabel}`}
-                className="inline-flex items-center gap-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-sm py-gutter-xs font-metric tabular-nums text-label-sm uppercase text-navy dark:text-dark-primary"
-              >
-                <span>{semestreLabel}</span>
-                <MaterialIcon name="expand_more" className="text-[14px]" />
-              </button>
-            </div>
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-              {faculdade}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-gutter-sm shrink-0">
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {dataFormatada}
-            </span>
-            <button
-              type="button"
-              onClick={() => setQuickMenuOpen(true)}
-              aria-label="Abrir menu rápido"
-              className="w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center text-navy dark:text-dark-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
-            >
-              <MaterialIcon name="add" className="text-[20px]" />
-            </button>
-          </div>
-        </header>
-
-        {/* Main Workspace */}
         <main
-          className={`flex-1 w-full max-w-md mx-auto lg:max-w-5xl lg:mx-0 px-page-margin lg:px-gutter-xl pt-gutter-lg lg:pt-gutter-xl ${
+          className={`flex-1 w-full max-w-md mx-auto lg:max-w-6xl lg:mx-0 px-gutter-sm lg:px-gutter-xl pt-gutter-lg lg:pt-gutter-xl ${
             ocultarNavInferiorMobile ? 'pb-gutter-xl' : 'pb-24'
-          } lg:pb-gutter-xl flex flex-col gap-section`}
+          } lg:pb-gutter-xl flex flex-col gap-gutter-sm`}
         >
+          {/* Stitch Compact Top Header for Top-Level Pages */}
+          {pageTitle && (
+            <header className="px-gutter-xs lg:px-0 pb-gutter-xs flex items-center justify-between gap-gutter-md">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <div className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted flex items-center gap-1 flex-wrap">
+                  <span>semestra</span>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => abrirSeletorSemestre(false)}
+                    aria-label={`Semestre ${semestreLabel}`}
+                    className="inline-flex items-center gap-0.5 font-metric tabular-nums text-navy dark:text-blue-light hover:underline transition-colors duration-state-change ease-state-change"
+                  >
+                    <span>{semestreLabel}</span>
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <span className="truncate">{faculdade}</span>
+                  {cursoNome && (
+                    <span className="hidden lg:inline truncate">· {cursoNome}</span>
+                  )}
+                </div>
+                <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-offwhite dark:text-on-canvas tracking-tight">
+                  {pageTitle}
+                </h1>
+              </div>
+
+              <div className="flex flex-col gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setQuickMenuOpen(true)}
+                  aria-label="Abrir menu rápido"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+                >
+                  <MaterialIcon name="add" className="text-[18px]" />
+                </button>
+                <Link
+                  href="/ajustes"
+                  aria-label="Ajustes"
+                  aria-current={ajustesAtivo ? 'page' : undefined}
+                  className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors duration-state-change ease-state-change ${
+                    ajustesAtivo
+                      ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                      : 'bg-offwhite text-on-offwhite dark:bg-charcoal-elevated dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid'
+                  }`}
+                >
+                  <MaterialIcon name="settings" filled={ajustesAtivo} className="text-[18px]" />
+                </Link>
+              </div>
+            </header>
+          )}
+
           {children}
         </main>
 
@@ -244,19 +251,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {!ocultarNavInferiorMobile && (
           <nav
             aria-label="Navegação inferior"
-            className="lg:hidden fixed bottom-0 left-0 right-0 z-20 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-canvas border-t border-outline-light dark:border-outline-dark"
           >
-            <div className="max-w-md mx-auto grid grid-cols-4">
+            <div className="max-w-md mx-auto grid grid-cols-4 py-2.5 px-2">
               {NAV_ITEMS.map((item) => {
                 const active = isNavActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex flex-col items-center justify-center gap-0.5 py-gutter-sm transition-colors duration-state-change ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex flex-col items-center justify-center gap-1 transition-colors duration-state-change ease-state-change ${
                       active
-                        ? 'text-navy dark:text-dark-primary'
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        ? 'text-navy dark:text-on-canvas'
+                        : 'text-offwhite-muted dark:text-on-canvas-muted hover:text-on-offwhite dark:hover:text-on-canvas'
                     }`}
                   >
                     <MaterialIcon name={item.icon} filled={active} className="text-[22px]" />
@@ -275,24 +283,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           role="dialog"
           aria-modal="true"
           aria-label="Ações rápidas"
-          className="fixed inset-0 z-30 bg-light-primary/40 flex items-end lg:items-center justify-center"
+          className="fixed inset-0 z-40 bg-canvas/70 flex items-end lg:items-center justify-center p-0 lg:p-gutter-lg"
           onClick={() => setQuickMenuOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-xl lg:rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t lg:border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+            className="w-full max-w-md rounded-t-2xl lg:rounded-xl bg-white dark:bg-charcoal border-t lg:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-md"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                Adicionar rapidamente
+              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
+                adicionar rapidamente
               </h2>
               <button
                 type="button"
                 aria-label="Fechar menu rápido"
                 onClick={() => setQuickMenuOpen(false)}
-                className="w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated"
               >
-                <MaterialIcon name="close" className="text-[20px]" />
+                <MaterialIcon name="close" className="text-[18px]" />
               </button>
             </div>
 
@@ -303,12 +311,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setQuickMenuOpen(false);
                   router.push('/materias/nova');
                 }}
-                className="w-full flex items-center gap-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
-                <MaterialIcon name="menu_book" className="text-navy dark:text-dark-primary" />
+                <span className="w-10 h-10 rounded-full bg-navy text-on-navy flex items-center justify-center shrink-0">
+                  <MaterialIcon name="menu_book" className="text-[20px]" />
+                </span>
                 <div className="flex flex-col">
-                  <span className="font-title text-title-md">Nova matéria</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-title text-title-md text-on-offwhite">Nova matéria</span>
+                  <span className="font-body text-body-sm text-offwhite-muted">
                     Cadastrar matéria no semestre {semestreLabel}
                   </span>
                 </div>
@@ -320,12 +330,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setQuickMenuOpen(false);
                   router.push('/grade?tab=agenda&nova=1');
                 }}
-                className="w-full flex items-center gap-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
-                <MaterialIcon name="event_note" className="text-navy dark:text-dark-primary" />
+                <span className="w-10 h-10 rounded-full bg-blue-mid text-on-blue-mid flex items-center justify-center shrink-0">
+                  <MaterialIcon name="event_note" className="text-[20px]" />
+                </span>
                 <div className="flex flex-col">
-                  <span className="font-title text-title-md">Nova tarefa/avaliação</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-title text-title-md text-on-offwhite">
+                    Nova tarefa/avaliação
+                  </span>
+                  <span className="font-body text-body-sm text-offwhite-muted">
                     Registrar prova, trabalho ou tarefa na Agenda
                   </span>
                 </div>
@@ -334,12 +348,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => abrirSeletorSemestre(true)}
-                className="w-full flex items-center gap-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
-                <MaterialIcon name="calendar_add_on" className="text-navy dark:text-dark-primary" />
+                <span className="w-10 h-10 rounded-full bg-blue-slate text-on-blue-slate flex items-center justify-center shrink-0">
+                  <MaterialIcon name="calendar_add_on" className="text-[20px]" />
+                </span>
                 <div className="flex flex-col">
-                  <span className="font-title text-title-md">Novo semestre</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-title text-title-md text-on-offwhite">Novo semestre</span>
+                  <span className="font-body text-body-sm text-offwhite-muted">
                     Criar e ativar um novo semestre letivo
                   </span>
                 </div>
@@ -355,24 +371,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           role="dialog"
           aria-modal="true"
           aria-label="Gerenciar Semestres"
-          className="fixed inset-0 z-30 bg-light-primary/40 flex items-end lg:items-center justify-center"
+          className="fixed inset-0 z-40 bg-canvas/70 flex items-end lg:items-center justify-center p-0 lg:p-gutter-lg"
           onClick={() => setSemesterModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-xl lg:rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t lg:border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+            className="w-full max-w-md rounded-t-2xl lg:rounded-xl bg-white dark:bg-charcoal border-t lg:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                {criandoSemestre ? 'Novo Semestre' : 'Selecionar Semestre'}
+              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
+                {criandoSemestre ? 'novo semestre' : 'selecionar semestre'}
               </h2>
               <button
                 type="button"
                 aria-label="Fechar seletor de semestre"
                 onClick={() => setSemesterModalOpen(false)}
-                className="w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated"
               >
-                <MaterialIcon name="close" className="text-[20px]" />
+                <MaterialIcon name="close" className="text-[18px]" />
               </button>
             </div>
 
@@ -387,10 +403,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           await alternarSemestreAtivo(sem.id);
                           setSemesterModalOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between rounded border px-gutter-md py-gutter-md text-left transition-colors duration-state-change ${
+                        className={`w-full flex items-center justify-between rounded-xl px-gutter-lg py-gutter-md text-left transition-colors duration-state-change ease-state-change ${
                           sem.ativo
-                            ? 'border-navy bg-navy text-on-navy dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary'
-                            : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:bg-light-surface-container-low'
+                            ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                            : 'bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated hover:bg-bar-inactive/60 dark:hover:bg-blue-mid'
                         }`}
                       >
                         <div className="flex flex-col">
@@ -398,14 +414,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <span
                             className={`font-body text-body-sm ${
                               sem.ativo
-                                ? 'text-on-navy/80 dark:text-dark-on-primary/80'
-                                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                                ? 'text-blue-light dark:text-offwhite-muted'
+                                : 'text-offwhite-muted dark:text-on-canvas-muted'
                             }`}
                           >
                             {sem.dataInicio} a {sem.dataFim}
                           </span>
                         </div>
-                        <span className="rounded-full px-gutter-sm py-gutter-xs text-label-sm uppercase border border-current/20">
+                        <span className="rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm bg-blue-mid/20 dark:bg-charcoal/20">
                           {sem.ativo ? 'Ativo' : sem.arquivado ? 'Arquivado' : 'Inativo'}
                         </span>
                       </button>
@@ -416,9 +432,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setCriandoSemestre(true)}
-                  className="w-full flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-lg py-gutter-md font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
+                  className="w-full flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
                 >
-                  <MaterialIcon name="add" className="text-[20px]" />
+                  <MaterialIcon name="add" className="text-[18px]" />
                   <span>Criar novo semestre</span>
                 </button>
               </div>
@@ -427,7 +443,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="novo-semestre-nome"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
                   >
                     Nome do semestre
                   </label>
@@ -438,7 +454,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     placeholder="Ex.: 2027.1"
                     value={novoSemestreNome}
                     onChange={(e) => setNovoSemestreNome(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                    className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
                   />
                 </div>
 
@@ -446,7 +462,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="flex flex-col gap-gutter-xs">
                     <label
                       htmlFor="novo-semestre-inicio"
-                      className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
                     >
                       Início
                     </label>
@@ -456,13 +472,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       required
                       value={novoSemestreInicio}
                       onChange={(e) => setNovoSemestreInicio(e.target.value)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                      className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
                     />
                   </div>
                   <div className="flex flex-col gap-gutter-xs">
                     <label
                       htmlFor="novo-semestre-fim"
-                      className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
                     >
                       Término
                     </label>
@@ -472,22 +488,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       required
                       value={novoSemestreFim}
                       onChange={(e) => setNovoSemestreFim(e.target.value)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                      className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
                     />
                   </div>
                 </div>
+
+                <MatriculaPlanejadasBanner
+                  itensPlanejados={itensPlanejados}
+                  matricular={matricularPlanejadas}
+                  onToggle={setMatricularPlanejadas}
+                  inputId="novo-semestre-matricular-planejadas"
+                />
 
                 <div className="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
                   <button
                     type="button"
                     onClick={() => setCriandoSemestre(false)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-md font-label text-label-lg"
+                    className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-md py-gutter-md font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
                   >
                     Voltar
                   </button>
                   <button
                     type="submit"
-                    className="rounded bg-navy text-on-navy px-gutter-md py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+                    className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-md py-gutter-md font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
                   >
                     Salvar semestre
                   </button>
@@ -497,6 +520,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+
       {/* Modal de Novidades / Histórico de versões */}
       <NovidadesModal />
     </div>

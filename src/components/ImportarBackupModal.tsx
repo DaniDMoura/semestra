@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { SemestraBackup, SemestraState } from '@/domain/types';
 import { calcularResumoArmazenamento, resumirBackup } from '@/domain/backup';
 import { formatarDataDDMMYYYY, formatarHoras } from '@/domain/formatters';
@@ -80,25 +81,33 @@ export function ImportarBackupModal({
   }
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-label="Confirmar restauração de backup"
-      className="fixed inset-0 z-40 bg-light-primary/40 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16, ease: 'easeOut' }}
+      className="fixed inset-0 z-40 bg-canvas/70 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
       onClick={() => {
         if (!importando) onCancelar();
       }}
     >
-      <div
-        className="w-full max-w-lg rounded-t-xl sm:rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t sm:border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 10 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+        className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white text-on-offwhite dark:bg-charcoal dark:text-on-charcoal border-t sm:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+            <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
               Confirmar restauração de backup
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Os dados locais atuais serão substituídos atomicamente pelo conteúdo do arquivo JSON.
             </p>
           </div>
@@ -107,50 +116,50 @@ export function ImportarBackupModal({
             disabled={importando}
             aria-label="Fechar confirmação de backup"
             onClick={onCancelar}
-            className="w-9 h-9 shrink-0 rounded-full border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            className="w-9 h-9 shrink-0 rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-on-offwhite dark:hover:text-on-charcoal transition-colors duration-state-change ease-state-change"
           >
             <MaterialIcon name="close" className="text-[20px]" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
           {mostrarOpcaoBackupAtual && (
-            <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <div className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-md flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted">
                 Estado atual
               </span>
-              <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+              <p className="font-title text-title-md text-on-offwhite dark:text-on-charcoal truncate">
                 {estadoAtual.curso?.nome ?? 'Sem curso configurado'}
               </p>
-              <p className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-metric tabular-nums text-metric-sm text-offwhite-muted dark:text-on-canvas-muted">
                 {resumoAtual.totalSemestres} semestres · {resumoAtual.totalMaterias} matérias
               </p>
-              <p className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-metric tabular-nums text-metric-sm text-offwhite-muted dark:text-on-canvas-muted">
                 {formatarHoras(resumoAtual.horasConcluidas)} concluídas
               </p>
             </div>
           )}
 
           <div
-            className={`rounded border border-navy dark:border-dark-primary bg-navy-tint/60 dark:bg-dark-primary-container/30 p-gutter-md flex flex-col gap-gutter-xs ${
+            className={`rounded-xl bg-navy text-on-navy p-gutter-md flex flex-col gap-gutter-xs ${
               mostrarOpcaoBackupAtual ? '' : 'sm:col-span-2'
             }`}
           >
-            <span className="font-label text-label-sm uppercase text-navy dark:text-dark-primary">
+            <span className="font-label text-label-sm uppercase text-blue-light">
               Backup a importar
             </span>
-            <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+            <p className="font-title text-title-md text-on-navy truncate">
               {resumoNovo.nomeCurso ?? 'Curso não informado'}
             </p>
             {resumoNovo.faculdade && (
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              <p className="font-body text-body-sm text-blue-light truncate">
                 {resumoNovo.faculdade}
               </p>
             )}
-            <p className="font-metric tabular-nums text-metric-sm text-light-on-surface dark:text-dark-on-surface">
+            <p className="font-metric tabular-nums text-metric-sm text-blue-tint">
               {resumoNovo.totalSemestres} semestres · {resumoNovo.totalMaterias} matérias
             </p>
-            <p className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-metric tabular-nums text-metric-sm text-blue-light">
               {formatarHoras(resumoNovo.horasConcluidas)} concluídas
               {dataExportacao ? ` · Exportado em ${dataExportacao}` : ''}
             </p>
@@ -158,14 +167,14 @@ export function ImportarBackupModal({
         </div>
 
         {mostrarOpcaoBackupAtual && (
-          <label className="flex items-start gap-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md cursor-pointer">
+          <label className="flex items-start gap-gutter-sm rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-md cursor-pointer">
             <input
               type="checkbox"
               checked={baixarAntes}
               onChange={(e) => setBaixarAntes(e.target.checked)}
               className="mt-0.5 h-4 w-4 rounded accent-navy"
             />
-            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-body text-body-sm text-on-offwhite dark:text-on-charcoal">
               Baixar backup automático do estado atual antes de substituir os dados locais
             </span>
           </label>
@@ -174,7 +183,7 @@ export function ImportarBackupModal({
         {erro && (
           <p
             role="alert"
-            className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+            className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
           >
             {erro}
           </p>
@@ -185,7 +194,7 @@ export function ImportarBackupModal({
             type="button"
             disabled={importando}
             onClick={onCancelar}
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"
+            className="rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-bar-inactive/60 dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
           >
             Cancelar
           </button>
@@ -193,12 +202,12 @@ export function ImportarBackupModal({
             type="button"
             disabled={importando}
             onClick={() => void handleConfirmar()}
-            className="rounded bg-navy text-on-navy px-gutter-md py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change disabled:opacity-60"
+            className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-md py-3 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
           >
             {importando ? 'Restaurando...' : 'Confirmar restauração'}
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

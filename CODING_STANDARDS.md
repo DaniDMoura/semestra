@@ -1,18 +1,19 @@
 # Coding Standards
 
-Review-stage standards for `semestra`. Tooling (`pnpm lint`, `pnpm typecheck`, `pnpm test`) enforces syntax, types, and unit/integration behavior; this document covers judgement calls.
+Judgement-call standards for code review. Mechanical checks (lint, TypeScript, arbitrary Tailwind hex classes, avoided `GLOSSARY.md` terms) are enforced automatically by `pnpm verify` and CI.
 
-## Domain & Shared Primitives
+## Architecture & Module Boundaries
 
-- Keep shared domain primitives in their single source of truth:
-  - Local ISO date parsing/formatting in [`src/domain/formatters.ts`](src/domain/formatters.ts) (`formatarDataIsoLocal`, `parseIsoLocal`, `formatarDataDDMMYYYY`).
-  - `Situação da Matéria` sets in [`src/domain/types.ts`](src/domain/types.ts) (`SITUACOES_QUE_SOMAM_HORAS`, `SITUACOES_QUE_ENTRAM_NO_CR`).
-  - Whenever an edit changes absences, grades, `modoMedia`, or `regrasAprovacao` on an active `Semestre`, recompute `Situação da Matéria` via `recalcularSituacaoMateria` in [`src/storage/semestra-repository.ts`](src/storage/semestra-repository.ts) so `Reprovado por falta` precedence and grade transitions stay consistent.
+- **Split storage by domain area.** Keep `src/storage/semestra-repository.ts` as a thin composition root; place new aggregate persistence helpers in dedicated modules under `src/storage/` rather than growing a single repository factory monolithically.
+- **Centralize pure domain logic in `src/domain/`.** Graph algorithms (e.g., prerequisite cycle detection), academic formulas, and canonical enum-to-label maps belong in `src/domain/` and should be reused across UI components and I/O layers instead of reimplemented per view.
+- **Preserve local-first & ADR boundaries.** All state persists locally in IndexedDB (`docs/adr/0001-local-first-indexeddb-storage.md`), curriculum catalog stays separate from enrolled subjects (`docs/adr/0002-separate-curriculum-matrix-from-enrolled-subjects.md`), and AI import stays BYO-chatbot (`docs/adr/0003-byo-chatbot-curriculum-import.md`).
 
-## Component Decomposition
+## UI & Visual Consistency
 
-- When a view component grows past ~400 lines or mixes a main screen with self-contained modals/forms, extract the modal or form into its own component file instead of extending the monolith.
+- **Design system tokens.** Follow `docs/design-system.md`: flat elevation (borders over shadows), semantic tokens from `tailwind.config.ts`, pt-BR formatting (`7,5`, `60h`), and `<MotionConfig reducedMotion="user">`-respecting subtle animations.
+- **Visual verification on UI changes.** Whenever a PR changes layout, theme polarity, typography, or shared visual components, capture and inspect real screenshots (`pnpm build && pnpm screenshot`) against the Stitch reference screens before marking the PR ready.
+- **Domain terminology.** Use canonical terms from `GLOSSARY.md` consistently in UI copy, labels, and tests.
 
-## Async UI Tests
+## Testing
 
-- In Testing Library tests backed by `fake-indexeddb`, assert state changes after user actions with `waitFor` or `findBy*` — never synchronous `getBy*` on an already-mounted element whose text updates asynchronously.
+- **Test observable behavior through real boundaries.** Prefer integration tests mounting views inside `SemestraProvider` backed by `createSemestraRepository` + `fake-indexeddb` over mocking context or repository internals.

@@ -2,6 +2,9 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  AtividadeComplementar,
+  AtividadeComplementarInput,
+  AtividadeComplementarUpdateInput,
   AtualizarRegistroHistoricoInput,
   AvaliacaoInput,
   Curso,
@@ -11,11 +14,18 @@ import {
   FaltaUpdateInput,
   FecharSemestreInput,
   HistoricoRapidoInput,
+  ItemMatriz,
+  ItemMatrizInput,
+  ItemMatrizUpdateInput,
+  MarcarItemMatrizConcluidoInput,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
+  MatrizCurricular,
   NovoSemestreInput,
   OnboardingInput,
+  PeriodoMatrizInput,
+  PlanejamentoItemMatrizInput,
   PREFERENCIAS_PADRAO,
   RegistroFaltaEmLoteItem,
   RegistroVR,
@@ -30,6 +40,7 @@ import {
   TemaPreferencia,
   TrabalhoInput,
 } from '@/domain/types';
+import { MatrizCurricularExportJson } from '@/domain/matriz-io';
 import { createSemestraRepository, SemestraRepository } from '@/storage/semestra-repository';
 
 interface SemestraContextValue {
@@ -41,8 +52,22 @@ interface SemestraContextValue {
   carregarDemonstracao: () => Promise<void>;
   importarBackupJson: (payload: unknown) => Promise<void>;
   exportarBackupJson: () => Promise<SemestraBackup>;
+  importarMatrizCurricular: (entrada: string | unknown) => Promise<{
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }>;
+  exportarMatrizCurricular: () => Promise<MatrizCurricularExportJson>;
   limparTodosOsDados: () => Promise<void>;
   atualizarCurso: (input: CursoUpdateInput) => Promise<Curso>;
+  atualizarMetaHorasComplementares: (metaHorasComplementares: number) => Promise<Curso>;
+  criarAtividadeComplementar: (
+    input: AtividadeComplementarInput,
+  ) => Promise<AtividadeComplementar>;
+  atualizarAtividadeComplementar: (
+    atividadeId: string,
+    input: AtividadeComplementarUpdateInput,
+  ) => Promise<AtividadeComplementar>;
+  excluirAtividadeComplementar: (atividadeId: string) => Promise<void>;
   criarSemestre: (input: NovoSemestreInput) => Promise<Semestre>;
   atualizarSemestre: (semestreId: string, input: SemestreUpdateInput) => Promise<Semestre>;
   alternarSemestreAtivo: (semestreId: string) => Promise<void>;
@@ -92,6 +117,28 @@ interface SemestraContextValue {
     novoSemestre: Semestre;
     materiasAtualizadas: Materia[];
   }>;
+  atualizarPlanejamentoItemMatriz: (
+    itemMatrizId: string,
+    input: PlanejamentoItemMatrizInput,
+  ) => Promise<ItemMatriz>;
+  criarPeriodoMatriz: (input?: PeriodoMatrizInput) => Promise<MatrizCurricular>;
+  atualizarPeriodoMatriz: (
+    numeroAtual: number,
+    input: PeriodoMatrizInput,
+  ) => Promise<MatrizCurricular>;
+  excluirPeriodoMatriz: (numero: number) => Promise<MatrizCurricular>;
+  criarItemMatriz: (
+    input: ItemMatrizInput,
+  ) => Promise<{ matriz: MatrizCurricular; item: ItemMatriz }>;
+  atualizarItemMatriz: (
+    itemId: string,
+    input: ItemMatrizUpdateInput,
+  ) => Promise<{ matriz: MatrizCurricular; item: ItemMatriz }>;
+  excluirItemMatriz: (itemId: string) => Promise<MatrizCurricular>;
+  marcarItemMatrizConcluido: (
+    itemId: string,
+    input: MarcarItemMatrizConcluidoInput,
+  ) => Promise<{ semestre: Semestre; materia: Materia; matriz: MatrizCurricular }>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -101,6 +148,8 @@ const ESTADO_INICIAL: SemestraState = {
   preferencias: { ...PREFERENCIAS_PADRAO },
   semestres: [],
   materias: [],
+  matrizCurricular: null,
+  atividadesComplementares: [],
 };
 
 const SemestraContext = createContext<SemestraContextValue | null>(null);
@@ -225,6 +274,22 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     return repo.exportarSnapshot();
   }, [repo]);
 
+  const importarMatrizCurricular = useCallback(
+    async (entrada: string | unknown) => {
+      const resultado = await repo.importarMatrizCurricular(entrada);
+      setState(resultado.state);
+      return {
+        materiasVinculadas: resultado.materiasVinculadas,
+        optativasPreservadas: resultado.optativasPreservadas,
+      };
+    },
+    [repo],
+  );
+
+  const exportarMatrizCurricular = useCallback(async () => {
+    return repo.exportarMatrizCurricular();
+  }, [repo]);
+
   const limparTodosOsDados = useCallback(async () => {
     const limpo = await repo.limparTodosOsDados();
     setState(limpo);
@@ -237,6 +302,41 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       const curso = await repo.atualizarCurso(input);
       await recarregar();
       return curso;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarMetaHorasComplementares = useCallback(
+    async (metaHorasComplementares: number) => {
+      const curso = await repo.atualizarMetaHorasComplementares(metaHorasComplementares);
+      await recarregar();
+      return curso;
+    },
+    [repo, recarregar],
+  );
+
+  const criarAtividadeComplementar = useCallback(
+    async (input: AtividadeComplementarInput) => {
+      const criada = await repo.criarAtividadeComplementar(input);
+      await recarregar();
+      return criada;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarAtividadeComplementar = useCallback(
+    async (atividadeId: string, input: AtividadeComplementarUpdateInput) => {
+      const atualizada = await repo.atualizarAtividadeComplementar(atividadeId, input);
+      await recarregar();
+      return atualizada;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirAtividadeComplementar = useCallback(
+    async (atividadeId: string) => {
+      await repo.excluirAtividadeComplementar(atividadeId);
+      await recarregar();
     },
     [repo, recarregar],
   );
@@ -444,6 +544,78 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const atualizarPlanejamentoItemMatriz = useCallback(
+    async (itemMatrizId: string, input: PlanejamentoItemMatrizInput) => {
+      const atualizado = await repo.atualizarPlanejamentoItemMatriz(itemMatrizId, input);
+      await recarregar();
+      return atualizado;
+    },
+    [repo, recarregar],
+  );
+
+  const criarPeriodoMatriz = useCallback(
+    async (input?: PeriodoMatrizInput) => {
+      const matriz = await repo.criarPeriodoMatriz(input);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarPeriodoMatriz = useCallback(
+    async (numeroAtual: number, input: PeriodoMatrizInput) => {
+      const matriz = await repo.atualizarPeriodoMatriz(numeroAtual, input);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirPeriodoMatriz = useCallback(
+    async (numero: number) => {
+      const matriz = await repo.excluirPeriodoMatriz(numero);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const criarItemMatriz = useCallback(
+    async (input: ItemMatrizInput) => {
+      const resultado = await repo.criarItemMatriz(input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
+  const atualizarItemMatriz = useCallback(
+    async (itemId: string, input: ItemMatrizUpdateInput) => {
+      const resultado = await repo.atualizarItemMatriz(itemId, input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
+  const excluirItemMatriz = useCallback(
+    async (itemId: string) => {
+      const matriz = await repo.excluirItemMatriz(itemId);
+      await recarregar();
+      return matriz;
+    },
+    [repo, recarregar],
+  );
+
+  const marcarItemMatrizConcluido = useCallback(
+    async (itemId: string, input: MarcarItemMatrizConcluidoInput) => {
+      const resultado = await repo.marcarItemMatrizConcluido(itemId, input);
+      await recarregar();
+      return resultado;
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       aplicarTemaNoDocumento(tema);
@@ -469,8 +641,14 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       carregarDemonstracao,
       importarBackupJson,
       exportarBackupJson,
+      importarMatrizCurricular,
+      exportarMatrizCurricular,
       limparTodosOsDados,
       atualizarCurso,
+      atualizarMetaHorasComplementares,
+      criarAtividadeComplementar,
+      atualizarAtividadeComplementar,
+      excluirAtividadeComplementar,
       criarSemestre,
       atualizarSemestre,
       alternarSemestreAtivo,
@@ -494,6 +672,14 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       lancarHistoricoRapido,
       atualizarRegistroHistorico,
       fecharSemestre,
+      atualizarPlanejamentoItemMatriz,
+      criarPeriodoMatriz,
+      atualizarPeriodoMatriz,
+      excluirPeriodoMatriz,
+      criarItemMatriz,
+      atualizarItemMatriz,
+      excluirItemMatriz,
+      marcarItemMatrizConcluido,
       alterarTema,
       recarregar,
     }),
@@ -506,8 +692,14 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       carregarDemonstracao,
       importarBackupJson,
       exportarBackupJson,
+      importarMatrizCurricular,
+      exportarMatrizCurricular,
       limparTodosOsDados,
       atualizarCurso,
+      atualizarMetaHorasComplementares,
+      criarAtividadeComplementar,
+      atualizarAtividadeComplementar,
+      excluirAtividadeComplementar,
       criarSemestre,
       atualizarSemestre,
       alternarSemestreAtivo,
@@ -531,6 +723,14 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       lancarHistoricoRapido,
       atualizarRegistroHistorico,
       fecharSemestre,
+      atualizarPlanejamentoItemMatriz,
+      criarPeriodoMatriz,
+      atualizarPeriodoMatriz,
+      excluirPeriodoMatriz,
+      criarItemMatriz,
+      atualizarItemMatriz,
+      excluirItemMatriz,
+      marcarItemMatrizConcluido,
       alterarTema,
       recarregar,
     ],

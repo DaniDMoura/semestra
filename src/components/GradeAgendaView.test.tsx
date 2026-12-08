@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { MotionProvider } from './MotionProvider';
 import { GradeAgendaView } from './GradeAgendaView';
 
 async function renderGradeDemo(
@@ -17,13 +18,15 @@ async function renderGradeDemo(
   await repository.carregarDadosDemonstracao();
 
   const view = render(
-    <SemestraProvider repository={repository}>
-      <GradeAgendaView
-        dataReferencia={dataReferencia}
-        abaInicial={abaInicial}
-        abrirNovaTarefaInicial={abrirNovaTarefaInicial}
-      />
-    </SemestraProvider>,
+    <MotionProvider>
+      <SemestraProvider repository={repository}>
+        <GradeAgendaView
+          dataReferencia={dataReferencia}
+          abaInicial={abaInicial}
+          abrirNovaTarefaInicial={abrirNovaTarefaInicial}
+        />
+      </SemestraProvider>
+    </MotionProvider>,
   );
 
   return { ...view, repository };
@@ -176,5 +179,27 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
       expect(novaAv?.data).toBe('2026-12-06');
       expect(novaAv?.nota).toBeNull();
     });
+  });
+
+  it('expõe tabpanel acessível ao alternar Grade Semanal e Agenda e exibe painel lateral Próximos trabalhos na Grade', async () => {
+    const user = userEvent.setup();
+    await renderGradeDemo('ui-test-grade-stitch-v11', new Date(2026, 11, 2, 9, 0), 'grade');
+
+    const tabGrade = await screen.findByRole('tab', { name: /Grade Semanal/i });
+    const tabAgenda = screen.getByRole('tab', { name: /^Agenda$/i });
+
+    expect(tabGrade).toHaveAttribute('aria-selected', 'true');
+    expect(tabAgenda).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tabpanel', { name: /Grade Semanal/i })).toBeInTheDocument();
+
+    // Painel lateral Próximos trabalhos (desktop Stitch) exibe próximas avaliações/trabalhos
+    const entregasAside = screen.getByRole('complementary', { name: /Próximos trabalhos/i });
+    expect(within(entregasAside).getByText(/Modelagem ER & SQL/i)).toBeInTheDocument();
+
+    // Alternar para Agenda atualiza aria-selected e exibe tabpanel Agenda
+    await user.click(tabAgenda);
+    expect(tabAgenda).toHaveAttribute('aria-selected', 'true');
+    expect(tabGrade).toHaveAttribute('aria-selected', 'false');
+    expect(await screen.findByRole('tabpanel', { name: /^Agenda$/i })).toBeInTheDocument();
   });
 });

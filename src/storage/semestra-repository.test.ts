@@ -13,7 +13,7 @@ describe('SemestraRepository (IndexedDB local-first)', () => {
 
     expect(state.curso).toBeNull();
     expect(state.preferencias).toEqual({
-      tema: 'system',
+      tema: 'dark',
       onboardingConcluido: false,
     });
     expect(state.semestres).toEqual([]);
@@ -140,7 +140,7 @@ describe('SemestraRepository (IndexedDB local-first)', () => {
     await repoOrigem.salvarPreferencias({ tema: 'dark' });
 
     const backup = await repoOrigem.exportarSnapshot();
-    expect(backup.schemaVersion).toBe(1);
+    expect(backup.schemaVersion).toBe(2);
     expect(backup.data.preferencias.tema).toBe('dark');
 
     const repoDestino = createSemestraRepository({

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { Avaliacao, Materia, REGRAS_APROVACAO_PADRAO, Trabalho } from '@/domain/types';
 import {
@@ -16,6 +17,19 @@ import { MaterialIcon } from './MaterialIcon';
 interface MateriaNotasTabProps {
   materia: Materia;
 }
+
+const SURFACE_TRANSITION = {
+  duration: 0.18,
+  ease: [0.2, 0, 0, 1] as const,
+};
+
+const INPUT_CLASS =
+  'rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-gutter-md py-2.5 font-body text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change';
+
+const INPUT_METRIC_CLASS =
+  'rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-gutter-md py-2.5 font-metric text-metric-sm tabular-nums text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change';
+
+const LABEL_CLASS = 'font-label text-label-sm text-navy dark:text-blue-light';
 
 function parseNotaOpcional(raw: string): number | null {
   const limpo = raw.trim().replace(',', '.');
@@ -223,18 +237,18 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
     : null;
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
+    <div className="flex flex-col gap-gutter-lg">
       {/* Avaliações Principais */}
       <section
         aria-label="Avaliações"
-        className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <div className="flex flex-col">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-charcoal">
               Avaliações
             </h2>
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="font-body text-body-sm text-offwhite-muted dark:text-blue-light">
               {ponderada
                 ? `Média ponderada · Peso total ${pesoTotal ?? 0}%`
                 : 'Média simples'}
@@ -244,7 +258,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
           <button
             type="button"
             onClick={abrirNovaAvaliacao}
-            className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-4 py-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
           >
             <MaterialIcon name="add" className="text-[18px]" />
             <span>Nova Avaliação</span>
@@ -252,42 +266,39 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         </div>
 
         {mostrarFormAv && (
-          <form
+          <motion.form
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={SURFACE_TRANSITION}
             onSubmit={handleSalvarAvaliacao}
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col gap-gutter-md"
+            className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col gap-gutter-md"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Título da avaliação
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Título da avaliação</span>
                 <input
                   type="text"
                   required
                   placeholder="Ex.: P1, P2"
                   value={avTitulo}
                   onChange={(e) => setAvTitulo(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_CLASS}
                 />
               </label>
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Data (opcional)
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Data (opcional)</span>
                 <input
                   type="date"
                   value={avData}
                   onChange={(e) => setAvData(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_METRIC_CLASS}
                 />
               </label>
 
               {ponderada && (
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Peso (%)
-                  </span>
+                <label className="flex flex-col gap-1.5">
+                  <span className={LABEL_CLASS}>Peso (%)</span>
                   <input
                     type="number"
                     min="1"
@@ -296,35 +307,31 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                     required
                     value={avPeso}
                     onChange={(e) => setAvPeso(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                    className={INPUT_METRIC_CLASS}
                   />
                 </label>
               )}
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Nota (opcional)
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Nota (opcional)</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   placeholder="Ex.: 7,5"
                   value={avNota}
                   onChange={(e) => setAvNota(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_METRIC_CLASS}
                 />
               </label>
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Nota máxima
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Nota máxima</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   value={avNotaMax}
                   onChange={(e) => setAvNotaMax(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_METRIC_CLASS}
                 />
               </label>
             </div>
@@ -336,26 +343,26 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                   setMostrarFormAv(false);
                   setEditandoAvId(null);
                 }}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"
+                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-4 py-2 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="rounded bg-navy text-on-navy px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+                className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-4 py-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 Salvar avaliação
               </button>
             </div>
-          </form>
+          </motion.form>
         )}
 
         {materia.avaliacoes.length === 0 ? (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
             Nenhuma avaliação cadastrada. Adicione provas como P1 e P2 para acompanhar sua média.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
             {materia.avaliacoes.map((av) => {
               const notaComposta = calcularNotaAvaliacao(av, materia);
               const { soma: somaTrabalhos, quantidadeComNota } = calcularSomaTrabalhosVinculados(
@@ -366,20 +373,23 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
               const outraTemVR = Boolean(materia.vr && !ehAlvoVR);
 
               return (
-                <li key={av.id} className="py-gutter-md first:pt-0 last:pb-0 flex flex-col gap-gutter-sm">
+                <li
+                  key={av.id}
+                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-gutter-sm"
+                >
                   <div className="flex items-start justify-between gap-gutter-md">
-                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <div className="flex flex-col gap-0.5 min-w-0">
                       <div className="flex items-center gap-gutter-sm flex-wrap">
-                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
                           {av.titulo}
                         </span>
                         {ehAlvoVR && (
-                          <span className="rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container">
+                          <span className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-blue-tint text-navy dark:bg-blue-mid dark:text-blue-tint">
                             Substituída por VR
                           </span>
                         )}
                       </div>
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                         {av.data ? formatarDataDDMM(av.data) : 'Sem data'}
                         {ponderada && av.peso !== undefined ? ` · Peso ${av.peso}%` : ''}
                         {quantidadeComNota > 0
@@ -389,9 +399,15 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                     </div>
 
                     <div className="flex items-center gap-gutter-sm shrink-0">
-                      <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-dark-primary">
-                        {notaComposta !== null ? formatarNotaPtBr(notaComposta) : 'A fazer'}
-                      </span>
+                      {notaComposta !== null ? (
+                        <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-blue-tint">
+                          {formatarNotaPtBr(notaComposta)}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-offwhite dark:bg-navy text-navy dark:text-blue-tint px-3 py-1 font-label text-label-sm">
+                          A fazer
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -399,7 +415,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                     <button
                       type="button"
                       onClick={() => abrirEditarAvaliacao(av)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
                     >
                       Editar
                     </button>
@@ -408,7 +424,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                       <button
                         type="button"
                         onClick={handleRemoverVR}
-                        className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-warning dark:text-dark-warning hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                        className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-warning dark:text-blue-light hover:border-navy transition-colors duration-state-change ease-state-change"
                       >
                         Remover VR
                       </button>
@@ -422,7 +438,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                             ? `VR já utilizada em ${avaliacaoComVR.titulo} (máximo 1 por matéria)`
                             : 'Marcar falta e substituir pela VR'
                         }
-                        className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-navy dark:text-dark-primary disabled:opacity-45 disabled:cursor-not-allowed hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                        className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-navy dark:text-blue-light disabled:opacity-45 disabled:cursor-not-allowed hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
                       >
                         {outraTemVR ? 'VR já utilizada' : 'Faltei / VR'}
                       </button>
@@ -431,48 +447,47 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                     <button
                       type="button"
                       onClick={() => excluirAvaliacao(materia.id, av.id)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-error dark:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-error dark:text-dark-error hover:border-light-error transition-colors duration-state-change ease-state-change"
                     >
                       Excluir
                     </button>
                   </div>
 
                   {ehAlvoVR && (
-                    <form
+                    <motion.form
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={SURFACE_TRANSITION}
                       onSubmit={handleSalvarVR}
-                      className="mt-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col sm:flex-row sm:items-end gap-gutter-sm"
+                      className="mt-gutter-xs rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col sm:flex-row sm:items-end gap-gutter-sm"
                     >
-                      <label className="flex flex-col gap-gutter-xs flex-1">
-                        <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          Nota da VR ({av.titulo})
-                        </span>
+                      <label className="flex flex-col gap-1.5 flex-1">
+                        <span className={LABEL_CLASS}>Nota da VR ({av.titulo})</span>
                         <input
                           type="text"
                           inputMode="decimal"
                           placeholder="Ex.: 6,5"
                           value={vrNotaInput}
                           onChange={(e) => setVrNotaInput(e.target.value)}
-                          className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                          className={INPUT_METRIC_CLASS}
                         />
                       </label>
-                      <label className="flex flex-col gap-gutter-xs">
-                        <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          Data da VR
-                        </span>
+                      <label className="flex flex-col gap-1.5">
+                        <span className={LABEL_CLASS}>Data da VR</span>
                         <input
                           type="date"
                           value={vrDataInput}
                           onChange={(e) => setVrDataInput(e.target.value)}
-                          className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                          className={INPUT_METRIC_CLASS}
                         />
                       </label>
                       <button
                         type="submit"
-                        className="rounded bg-navy text-on-navy px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+                        className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-4 py-2.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
                       >
                         Salvar VR
                       </button>
-                    </form>
+                    </motion.form>
                   )}
                 </li>
               );
@@ -484,14 +499,14 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
       {/* Trabalhos (Vinculados ou Independentes) */}
       <section
         aria-label="Trabalhos"
-        className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <div className="flex flex-col">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-charcoal">
               Trabalhos
             </h2>
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Vinculados a uma Avaliação principal ou componentes independentes
             </span>
           </div>
@@ -499,7 +514,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
           <button
             type="button"
             onClick={abrirNovoTrabalho}
-            className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
+            className="inline-flex items-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-4 py-2 font-label text-label-lg text-navy dark:text-on-charcoal hover:bg-blue-tint dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
           >
             <MaterialIcon name="add" className="text-[18px]" />
             <span>Novo Trabalho</span>
@@ -507,33 +522,32 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         </div>
 
         {mostrarFormTrab && (
-          <form
+          <motion.form
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={SURFACE_TRANSITION}
             onSubmit={handleSalvarTrabalho}
-            className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col gap-gutter-md"
+            className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col gap-gutter-md"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Título do trabalho
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Título do trabalho</span>
                 <input
                   type="text"
                   required
                   placeholder="Ex.: Lista 1, Seminário"
                   value={trabTitulo}
                   onChange={(e) => setTrabTitulo(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_CLASS}
                 />
               </label>
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Vincular à avaliação
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Vincular à avaliação</span>
                 <select
                   value={trabVinculoId}
                   onChange={(e) => setTrabVinculoId(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_CLASS}
                 >
                   <option value="">Componente independente</option>
                   {materia.avaliacoes.map((av) => (
@@ -544,23 +558,19 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Data (opcional)
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Data (opcional)</span>
                 <input
                   type="date"
                   value={trabData}
                   onChange={(e) => setTrabData(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_METRIC_CLASS}
                 />
               </label>
 
               {ponderada && !trabVinculoId && (
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Peso (%)
-                  </span>
+                <label className="flex flex-col gap-1.5">
+                  <span className={LABEL_CLASS}>Peso (%)</span>
                   <input
                     type="number"
                     min="1"
@@ -569,35 +579,31 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                     required
                     value={trabPeso}
                     onChange={(e) => setTrabPeso(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                    className={INPUT_METRIC_CLASS}
                   />
                 </label>
               )}
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Nota (opcional)
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Nota (opcional)</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   placeholder="Ex.: 1,5"
                   value={trabNota}
                   onChange={(e) => setTrabNota(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_METRIC_CLASS}
                 />
               </label>
 
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Nota máxima
-                </span>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL_CLASS}>Nota máxima</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   value={trabNotaMax}
                   onChange={(e) => setTrabNotaMax(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  className={INPUT_METRIC_CLASS}
                 />
               </label>
             </div>
@@ -609,44 +615,47 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                   setMostrarFormTrab(false);
                   setEditandoTrabId(null);
                 }}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"
+                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-4 py-2 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="rounded bg-navy text-on-navy px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+                className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-4 py-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 Salvar trabalho
               </button>
             </div>
-          </form>
+          </motion.form>
         )}
 
         {materia.trabalhos.length === 0 ? (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
             Nenhum trabalho cadastrado nesta matéria.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
             {materia.trabalhos.map((trab) => {
               const avAlvo = trab.avaliacaoVinculadaId
                 ? materia.avaliacoes.find((a) => a.id === trab.avaliacaoVinculadaId)
                 : null;
 
               return (
-                <li key={trab.id} className="py-gutter-md first:pt-0 last:pb-0 flex flex-col gap-gutter-sm">
+                <li
+                  key={trab.id}
+                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-gutter-sm"
+                >
                   <div className="flex items-start justify-between gap-gutter-md">
-                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <div className="flex flex-col gap-0.5 min-w-0">
                       <div className="flex items-center gap-gutter-sm flex-wrap">
-                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
                           {trab.titulo}
                         </span>
-                        <span className="rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container">
+                        <span className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-blue-ice text-navy dark:bg-blue-deep dark:text-blue-tint">
                           {avAlvo ? `Soma na ${avAlvo.titulo}` : 'Independente'}
                         </span>
                       </div>
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                         {trab.data ? formatarDataDDMM(trab.data) : 'Sem data'}
                         {!avAlvo && ponderada && trab.peso !== undefined
                           ? ` · Peso ${trab.peso}%`
@@ -654,7 +663,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                       </span>
                     </div>
 
-                    <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-dark-primary shrink-0">
+                    <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-blue-light shrink-0">
                       {trab.nota !== undefined && trab.nota !== null
                         ? formatarNotaPtBr(trab.nota)
                         : 'A fazer'}
@@ -665,14 +674,14 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                     <button
                       type="button"
                       onClick={() => abrirEditarTrabalho(trab)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       onClick={() => excluirTrabalho(materia.id, trab.id)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-error dark:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-error dark:text-dark-error hover:border-light-error transition-colors duration-state-change ease-state-change"
                     >
                       Excluir
                     </button>
@@ -684,39 +693,37 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         )}
       </section>
 
-      {/* Simulador de Nota */}
+      {/* Simulador de Nota (Midnight Blue Focus Card) */}
       <section
         aria-label="Simulador de Nota"
-        className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-navy-tint dark:bg-dark-surface-container-high p-gutter-lg flex flex-col gap-gutter-sm"
+        className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm"
       >
         <div className="flex items-center gap-gutter-sm">
-          <MaterialIcon name="calculate" className="text-[20px] text-navy dark:text-dark-primary" />
-          <h2 className="font-headline text-headline-md text-navy dark:text-dark-on-surface">
+          <MaterialIcon name="calculate" className="text-[20px] text-blue-light" />
+          <h2 className="font-title text-title-lg text-on-navy">
             Simulador de Nota
           </h2>
         </div>
 
         {simulador.disponivel && simulador.notaNecessaria !== undefined ? (
           simulador.jaGarantido ? (
-            <p className="font-body text-body-md text-light-success dark:text-dark-success font-bold">
+            <p className="font-body text-body-md text-blue-tint font-semibold">
               Você já garantiu média direta (≥ {formatarNotaPtBr(regras.mediaDireta)}) sem precisar
               de VS.
             </p>
           ) : (
             <div className="flex flex-col gap-gutter-xs">
-              <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              <p className="font-body text-body-md text-on-navy">
                 Nota necessária na <strong>{simulador.avaliacaoAlvoTitulo}</strong>:{' '}
                 <span
                   className={`font-metric text-metric-lg tabular-nums ${
-                    simulador.impossivel
-                      ? 'text-light-error dark:text-dark-error'
-                      : 'text-navy dark:text-dark-primary'
+                    simulador.impossivel ? 'text-dark-error' : 'text-blue-tint'
                   }`}
                 >
                   {formatarNotaPtBr(simulador.notaNecessaria)}
                 </span>
               </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-body text-body-sm text-blue-light">
                 {simulador.impossivel
                   ? `Acima da nota máxima (${formatarNotaPtBr(simulador.notaMaxAlvo ?? 10)}). Planeje sua preparação para a VS.`
                   : `Para fechar com média direta ≥ ${formatarNotaPtBr(regras.mediaDireta)} sem precisar de VS${
@@ -728,22 +735,22 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
             </div>
           )
         ) : (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-blue-light">
             Todas as avaliações cadastradas já possuem nota lançada.
           </p>
         )}
       </section>
 
-      {/* Simulação e Registro de VS */}
+      {/* Simulação e Registro de VS (Warm Offwhite Bento Card) */}
       <section
         aria-label="VS (Verificação Suplementar)"
-        className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col gap-gutter-md"
       >
-        <div className="flex flex-col gap-gutter-xs">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-title text-title-lg text-on-offwhite">
             VS (Verificação Suplementar)
           </h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-offwhite-muted">
             Faixa de VS: {formatarNotaPtBr(regras.faixaVsMin)} –{' '}
             {formatarNotaPtBr(regras.mediaDireta - 0.1)}. Nota na VS ≥{' '}
             {formatarNotaPtBr(regras.notaMinimaVs)} aprova fechando a nota final em{' '}
@@ -752,17 +759,15 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         </div>
 
         <form onSubmit={handleRegistrarVS} className="flex flex-col sm:flex-row sm:items-end gap-gutter-sm">
-          <label className="flex flex-col gap-gutter-xs flex-1">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Nota da VS
-            </span>
+          <label className="flex flex-col gap-1.5 flex-1">
+            <span className="font-label text-label-sm text-navy">Nota da VS</span>
             <input
               type="text"
               inputMode="decimal"
               placeholder="Ex.: 6,5"
               value={vsNotaInput}
               onChange={(e) => setVsNotaInput(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-dark-on-surface"
+              className="rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-gutter-md py-2.5 font-metric text-metric-sm tabular-nums text-on-offwhite focus:border-navy focus:outline-none transition-colors duration-state-change ease-state-change"
             />
           </label>
 
@@ -770,13 +775,13 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
             <button
               type="button"
               onClick={handleSimularVS}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
+              className="rounded-full border border-outline-light bg-canvas-light dark:bg-white px-4 py-2.5 font-label text-label-lg text-navy hover:bg-blue-tint transition-colors duration-state-change ease-state-change"
             >
               Simular VS
             </button>
             <button
               type="submit"
-              className="rounded bg-navy text-on-navy px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+              className="rounded-full bg-navy text-on-navy px-4 py-2.5 font-label text-label-lg hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
             >
               Registrar VS
             </button>
@@ -784,7 +789,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
               <button
                 type="button"
                 onClick={handleRemoverVS}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-label text-label-lg text-light-error dark:text-dark-error"
+                className="rounded-full border border-light-error/60 px-4 py-2.5 font-label text-label-lg text-light-error"
               >
                 Remover VS
               </button>
@@ -793,23 +798,24 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         </form>
 
         {simulacaoVS && (
-          <p
-            className={`font-body text-body-md font-bold ${
-              simulacaoVS.aprovado
-                ? 'text-light-success dark:text-dark-success'
-                : 'text-light-error dark:text-dark-error'
+          <motion.p
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={SURFACE_TRANSITION}
+            className={`font-body text-body-md font-semibold ${
+              simulacaoVS.aprovado ? 'text-light-success' : 'text-light-error'
             }`}
           >
             {simulacaoVS.aprovado
               ? `${simulacaoVS.situacao} — nota final fecha em ${formatarNotaPtBr(simulacaoVS.notaFinal)}.`
               : `${simulacaoVS.situacao} — nota inferior a ${formatarNotaPtBr(regras.notaMinimaVs)}.`}
-          </p>
+          </motion.p>
         )}
 
         {materia.vs?.nota != null && !simulacaoVS && (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-offwhite-muted">
             VS registrada:{' '}
-            <strong className="font-metric tabular-nums">
+            <strong className="font-metric tabular-nums text-navy">
               {formatarNotaPtBr(materia.vs.nota)}
             </strong>{' '}
             ({materia.situacao}).

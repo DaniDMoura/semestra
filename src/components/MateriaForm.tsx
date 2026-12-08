@@ -3,15 +3,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import {
   DiaSemana,
   ICONES_MATERIA,
   IconeMateria,
+  ItemMatriz,
   ModoMedia,
 } from '@/domain/types';
 import { DIAS_SEMANA_OPTIONS, nomeDiaSemana } from '@/domain/formatters';
+import { resolverItensMatriz } from '@/domain/matriz';
 import { useSemestra } from '@/context/SemestraProvider';
 import { MaterialIcon } from './MaterialIcon';
+import { MateriaMatrizPicker } from './MateriaMatrizPicker';
 
 interface EncontroDraft {
   draftId: string;
@@ -25,6 +29,22 @@ interface EncontroDraft {
 interface MateriaFormProps {
   materiaId?: string;
 }
+
+const SURFACE_TRANSITION = {
+  duration: 0.18,
+  ease: [0.2, 0, 0, 1] as const,
+};
+
+const INPUT_CLASS =
+  'rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-4 py-3 font-body text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change';
+
+const INPUT_METRIC_CLASS =
+  'rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-4 py-3 font-metric text-metric-sm tabular-nums text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change';
+
+const LABEL_CLASS = 'font-label text-label-sm text-navy dark:text-blue-light';
+
+const SECTION_CARD_CLASS =
+  'rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg';
 
 let draftCounter = 0;
 function nextDraftId(): string {
@@ -45,6 +65,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
   const isEdicao = Boolean(materiaId);
 
   const [inicializado, setInicializado] = useState(!isEdicao);
+  const [itemMatrizId, setItemMatrizId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
   const [icone, setIcone] = useState<IconeMateria>('account_tree');
   const [cargaHoraria, setCargaHoraria] = useState('60');
@@ -65,6 +86,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
     if (!isEdicao || inicializado || loading) return;
     if (!materiaExistente) return;
 
+    setItemMatrizId(materiaExistente.itemMatrizId ?? null);
     setNome(materiaExistente.nome);
     setIcone(materiaExistente.icone);
     setCargaHoraria(String(materiaExistente.cargaHoraria));
@@ -85,6 +107,24 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
     );
     setInicializado(true);
   }, [isEdicao, inicializado, loading, materiaExistente]);
+
+  const matrizCurricular = state.matrizCurricular;
+  const possuiItensMatriz = Boolean(matrizCurricular && matrizCurricular.itens.length > 0);
+
+  const itensMatrizResolvidos = useMemo(() => {
+    if (!matrizCurricular) return new Map();
+    return resolverItensMatriz(matrizCurricular.itens, state.materias);
+  }, [matrizCurricular, state.materias]);
+
+  function handleSelecionarItemMatriz(item: ItemMatriz | null) {
+    if (!item) {
+      setItemMatrizId(null);
+      return;
+    }
+    setItemMatrizId(item.id);
+    setNome(item.nome);
+    setCargaHoraria(String(item.cargaHoraria));
+  }
 
   const diasSelecionados = useMemo(
     () => new Set<DiaSemana>(encontros.map((e) => e.diaSemana)),
@@ -188,6 +228,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
     try {
       if (isEdicao && materiaExistente) {
         await atualizarMateria(materiaExistente.id, {
+          itemMatrizId,
           nome: nome.trim(),
           icone,
           cargaHoraria: cargaNum,
@@ -206,6 +247,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         }
         await criarMateria({
           semestreId: semestreAtivo.id,
+          ...(itemMatrizId ? { itemMatrizId } : {}),
           nome: nome.trim(),
           icone,
           cargaHoraria: cargaNum,
@@ -238,8 +280,8 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
 
   if (isEdicao && (loading || (materiaExistente && !inicializado))) {
     return (
-      <div className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl">
-        <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl">
+        <span className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
           Carregando matéria...
         </span>
       </div>
@@ -248,14 +290,16 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
 
   if (isEdicao && !loading && !materiaExistente) {
     return (
-      <div className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl">
-        <h1 className="font-headline text-headline-md">Matéria não encontrada</h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl">
+        <h1 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
+          Matéria não encontrada
+        </h1>
+        <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
           A matéria solicitada não foi encontrada neste dispositivo.
         </p>
         <Link
           href="/"
-          className="self-start rounded bg-navy text-on-navy px-gutter-lg py-gutter-sm font-label text-label-lg"
+          className="self-start rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-2.5 font-label text-label-lg"
         >
           Voltar ao Início
         </Link>
@@ -270,37 +314,45 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         ''
       : semestreAtivo?.nome ?? '';
 
+  const subtituloHeader = ['semestra', semestreLabel, state.curso?.faculdade]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <div className="flex flex-col gap-gutter-xl max-w-2xl">
-      {/* Task-Flow Header */}
-      <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
-        <div className="flex items-center gap-gutter-md">
-          <Link
-            href={isEdicao && materiaExistente ? `/materias/${materiaExistente.id}` : '/'}
-            aria-label="Fechar formulário"
-            className="w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
-          >
-            <MaterialIcon name="close" className="text-[20px]" />
-          </Link>
-          <div className="flex flex-col">
-            <h1 className="font-headline text-headline-md lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-              {isEdicao ? 'Editar Matéria' : 'Nova Matéria'}
-            </h1>
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Semestre <span className="font-metric tabular-nums">{semestreLabel}</span>
-            </span>
-          </div>
+    <div className="flex flex-col gap-gutter-lg max-w-2xl mx-auto w-full">
+      {/* Contextual Header (Stitch v1.1) */}
+      <header className="flex items-center justify-between gap-gutter-md border-b border-outline-light dark:border-outline-dark pb-gutter-md">
+        <div className="flex flex-col gap-0.5 min-w-0">
+          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
+            {subtituloHeader}
+          </span>
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-offwhite dark:text-on-canvas tracking-tight">
+            {isEdicao ? 'editar matéria' : 'nova matéria'}
+          </h1>
         </div>
+        <Link
+          href={isEdicao && materiaExistente ? `/materias/${materiaExistente.id}` : '/'}
+          aria-label="Fechar formulário"
+          className="w-9 h-9 shrink-0 rounded-full bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated hover:bg-blue-tint dark:hover:bg-blue-mid flex items-center justify-center transition-colors duration-state-change ease-state-change"
+        >
+          <MaterialIcon name="close" className="text-[18px]" />
+        </Link>
       </header>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-lg">
+        {possuiItensMatriz && matrizCurricular && (
+          <MateriaMatrizPicker
+            matriz={matrizCurricular}
+            itensResolvidos={itensMatrizResolvidos}
+            selectedItemId={itemMatrizId}
+            onSelect={handleSelecionarItemMatriz}
+          />
+        )}
+
         {/* Card 1: Nome & Ícone identificador */}
-        <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs">
-            <label
-              htmlFor="materia-nome"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
+        <section className={`${SECTION_CARD_CLASS} flex flex-col gap-gutter-lg`}>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="materia-nome" className={LABEL_CLASS}>
               Nome da matéria
             </label>
             <input
@@ -310,37 +362,41 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
               placeholder="Ex.: Estruturas de Dados II"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="flex flex-col gap-gutter-sm">
-            <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Ícone identificador
-            </span>
+          <div className="flex flex-col gap-gutter-sm border-t border-outline-light dark:border-outline-dark pt-gutter-md">
+            <div className="flex items-center justify-between">
+              <span className={LABEL_CLASS}>Ícone identificador</span>
+              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                escolha 1
+              </span>
+            </div>
             <div
               role="radiogroup"
               aria-label="Ícone identificador"
-              className="grid grid-cols-4 gap-gutter-sm"
+              className="grid grid-cols-4 gap-2.5 justify-items-center"
             >
               {ICONES_MATERIA.map((item) => {
                 const selected = icone === item.id;
                 return (
-                  <button
+                  <motion.button
                     key={item.id}
                     type="button"
                     role="radio"
                     aria-checked={selected}
                     aria-label={item.label}
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => setIcone(item.id)}
-                    className={`flex flex-col items-center justify-center gap-gutter-xs rounded border py-gutter-md px-gutter-xs transition-colors duration-state-change ${
+                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors duration-state-change ease-state-change ${
                       selected
-                        ? 'border-navy bg-navy text-on-navy dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary'
-                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                        ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
+                        : 'border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light'
                     }`}
                   >
                     <MaterialIcon name={item.id} className="text-[22px]" />
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -348,13 +404,10 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         </section>
 
         {/* Card 2: Carga horária, Limite de faltas & Modo de média */}
-        <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-lg">
+        <section className={`${SECTION_CARD_CLASS} flex flex-col gap-gutter-lg`}>
           <div className="grid grid-cols-2 gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="materia-carga"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="materia-carga" className={LABEL_CLASS}>
                 Carga horária (h)
               </label>
               <input
@@ -365,15 +418,12 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                 required
                 value={cargaHoraria}
                 onChange={(e) => setCargaHoraria(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                className={INPUT_METRIC_CLASS}
               />
             </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="materia-limite-faltas"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="materia-limite-faltas" className={LABEL_CLASS}>
                 Limite de faltas (%)
               </label>
               <input
@@ -385,19 +435,17 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                 required
                 value={limiteFaltas}
                 onChange={(e) => setLimiteFaltas(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md"
+                className={INPUT_METRIC_CLASS}
               />
             </div>
           </div>
 
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Modo de média
-            </span>
+          <div className="flex flex-col gap-1.5">
+            <span className={LABEL_CLASS}>Modo de média</span>
             <div
               role="radiogroup"
               aria-label="Modo de média"
-              className="grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+              className="grid grid-cols-2 p-1 rounded-full bg-offwhite dark:bg-canvas border border-outline-light dark:border-outline-dark"
             >
               {(
                 [
@@ -413,13 +461,20 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                     role="radio"
                     aria-checked={active}
                     onClick={() => setModoMedia(option.id)}
-                    className={`rounded-sm py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
+                    className={`relative rounded-full py-2 font-label text-label-lg transition-colors duration-state-change ease-state-change ${
                       active
-                        ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        ? 'text-on-navy dark:text-on-offwhite'
+                        : 'text-offwhite-muted dark:text-on-canvas-muted'
                     }`}
                   >
-                    {option.label}
+                    {active && (
+                      <motion.span
+                        layoutId="materia-modo-media-indicator"
+                        transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                        className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
+                      />
+                    )}
+                    <span className="relative z-10">{option.label}</span>
                   </button>
                 );
               })}
@@ -428,17 +483,17 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         </section>
 
         {/* Card 3: Encontros semanais */}
-        <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+        <section className={`${SECTION_CARD_CLASS} flex flex-col gap-gutter-md`}>
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
               Encontros semanais
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Selecione os dias de aula e ajuste horário, duração em horas e sala de cada bloco.
             </p>
           </div>
 
-          <div className="grid grid-cols-6 gap-gutter-xs">
+          <div className="grid grid-cols-6 gap-2">
             {DIAS_SEMANA_OPTIONS.map((dia) => {
               const ativo = diasSelecionados.has(dia.id);
               return (
@@ -447,10 +502,10 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                   type="button"
                   aria-pressed={ativo}
                   onClick={() => alternarDia(dia.id)}
-                  className={`rounded border py-gutter-sm font-label text-label-sm uppercase transition-colors duration-state-change ${
+                  className={`h-10 rounded-full font-label text-label-sm transition-colors duration-state-change ease-state-change ${
                     ativo
-                      ? 'border-navy bg-navy text-on-navy dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low'
+                      ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
+                      : 'border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted hover:border-navy dark:hover:border-blue-light'
                   }`}
                 >
                   {dia.curto}
@@ -460,8 +515,8 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
           </div>
 
           {diasSelecionados.size >= 2 && (
-            <div className="flex items-center justify-between gap-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm border border-light-outline-variant dark:border-dark-outline-variant">
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <div className="flex items-center justify-between gap-gutter-sm rounded-xl bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-2.5 border border-outline-light dark:border-outline-dark">
+              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                 {feedbackCopia
                   ? 'Horário copiado para os demais dias marcados.'
                   : 'Replicar o primeiro bloco para os demais dias selecionados.'}
@@ -469,7 +524,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
               <button
                 type="button"
                 onClick={copiarHorarioParaOutrosDias}
-                className="shrink-0 inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container transition-colors duration-state-change"
+                className="shrink-0 inline-flex items-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-3 py-1.5 font-label text-label-sm text-navy dark:text-blue-light hover:border-navy transition-colors duration-state-change ease-state-change"
               >
                 <MaterialIcon name="content_copy" className="text-[15px]" />
                 <span>Copiar horário para outros dias</span>
@@ -478,26 +533,29 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
           )}
 
           {encontrosOrdenados.length === 0 ? (
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant py-gutter-sm">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm">
               Nenhum dia selecionado. Toque nos dias acima para configurar os encontros da matéria.
             </p>
           ) : (
             <div className="flex flex-col gap-gutter-sm">
               {encontrosOrdenados.map((enc) => (
-                <div
+                <motion.div
                   key={enc.draftId}
                   data-testid="encontro-item"
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col gap-gutter-sm"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={SURFACE_TRANSITION}
+                  className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col gap-gutter-sm"
                 >
                   <div className="flex items-center justify-between gap-gutter-sm">
-                    <span className="font-title text-title-md text-navy dark:text-dark-primary">
+                    <span className="font-title text-title-md text-navy dark:text-blue-tint">
                       {nomeDiaSemana(enc.diaSemana)}
                     </span>
                     <div className="flex items-center gap-gutter-xs">
                       <button
                         type="button"
                         onClick={() => adicionarOutroBlocoNoDia(enc.diaSemana)}
-                        className="inline-flex items-center gap-1 rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
+                        className="inline-flex items-center gap-1 rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-charcoal hover:border-navy transition-colors duration-state-change ease-state-change"
                       >
                         <MaterialIcon name="add" className="text-[14px]" />
                         <span>Outro bloco</span>
@@ -506,7 +564,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                         type="button"
                         aria-label={`Remover encontro de ${nomeDiaSemana(enc.diaSemana)}`}
                         onClick={() => removerEncontro(enc.draftId)}
-                        className="inline-flex items-center justify-center w-7 h-7 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error hover:bg-light-error-container/40 transition-colors duration-state-change"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-full border border-outline-light dark:border-outline-dark text-light-error dark:text-dark-error hover:bg-light-error-container/40 transition-colors duration-state-change ease-state-change"
                       >
                         <MaterialIcon name="delete" className="text-[16px]" />
                       </button>
@@ -514,10 +572,10 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
-                    <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex flex-col gap-1">
                       <label
                         htmlFor={`enc-hora-${enc.draftId}`}
-                        className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        className={LABEL_CLASS}
                       >
                         Horário
                       </label>
@@ -529,14 +587,14 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                         onChange={(e) =>
                           atualizarEncontro(enc.draftId, { horarioInicio: e.target.value })
                         }
-                        className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-sm py-gutter-xs font-metric tabular-nums text-body-md"
+                        className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-canvas px-3 py-2 font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal"
                       />
                     </div>
 
-                    <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex flex-col gap-1">
                       <label
                         htmlFor={`enc-duracao-${enc.draftId}`}
-                        className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        className={LABEL_CLASS}
                       >
                         Duração (h)
                       </label>
@@ -553,14 +611,14 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                             duracaoHoras: Number(e.target.value) || 0,
                           })
                         }
-                        className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-sm py-gutter-xs font-metric tabular-nums text-body-md"
+                        className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-canvas px-3 py-2 font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal"
                       />
                     </div>
 
-                    <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex flex-col gap-1">
                       <label
                         htmlFor={`enc-local-${enc.draftId}`}
-                        className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        className={LABEL_CLASS}
                       >
                         Sala / Local
                       </label>
@@ -572,23 +630,20 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                         onChange={(e) =>
                           atualizarEncontro(enc.draftId, { local: e.target.value })
                         }
-                        className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-sm py-gutter-xs font-body text-body-md"
+                        className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-canvas px-3 py-2 font-body text-body-md text-on-offwhite dark:text-on-charcoal"
                       />
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           )}
         </section>
 
         {/* Card 4: Informações complementares */}
-        <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <label
-              htmlFor="materia-professor"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
+        <section className={`${SECTION_CARD_CLASS} flex flex-col gap-gutter-md`}>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="materia-professor" className={LABEL_CLASS}>
               Professor(a)
             </label>
             <input
@@ -597,15 +652,12 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
               placeholder="Ex.: Prof. Ricardo Mendes"
               value={professor}
               onChange={(e) => setProfessor(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md"
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="flex flex-col gap-gutter-xs">
-            <label
-              htmlFor="materia-sala"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="materia-sala" className={LABEL_CLASS}>
               Sala / Bloco padrão
             </label>
             <input
@@ -614,15 +666,12 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
               placeholder="Ex.: Bloco B, Sala 304"
               value={sala}
               onChange={(e) => setSala(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md"
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="flex flex-col gap-gutter-xs">
-            <label
-              htmlFor="materia-link"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="materia-link" className={LABEL_CLASS}>
               Link rápido (Classroom / Drive)
             </label>
             <input
@@ -631,7 +680,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
               placeholder="https://classroom.google.com/..."
               value={linkRapido}
               onChange={(e) => setLinkRapido(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md"
+              className={INPUT_CLASS}
             />
           </div>
         </section>
@@ -639,7 +688,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         {erro && (
           <p
             role="alert"
-            className="rounded border border-light-error bg-light-error-container text-light-on-error-container dark:border-dark-error dark:bg-dark-error-container dark:text-dark-on-error-container px-gutter-md py-gutter-sm font-body text-body-sm"
+            className="rounded-xl border border-light-error bg-light-error-container text-light-on-error-container dark:border-dark-error dark:bg-dark-error-container dark:text-dark-on-error-container px-gutter-md py-gutter-sm font-body text-body-sm"
           >
             {erro}
           </p>
@@ -648,7 +697,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         <button
           type="submit"
           disabled={salvando}
-          className="w-full rounded bg-navy text-on-navy px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change disabled:opacity-60"
+          className="w-full rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-6 py-3.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
         >
           {salvando
             ? 'Salvando...'
@@ -658,17 +707,22 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         </button>
 
         {isEdicao && materiaExistente && (
-          <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-lg flex flex-col gap-gutter-sm">
+          <div className="border-t border-outline-light dark:border-outline-dark pt-gutter-lg flex flex-col gap-gutter-sm">
             {!confirmandoExclusao ? (
               <button
                 type="button"
                 onClick={() => setConfirmandoExclusao(true)}
-                className="w-full rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-error-container/30 transition-colors duration-state-change"
+                className="w-full rounded-full border border-light-error dark:border-dark-error text-light-error dark:text-dark-error px-6 py-3 font-label text-label-lg hover:bg-light-error-container/30 transition-colors duration-state-change ease-state-change"
               >
                 Excluir matéria
               </button>
             ) : (
-              <div className="rounded-md border border-light-error dark:border-dark-error bg-light-error-container/40 dark:bg-dark-error-container/30 p-gutter-md flex flex-col gap-gutter-sm">
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={SURFACE_TRANSITION}
+                className="rounded-2xl border border-light-error dark:border-dark-error bg-light-error-container/40 dark:bg-dark-error-container/30 p-gutter-md flex flex-col gap-gutter-sm"
+              >
                 <p className="font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container">
                   Tem certeza que deseja excluir <strong>{materiaExistente.nome}</strong>? Essa ação
                   remove todos os encontros, notas, faltas e tarefas desta matéria.
@@ -677,7 +731,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                   <button
                     type="button"
                     onClick={() => setConfirmandoExclusao(false)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg"
+                    className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-4 py-2.5 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
                   >
                     Cancelar
                   </button>
@@ -685,12 +739,12 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
                     type="button"
                     onClick={handleConfirmarExclusao}
                     disabled={salvando}
-                    className="rounded bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error px-gutter-md py-gutter-sm font-label text-label-lg"
+                    className="rounded-full bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error px-4 py-2.5 font-label text-label-lg"
                   >
                     Confirmar exclusão
                   </button>
                 </div>
-              </div>
+              </motion.div>
             )}
           </div>
         )}

@@ -14,4 +14,4 @@ Single-context (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agent
 
 ### Design system
 
-Before creating or modifying screens, themes, or visual components, read `docs/design-system.md`.
+Before creating or modifying screens, themes, or visual components, read `docs/design-system.md`. For redesigns or visual discrepancies, verify against the authoritative Google Stitch project (`projects/808615340233074606`, screen IDs indexed in `docs/design-system.md`).

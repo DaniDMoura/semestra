@@ -1,4 +1,5 @@
 import {
+  AtividadeComplementar,
   Curso,
   FecharSemestreMateriaInput,
   Materia,
@@ -101,6 +102,7 @@ export function calcularResumoHistorico(
   semestres: Semestre[],
   materias: Materia[],
   regras: RegrasAprovacao = curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO,
+  atividadesComplementares: AtividadeComplementar[] = [],
 ): ResumoHistorico {
   const semestreAtivo = semestres.find((s) => s.ativo) ?? null;
   const arquivadosCronologicos = semestres
@@ -182,7 +184,7 @@ export function calcularResumoHistorico(
     return acc;
   }, 0);
 
-  const progressoCurso = calcularProgressoCurso(curso, materias);
+  const progressoCurso = calcularProgressoCurso(curso, materias, atividadesComplementares);
 
   return {
     crGeral,
@@ -238,9 +240,10 @@ export function calcularImpactoFechamentoSemestre(
   semestreAtivoId: string,
   confirmacoes: FecharSemestreMateriaInput[],
   regras: RegrasAprovacao = curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO,
+  atividadesComplementares: AtividadeComplementar[] = [],
 ): ImpactoFechamentoSemestre {
   const crAntes = calcularCR(materias, semestreAtivoId, regras).crAtual;
-  const progressoAntes = calcularProgressoCurso(curso, materias);
+  const progressoAntes = calcularProgressoCurso(curso, materias, atividadesComplementares);
 
   const confirmacoesPorId = new Map(confirmacoes.map((c) => [c.materiaId, c]));
   const materiasSimuladas = materias.map((materia) => {
@@ -255,7 +258,11 @@ export function calcularImpactoFechamentoSemestre(
 
   // Após fechar o semestre, o semestre fechado não é mais ativo (semestreAtivoId = null)
   const crDepois = calcularCR(materiasSimuladas, null, regras).crAtual;
-  const progressoDepois = calcularProgressoCurso(curso, materiasSimuladas);
+  const progressoDepois = calcularProgressoCurso(
+    curso,
+    materiasSimuladas,
+    atividadesComplementares,
+  );
 
   const variacaoCr = crAntes !== null && crDepois !== null ? crDepois - crAntes : null;
 
