@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
@@ -121,5 +122,44 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     expect(within(hero).getByText(/320h \/ 3200h/i)).toBeInTheDocument();
     expect(within(hero).getByText(/Faltam 2880h/i)).toBeInTheDocument();
     expect(within(hero).getByText(/120h matérias \+ 200h compl\./i)).toBeInTheDocument();
+  });
+
+  it('alterna entre as abas Visão geral e Matérias e exibe o resumo semanal Sua semana', async () => {
+    const user = userEvent.setup();
+    await renderDashboardDemo('ui-test-dashboard-v11-tabs-semana', new Date(2026, 11, 2, 9, 0));
+
+    // Segmented switcher presente com Visão geral selecionada por padrão
+    const tablist = await screen.findByRole('tablist', { name: /Visões do painel/i });
+    const tabVisaoGeral = within(tablist).getByRole('tab', { name: /Visão geral/i });
+    const tabMaterias = within(tablist).getByRole('tab', { name: /Matérias/i });
+    expect(tabVisaoGeral).toHaveAttribute('aria-selected', 'true');
+    expect(tabMaterias).toHaveAttribute('aria-selected', 'false');
+
+    // Card Sua semana com barras de segunda a sábado
+    const semanaRegion = screen.getByRole('region', { name: /Sua semana/i });
+    expect(within(semanaRegion).getByText(/5 encontros/i)).toBeInTheDocument();
+    expect(within(semanaRegion).getAllByTestId('barra-dia-semana')).toHaveLength(6);
+
+    // Alterna para aba Matérias
+    await user.click(tabMaterias);
+    expect(tabMaterias).toHaveAttribute('aria-selected', 'true');
+    expect(tabVisaoGeral).toHaveAttribute('aria-selected', 'false');
+
+    const panelMaterias = await screen.findByRole('tabpanel', { name: /Matérias/i });
+    expect(
+      within(panelMaterias).getByRole('link', { name: /Estruturas de Dados II/i }),
+    ).toHaveAttribute('href', '/materias/mat_demo_ed2');
+    expect(
+      within(panelMaterias).getByRole('link', { name: /Banco de Dados/i }),
+    ).toHaveAttribute('href', '/materias/mat_demo_bd');
+
+    // Volta para Visão geral
+    await user.click(tabVisaoGeral);
+    expect(await screen.findByRole('region', { name: /Aulas de Hoje/i })).toBeInTheDocument();
+
+    // Atalho Expandir dentro de Minhas Matérias também abre a aba Matérias
+    const materiasOverview = screen.getByRole('region', { name: /Minhas Matérias/i });
+    await user.click(within(materiasOverview).getByRole('button', { name: /Expandir/i }));
+    expect(tabMaterias).toHaveAttribute('aria-selected', 'true');
   });
 });
