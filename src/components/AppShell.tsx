@@ -4,7 +4,9 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
+import { obterItensPlanejadosMatriz } from '@/domain/matriz';
 import { MaterialIcon } from './MaterialIcon';
+import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
 import { NovidadesModal } from './NovidadesModal';
 import { OnboardingView } from './OnboardingView';
 
@@ -82,6 +84,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [novoSemestreNome, setNovoSemestreNome] = useState('');
   const [novoSemestreInicio, setNovoSemestreInicio] = useState('2027-03-01');
   const [novoSemestreFim, setNovoSemestreFim] = useState('2027-07-15');
+  const [matricularPlanejadas, setMatricularPlanejadas] = useState(true);
+
+  const itensPlanejados = useMemo(
+    () => obterItensPlanejadosMatriz(state.matrizCurricular, state.materias),
+    [state.matrizCurricular, state.materias],
+  );
 
   const dataFormatada = useMemo(() => formatarDataCurta(new Date()), []);
 
@@ -112,6 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   function abrirSeletorSemestre(modoCriar = false) {
     setQuickMenuOpen(false);
     setCriandoSemestre(modoCriar);
+    setMatricularPlanejadas(true);
     setSemesterModalOpen(true);
   }
 
@@ -123,6 +132,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       dataInicio: novoSemestreInicio,
       dataFim: novoSemestreFim,
       ativar: true,
+      ...(matricularPlanejadas && itensPlanejados.length > 0
+        ? { itensMatrizPlanejadosIds: itensPlanejados.map((r) => r.item.id) }
+        : {}),
     });
     setNovoSemestreNome('');
     setCriandoSemestre(false);
@@ -524,6 +536,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     />
                   </div>
                 </div>
+
+                <MatriculaPlanejadasBanner
+                  itensPlanejados={itensPlanejados}
+                  matricular={matricularPlanejadas}
+                  onToggle={setMatricularPlanejadas}
+                  inputId="novo-semestre-matricular-planejadas"
+                />
 
                 <div className="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
                   <button
