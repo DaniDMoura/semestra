@@ -258,6 +258,12 @@ export interface NovoSemestreInput {
   dataInicio: string;
   dataFim: string;
   ativar?: boolean;
+  itensMatrizPlanejadosIds?: string[];
+}
+
+export interface PlanejamentoItemMatrizInput {
+  planejada: boolean;
+  semestrePlanejado?: string | null;
 }
 
 export interface SemestreUpdateInput {
@@ -377,6 +383,7 @@ export interface FecharSemestreInput {
     dataInicio: string;
     dataFim: string;
   };
+  itensMatrizPlanejadosIds?: string[];
 }
 export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
   { id: 'account_tree', label: 'Estruturas / Grafos' },

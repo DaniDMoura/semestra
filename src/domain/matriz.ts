@@ -1,4 +1,4 @@
-import { ItemMatriz, Materia, SITUACOES_QUE_SOMAM_HORAS } from './types';
+import { ItemMatriz, Materia, MatrizCurricular, SITUACOES_QUE_SOMAM_HORAS } from './types';
 
 export type StatusItemMatriz =
   | 'concluida'
@@ -244,4 +244,17 @@ export function filtrarItensMatriz(
     return itensResolvidos;
   }
   return itensResolvidos.filter((item) => item.status === filtro);
+}
+
+export function obterItensPlanejadosMatriz(
+  matrizCurricular: MatrizCurricular | null,
+  materias: Materia[],
+): ItemMatrizResolvido[] {
+  if (!matrizCurricular || matrizCurricular.itens.length === 0) {
+    return [];
+  }
+  const resolvidos = resolverItensMatriz(matrizCurricular.itens, materias);
+  return matrizCurricular.itens
+    .map((item) => resolvidos.get(item.id))
+    .filter((r): r is ItemMatrizResolvido => Boolean(r && r.status === 'planejada'));
 }

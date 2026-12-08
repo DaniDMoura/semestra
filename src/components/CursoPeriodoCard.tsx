@@ -16,6 +16,7 @@ interface CursoPeriodoCardProps {
   resumo: ResumoPeriodoMatriz;
   expandido: boolean;
   onAlternar: () => void;
+  onPlanejarItem?: (resolvido: ItemMatrizResolvido) => void;
   vazioMensagem?: string;
 }
 
@@ -58,8 +59,8 @@ function resolverVisualStatusItem(resolvido: ItemMatrizResolvido): {
     case 'planejada':
       return {
         label: resolvido.item.semestrePlanejado
-          ? `Planejada · ${resolvido.item.semestrePlanejado}`
-          : 'Planejada',
+          ? `no rascunho ${resolvido.item.semestrePlanejado}`
+          : 'planejada',
         badgeClass:
           'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container',
       };
@@ -84,6 +85,7 @@ export function CursoPeriodoCard({
   resumo,
   expandido,
   onAlternar,
+  onPlanejarItem,
   vazioMensagem = 'Nenhuma matéria cadastrada neste período.',
 }: CursoPeriodoCardProps) {
   const rotuloContagem =
@@ -107,6 +109,13 @@ export function CursoPeriodoCard({
         </div>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
+          {resumo.tipo !== 'planejado' && resumo.contagens.planejada > 0 && (
+            <span className="rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+              {resumo.contagens.planejada === 1
+                ? '1 planejada'
+                : `${resumo.contagens.planejada} planejadas`}
+            </span>
+          )}
           {resumo.tipo !== 'vazio' && (
             <span
               className={`rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${classesBadgePeriodo(
@@ -182,11 +191,39 @@ export function CursoPeriodoCard({
                           )}
                         </div>
 
-                        <span
-                          className={`rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm shrink-0 ${status.badgeClass}`}
-                        >
-                          {status.label}
-                        </span>
+                        <div className="flex flex-col items-end gap-gutter-xs shrink-0">
+                          <span
+                            className={`rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${status.badgeClass}`}
+                          >
+                            {status.label}
+                          </span>
+                          {onPlanejarItem &&
+                            resolvido.status !== 'concluida' &&
+                            resolvido.status !== 'em_curso' && (
+                              <button
+                                type="button"
+                                aria-label={
+                                  resolvido.status === 'planejada'
+                                    ? `Editar planejamento de ${item.nome}`
+                                    : `Planejar ${item.nome}`
+                                }
+                                onClick={() => onPlanejarItem(resolvido)}
+                                className="inline-flex items-center gap-1 rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-0.5 font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                              >
+                                <MaterialIcon
+                                  name={
+                                    resolvido.status === 'planejada'
+                                      ? 'edit_calendar'
+                                      : 'event_upcoming'
+                                  }
+                                  className="text-[14px]"
+                                />
+                                <span>
+                                  {resolvido.status === 'planejada' ? 'Editar plano' : 'Planejar'}
+                                </span>
+                              </button>
+                            )}
+                        </div>
                       </li>
                     );
                   })}

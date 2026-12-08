@@ -14,11 +14,13 @@ import {
   FaltaUpdateInput,
   FecharSemestreInput,
   HistoricoRapidoInput,
+  ItemMatriz,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
   NovoSemestreInput,
   OnboardingInput,
+  PlanejamentoItemMatrizInput,
   PREFERENCIAS_PADRAO,
   RegistroFaltaEmLoteItem,
   RegistroVR,
@@ -110,6 +112,10 @@ interface SemestraContextValue {
     novoSemestre: Semestre;
     materiasAtualizadas: Materia[];
   }>;
+  atualizarPlanejamentoItemMatriz: (
+    itemMatrizId: string,
+    input: PlanejamentoItemMatrizInput,
+  ) => Promise<ItemMatriz>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -515,6 +521,15 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const atualizarPlanejamentoItemMatriz = useCallback(
+    async (itemMatrizId: string, input: PlanejamentoItemMatrizInput) => {
+      const atualizado = await repo.atualizarPlanejamentoItemMatriz(itemMatrizId, input);
+      await recarregar();
+      return atualizado;
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       aplicarTemaNoDocumento(tema);
@@ -571,6 +586,7 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       lancarHistoricoRapido,
       atualizarRegistroHistorico,
       fecharSemestre,
+      atualizarPlanejamentoItemMatriz,
       alterarTema,
       recarregar,
     }),
@@ -614,6 +630,7 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       lancarHistoricoRapido,
       atualizarRegistroHistorico,
       fecharSemestre,
+      atualizarPlanejamentoItemMatriz,
       alterarTema,
       recarregar,
     ],
