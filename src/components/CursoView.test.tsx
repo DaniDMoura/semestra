@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { analisarJsonMatrizCurricular } from '@/domain/matriz-io';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
 import { CursoView } from './CursoView';
 
@@ -482,5 +483,62 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(estadoPersistido.atividadesComplementares[0].titulo).toBe(
       'Monitoria de Estruturas de Dados',
     );
+  });
+
+  it('exporta a Matriz Curricular limpa via botão Exportar Matriz sem vazar dados pessoais', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-curso-export' });
+    await repository.carregarDadosDemonstracao();
+
+    let blobCapturado: Blob | null = null;
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    const createObjectURLMock = vi.fn((obj: Blob | MediaSource) => {
+      blobCapturado = obj as Blob;
+      return 'blob:mock-matriz';
+    });
+    const revokeObjectURLMock = vi.fn();
+    URL.createObjectURL = createObjectURLMock;
+    URL.revokeObjectURL = revokeObjectURLMock;
+
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+
+    try {
+      render(
+        <SemestraProvider repository={repository}>
+          <CursoView />
+        </SemestraProvider>,
+      );
+
+      const btnExportar = await screen.findByRole('button', { name: /Exportar Matriz/i });
+      await user.click(btnExportar);
+
+      await waitFor(() => {
+        expect(createObjectURLMock).toHaveBeenCalledTimes(1);
+      });
+      expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+      expect(await screen.findByText(/Matriz exportada/i)).toBeInTheDocument();
+
+      expect(blobCapturado).not.toBeNull();
+      const textoExportado = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blobCapturado!);
+      });
+      expect(textoExportado).not.toContain('avaliacoes');
+      expect(textoExportado).not.toContain('faltas');
+      expect(textoExportado).not.toContain('semestreId');
+
+      const revalidado = analisarJsonMatrizCurricular(textoExportado);
+      expect(revalidado.valido).toBe(true);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+      anchorClickSpy.mockRestore();
+    }
   });
 });
