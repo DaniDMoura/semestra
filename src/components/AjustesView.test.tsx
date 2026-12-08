@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider, TEMA_STORAGE_KEY } from '@/context/SemestraProvider';
+import { MotionProvider } from './MotionProvider';
 import { AjustesView } from './AjustesView';
 import { OnboardingView } from './OnboardingView';
 
@@ -23,9 +24,11 @@ async function renderAjustesComDemo(dbName: string) {
   await repository.carregarDadosDemonstracao();
 
   const utils = render(
-    <SemestraProvider repository={repository}>
-      <AjustesView />
-    </SemestraProvider>,
+    <MotionProvider>
+      <SemestraProvider repository={repository}>
+        <AjustesView />
+      </SemestraProvider>
+    </MotionProvider>,
   );
 
   // Aguarda carregamento do curso no formulário
@@ -280,9 +283,11 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-onboarding-backup' });
 
     render(
-      <SemestraProvider repository={repository}>
-        <OnboardingView />
-      </SemestraProvider>,
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <OnboardingView />
+        </SemestraProvider>
+      </MotionProvider>,
     );
 
     const fileInput = await screen.findByLabelText(/Selecionar arquivo de backup JSON/i);
@@ -331,6 +336,133 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();
       expect(persisted.curso?.faculdade).toBe('UNICAMP');
+      expect(persisted.preferencias.onboardingConcluido).toBe(true);
+    });
+  });
+
+  it('omite controles adiados de regras multi-universidade (fórmula do CR, prova final, rótulos e toggles VR/VS)', async () => {
+    await renderAjustesComDemo('ui-ajustes-scope-guardrail');
+
+    expect(screen.queryByText(/fórmula do cr/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ponderado por carga horária/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fórmula da prova final/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/média com a final/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/usar prova substitutiva/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/usar prova final/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('exibe resumo de progresso do Semestre Ativo com matérias e horas em andamento', async () => {
+    await renderAjustesComDemo('ui-ajustes-semestre-progresso');
+
+    expect(screen.getByText(/em andamento/i)).toBeInTheDocument();
+  });
+
+  it('restaura backup v2 com metaHorasComplementares, matrizCurricular e atividadesComplementares', async () => {
+    const user = userEvent.setup();
+    const { repository } = await renderAjustesComDemo('ui-ajustes-backup-v2');
+
+    const fileInput = screen.getByLabelText(/Selecionar arquivo de backup JSON/i);
+
+    const backupV2 = {
+      schemaVersion: 2,
+      exportedAt: '2026-12-05T12:00:00.000Z',
+      data: {
+        curso: {
+          faculdade: 'UFMG',
+          nome: 'Ciência da Computação',
+          cargaHorariaTotal: 3200,
+          metaHorasComplementares: 180,
+          limiteFaltasPercentual: 25,
+          regrasAprovacao: { mediaDireta: 6, faixaVsMin: 4, notaMinimaVs: 6 },
+        },
+        preferencias: { tema: 'dark', onboardingConcluido: true },
+        semestres: [
+          {
+            id: 'sem_ufmg_1',
+            nome: '2026.2',
+            dataInicio: '2026-08-03',
+            dataFim: '2026-12-12',
+            ativo: true,
+            arquivado: false,
+            criadoEm: '2026-08-01T00:00:00.000Z',
+          },
+        ],
+        materias: [],
+        matrizCurricular: {
+          origem: 'manual',
+          periodos: [{ numero: 1, nome: '1º Período' }],
+          itens: [
+            {
+              id: 'item_alg',
+              nome: 'Algoritmos I',
+              cargaHoraria: 60,
+              periodo: 1,
+              optativa: false,
+              preRequisitos: [],
+              planejada: false,
+            },
+          ],
+          atualizadaEm: '2026-08-01T00:00:00.000Z',
+        },
+        atividadesComplementares: [
+          {
+            id: 'ativ_1',
+            titulo: 'Semana da Computação',
+            categoria: 'Evento',
+            horas: 20,
+            criadoEm: '2026-09-10T00:00:00.000Z',
+          },
+        ],
+      },
+    };
+
+    const validFile = new File([JSON.stringify(backupV2)], 'backup-v2.json', {
+      type: 'application/json',
+    });
+    await user.upload(fileInput, validFile);
+
+    const dialog = await screen.findByRole('dialog', { name: /Confirmar restauração de backup/i });
+    expect(dialog).toHaveTextContent(/Ciência da Computação/i);
+
+    const autoBackupCheckbox = screen.getByRole('checkbox', {
+      name: /Baixar backup automático do estado atual/i,
+    });
+    await user.click(autoBackupCheckbox);
+    await user.click(screen.getByRole('button', { name: /Confirmar restauração/i }));
+
+    await waitFor(async () => {
+      const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.faculdade).toBe('UFMG');
+      expect(persisted.curso?.metaHorasComplementares).toBe(180);
+      expect(persisted.matrizCurricular?.itens).toHaveLength(1);
+      expect(persisted.atividadesComplementares).toHaveLength(1);
+    });
+  });
+
+  it('no Onboarding, valida campos obrigatórios e conclui configuração inicial salvando no IndexedDB', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-onboarding-submit' });
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <OnboardingView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    const faculdadeInput = await screen.findByLabelText(/Nome da faculdade/i);
+    await user.type(faculdadeInput, 'UFF');
+    await user.type(screen.getByLabelText(/Nome do curso/i), 'Engenharia de Software');
+
+    await user.click(screen.getByRole('button', { name: /Começar no Semestra/i }));
+
+    await waitFor(async () => {
+      const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.faculdade).toBe('UFF');
+      expect(persisted.curso?.nome).toBe('Engenharia de Software');
       expect(persisted.preferencias.onboardingConcluido).toBe(true);
     });
   });
