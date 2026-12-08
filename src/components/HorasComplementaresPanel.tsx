@@ -127,36 +127,36 @@ export function HorasComplementaresPanel() {
       aria-labelledby="tab-horas-complementares"
       className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start"
     >
-      {/* Coluna Esquerda / Topo: Card da Meta + CTA */}
-      <div className="lg:col-span-5 flex flex-col gap-gutter-md">
+      {/* Coluna Esquerda / Topo: Hero Card da Meta + Impacto + CTA */}
+      <aside className="lg:col-span-4 flex flex-col gap-gutter-md">
         <section
           aria-label="Resumo de horas complementares"
-          className="rounded-md bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-md border border-navy"
+          className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm"
         >
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="font-label text-label-sm uppercase text-light-on-primary-container">
-              Meta de horas complementares
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-label-sm text-blue-light">
+              meta de horas complementares
             </span>
             <button
               type="button"
               onClick={abrirEdicaoMeta}
-              className="font-label text-label-sm text-light-on-primary-container hover:underline shrink-0"
+              className="font-label text-label-sm text-blue-tint hover:underline shrink-0"
             >
-              Editar meta
+              editar meta
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex items-baseline gap-gutter-xs">
-              <span className="font-metric tabular-nums text-headline-lg text-on-navy">
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-metric tabular-nums text-metric-xl-mobile lg:text-metric-xl text-on-navy">
                 {formatarHoras(progresso.horasRegistradas)}
               </span>
-              <span className="font-metric tabular-nums text-metric-sm text-light-on-primary-container">
+              <span className="font-metric tabular-nums text-metric-sm text-blue-light">
                 / {formatarHoras(progresso.metaHoras)}
               </span>
             </div>
 
-            <span className="rounded-full bg-light-on-primary-container text-navy px-gutter-sm py-gutter-xs font-label text-label-sm shrink-0">
+            <span className="rounded-full bg-blue-tint text-navy px-2.5 py-1 font-label text-label-sm shrink-0">
               {progresso.percentualConcluido}%
             </span>
           </div>
@@ -167,26 +167,26 @@ export function HorasComplementaresPanel() {
             aria-valuenow={progresso.percentualConcluido}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="w-full h-2 rounded-full bg-on-navy/20 overflow-hidden"
+            className="w-full h-2 rounded-full bg-blue-deep overflow-hidden"
           >
             <motion.div
-              className="h-full rounded-full bg-light-on-primary-container"
+              className="h-full rounded-full bg-blue-tint"
               initial={{ width: 0 }}
               animate={{ width: `${progresso.percentualConcluido}%` }}
               transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
             />
           </div>
 
-          <p className="font-body text-body-sm text-light-on-primary-container">{textoResumoMeta}</p>
+          <p className="font-body text-body-sm text-blue-light">{textoResumoMeta}</p>
 
           {editandoMeta && (
             <form
               onSubmit={handleSalvarMeta}
-              className="border-t border-on-navy/20 pt-gutter-md flex flex-col gap-gutter-sm"
+              className="border-t border-blue-mid pt-gutter-md flex flex-col gap-gutter-sm"
             >
               <label
                 htmlFor="curso-editar-meta-comp"
-                className="font-label text-label-sm uppercase text-light-on-primary-container"
+                className="font-label text-label-sm text-blue-light"
               >
                 Meta de horas complementares (h)
               </label>
@@ -198,12 +198,12 @@ export function HorasComplementaresPanel() {
                   required
                   value={metaInput}
                   onChange={(e) => setMetaInput(e.target.value)}
-                  className="w-full rounded border border-on-navy/30 bg-on-navy/10 px-gutter-md py-gutter-xs font-metric tabular-nums text-body-md text-on-navy focus:outline-none focus:border-on-navy"
+                  className="w-full rounded-xl border border-blue-mid bg-blue-deep px-gutter-md py-gutter-xs font-metric tabular-nums text-body-md text-on-navy focus:outline-none focus:border-blue-tint"
                 />
                 <button
                   type="submit"
                   disabled={salvandoMeta}
-                  className="rounded bg-light-on-primary-container text-navy px-gutter-md py-gutter-xs font-label text-label-sm shrink-0 hover:opacity-90 transition-opacity duration-state-change"
+                  className="rounded-full bg-offwhite text-on-offwhite px-gutter-md py-gutter-xs font-label text-label-sm shrink-0 hover:bg-white transition-colors duration-state-change ease-state-change"
                 >
                   Salvar meta
                 </button>
@@ -211,7 +211,7 @@ export function HorasComplementaresPanel() {
                   type="button"
                   onClick={() => setEditandoMeta(false)}
                   disabled={salvandoMeta}
-                  className="rounded border border-on-navy/30 px-gutter-md py-gutter-xs font-label text-label-sm text-on-navy shrink-0 hover:bg-on-navy/10 transition-colors duration-state-change"
+                  className="rounded-full border border-blue-mid px-gutter-md py-gutter-xs font-label text-label-sm text-blue-light shrink-0 hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
                 >
                   Cancelar
                 </button>
@@ -225,29 +225,42 @@ export function HorasComplementaresPanel() {
           )}
         </section>
 
+        {/* Card compacto de impacto no curso */}
+        <section className="hidden lg:flex rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex-col gap-1.5">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+            impacto no curso
+          </h2>
+          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+            {progresso.metaHoras > 0
+              ? `até ${formatarHoras(progresso.metaHoras)} complementares somam ao progresso total do curso.`
+              : 'defina uma meta para contabilizar horas complementares na integralização do curso.'}
+          </p>
+        </section>
+
+        {/* CTA primário */}
         <button
           type="button"
           onClick={abrirNovaAtividade}
-          className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary py-gutter-md px-gutter-xl font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+          className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite py-3.5 px-6 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
         >
           <MaterialIcon name="add" className="text-[18px]" />
-          <span>Registrar atividade</span>
+          <span>registrar atividade</span>
         </button>
-      </div>
+      </aside>
 
       {/* Coluna Direita / Abaixo: Filtros e Lista de Atividades */}
-      <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Atividades registradas · {atividadesOrdenadas.length}{' '}
+      <div className="lg:col-span-8 flex flex-col gap-gutter-md min-w-0">
+        <header className="flex items-center justify-between gap-gutter-sm px-1">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+            atividades registradas · {atividadesOrdenadas.length}{' '}
             {atividadesOrdenadas.length === 1 ? 'item' : 'itens'}
           </h2>
-        </div>
+        </header>
 
         <div
           role="group"
           aria-label="Filtrar atividades por categoria"
-          className="flex items-center gap-gutter-xs flex-wrap"
+          className="flex items-center gap-1.5 flex-wrap"
         >
           {(['Todas', ...CATEGORIAS_ATIVIDADE_COMPLEMENTAR] as FiltroCategoria[]).map((cat) => {
             const ativo = categoriaSelecionada === cat;
@@ -257,10 +270,10 @@ export function HorasComplementaresPanel() {
                 type="button"
                 aria-pressed={ativo}
                 onClick={() => setCategoriaSelecionada(cat)}
-                className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-sm border transition-colors duration-state-change ${
+                className={`rounded-full px-3 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change ${
                   ativo
-                    ? 'bg-navy text-on-navy border-navy dark:bg-dark-primary dark:text-dark-on-primary dark:border-dark-primary'
-                    : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
+                    : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas'
                 }`}
               >
                 {cat}
@@ -270,14 +283,14 @@ export function HorasComplementaresPanel() {
         </div>
 
         {atividadesOrdenadas.length === 0 ? (
-          <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl">
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl">
+            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
               Nenhuma atividade complementar registrada ainda.
             </p>
           </div>
         ) : atividadesFiltradas.length === 0 ? (
-          <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl">
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl">
+            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
               Nenhuma atividade registrada na categoria {categoriaSelecionada}.
             </p>
           </div>
@@ -290,19 +303,19 @@ export function HorasComplementaresPanel() {
               return (
                 <li
                   key={atividade.id}
-                  className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm"
+                  className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm"
                 >
                   <div className="flex items-start justify-between gap-gutter-md">
-                    <div className="flex flex-col gap-gutter-xs min-w-0">
-                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
                         {atividade.titulo}
                       </span>
-                      <div className="flex items-center gap-gutter-sm flex-wrap">
-                        <span className="rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="rounded-full bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-label text-label-sm">
                           {atividade.categoria}
                         </span>
                         {atividade.data && (
-                          <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                             {formatarDataDDMMYYYY(atividade.data)}
                           </span>
                         )}
@@ -311,7 +324,7 @@ export function HorasComplementaresPanel() {
                             href={urlCertificado}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-navy dark:text-dark-primary underline"
+                            className="inline-flex items-center gap-1 font-label text-label-sm text-navy dark:text-blue-light hover:underline"
                           >
                             <MaterialIcon name="open_in_new" className="text-[14px]" />
                             <span>Certificado</span>
@@ -320,37 +333,38 @@ export function HorasComplementaresPanel() {
                       </div>
                     </div>
 
-                    <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-dark-primary shrink-0">
-                      {formatarHoras(atividade.horas)}
-                    </span>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-blue-tint">
+                        {formatarHoras(atividade.horas)}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => abrirEdicaoAtividade(atividade)}
+                          aria-label={`Editar ${atividade.titulo}`}
+                          title="Editar atividade"
+                          className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
+                        >
+                          <MaterialIcon name="edit" className="text-[16px]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExcluirAtividade(atividade.id)}
+                          aria-label={`Excluir ${atividade.titulo}`}
+                          title="Excluir atividade"
+                          className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
+                        >
+                          <MaterialIcon name="delete" className="text-[16px]" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   {atividade.observacao && (
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted border-t border-outline-light dark:border-outline-dark pt-gutter-sm">
                       {atividade.observacao}
                     </p>
                   )}
-
-                  <div className="flex items-center justify-end gap-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm">
-                    <button
-                      type="button"
-                      onClick={() => abrirEdicaoAtividade(atividade)}
-                      aria-label={`Editar ${atividade.titulo}`}
-                      className="inline-flex items-center gap-gutter-xs rounded px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-navy dark:hover:text-dark-primary transition-colors duration-state-change"
-                    >
-                      <MaterialIcon name="edit" className="text-[16px]" />
-                      <span>Editar</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExcluirAtividade(atividade.id)}
-                      aria-label={`Excluir ${atividade.titulo}`}
-                      className="inline-flex items-center gap-gutter-xs rounded px-gutter-sm py-gutter-xs font-label text-label-sm text-light-error dark:text-dark-error hover:underline transition-colors duration-state-change"
-                    >
-                      <MaterialIcon name="delete" className="text-[16px]" />
-                      <span>Excluir</span>
-                    </button>
-                  </div>
                 </li>
               );
             })}

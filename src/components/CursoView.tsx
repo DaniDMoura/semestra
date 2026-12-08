@@ -202,6 +202,18 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     };
   }, [state.curso, state.materias, state.atividadesComplementares]);
 
+  const resumoStatusMatriz = useMemo(() => {
+    let concluidas = 0;
+    let emCurso = 0;
+    let disponiveis = 0;
+    for (const r of resolvidosPorItemId.values()) {
+      if (r.status === 'concluida') concluidas += 1;
+      else if (r.status === 'em_curso') emCurso += 1;
+      else if (r.status === 'disponivel') disponiveis += 1;
+    }
+    return { concluidas, emCurso, disponiveis };
+  }, [resolvidosPorItemId]);
+
   const matriz = state.matrizCurricular;
   const possuiMatriz = Boolean(
     matriz && (matriz.periodos.length > 0 || matriz.itens.length > 0),
@@ -240,80 +252,67 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
-      {/* Cabeçalho da página + seletor segmentado */}
-      <div className="flex flex-col gap-gutter-md lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-gutter-xs">
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Curso
-          </h1>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {state.curso?.nome ?? 'Acompanhe sua Matriz Curricular e Horas Complementares'}
-          </p>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Seções do Curso"
-          className="inline-grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant self-start lg:self-auto"
+    <div className="flex flex-col gap-gutter-md">
+      {/* Seletor segmentado (grade curricular / horas complementares) */}
+      <div
+        role="tablist"
+        aria-label="Seções do Curso"
+        className="grid grid-cols-2 p-1 rounded-full bg-offwhite dark:bg-charcoal lg:inline-grid lg:self-start"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="tab-grade-curricular"
+          aria-selected={abaAtiva === 'grade'}
+          aria-controls="panel-grade-curricular"
+          onClick={() => setAbaAtiva('grade')}
+          className={`rounded-full py-2.5 px-4 text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
+            abaAtiva === 'grade'
+              ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+              : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
+          }`}
         >
-          <button
-            type="button"
-            role="tab"
-            id="tab-grade-curricular"
-            aria-selected={abaAtiva === 'grade'}
-            aria-controls="panel-grade-curricular"
-            onClick={() => setAbaAtiva('grade')}
-            className={`px-gutter-md py-gutter-sm rounded-sm font-label text-label-sm transition-colors duration-state-change ${
-              abaAtiva === 'grade'
-                ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-            }`}
-          >
-            Grade Curricular
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-horas-complementares"
-            aria-selected={abaAtiva === 'complementares'}
-            aria-controls="panel-horas-complementares"
-            onClick={() => setAbaAtiva('complementares')}
-            className={`px-gutter-md py-gutter-sm rounded-sm font-label text-label-sm transition-colors duration-state-change ${
-              abaAtiva === 'complementares'
-                ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-            }`}
-          >
-            Horas Complementares
-          </button>
-        </div>
+          grade curricular
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-horas-complementares"
+          aria-selected={abaAtiva === 'complementares'}
+          aria-controls="panel-horas-complementares"
+          onClick={() => setAbaAtiva('complementares')}
+          className={`rounded-full py-2.5 px-4 text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
+            abaAtiva === 'complementares'
+              ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+              : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
+          }`}
+        >
+          horas complementares
+        </button>
       </div>
 
-      {/* Cabeçalho de Integralização */}
+      {/* Cabeçalho de Integralização (Bento Nocturne) */}
       <section
         aria-label="Integralização do Curso"
-        className="rounded-md bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-md border border-navy"
+        className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm"
       >
-        <div className="flex items-start justify-between gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm uppercase text-light-on-primary-container">
-              Integralização
-            </span>
-            <div className="flex items-baseline gap-gutter-sm flex-wrap">
-              <span className="font-metric tabular-nums text-metric-lg text-on-navy">
-                {formatarHoras(resumoIntegralizacao.horasConcluidas)} /{' '}
-                {formatarHoras(resumoIntegralizacao.cargaHorariaTotal)}
-              </span>
-              <span className="font-body text-body-sm text-light-on-primary-container">
-                {formatarHoras(resumoIntegralizacao.horasMaterias)} matérias +{' '}
-                {formatarHoras(resumoIntegralizacao.horasComplementaresContabilizadas)} compl.
-              </span>
-            </div>
-          </div>
-
-          <span className="font-metric tabular-nums text-headline-lg text-on-navy shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
+            integralização
+          </span>
+          <span className="rounded-full bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-metric tabular-nums text-label-sm shrink-0">
             {resumoIntegralizacao.percentualConcluido}%
+          </span>
+        </div>
+
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <span className="font-metric tabular-nums text-metric-lg text-on-offwhite dark:text-on-charcoal">
+            {formatarHoras(resumoIntegralizacao.horasConcluidas)} /{' '}
+            {formatarHoras(resumoIntegralizacao.cargaHorariaTotal)}
+          </span>
+          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+            {formatarHoras(resumoIntegralizacao.horasMaterias)} matérias +{' '}
+            {formatarHoras(resumoIntegralizacao.horasComplementaresContabilizadas)} compl.
           </span>
         </div>
 
@@ -323,17 +322,17 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
           aria-valuenow={resumoIntegralizacao.percentualConcluido}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="w-full h-2 rounded-full bg-on-navy/20 overflow-hidden"
+          className="w-full h-2 rounded-full bg-offwhite dark:bg-navy overflow-hidden"
         >
           <motion.div
-            className="h-full rounded-full bg-light-on-primary-container"
+            className="h-full rounded-full bg-navy dark:bg-blue-tint"
             initial={{ width: 0 }}
             animate={{ width: `${resumoIntegralizacao.percentualConcluido}%` }}
             transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
           />
         </div>
 
-        <div className="flex items-center justify-between text-body-sm text-light-on-primary-container">
+        <div className="flex items-center justify-between gap-2 text-body-sm text-offwhite-muted dark:text-on-canvas-muted flex-wrap">
           <span>Faltam {formatarHoras(resumoIntegralizacao.horasFaltantes)}</span>
           {resumoIntegralizacao.metaComplementares > 0 && (
             <span className="font-metric tabular-nums">
@@ -350,126 +349,152 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
           id="panel-grade-curricular"
           role="tabpanel"
           aria-labelledby="tab-grade-curricular"
-          className="flex flex-col gap-gutter-lg"
+          className="flex flex-col gap-gutter-md"
         >
           {!possuiMatriz ? (
-            <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-xl">
-              <div className="flex flex-col gap-gutter-sm">
-                <div className="inline-flex items-center gap-gutter-xs self-start rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-sm py-gutter-xs">
-                  <MaterialIcon name="auto_awesome" className="text-[14px] text-navy dark:text-dark-primary" />
-                  <span className="font-label text-label-sm uppercase text-navy dark:text-dark-primary">
-                    Grade não importada
+            <div className="flex flex-col gap-gutter-md">
+              {/* Hero AI Import Card (Navy #071732) */}
+              <section className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-blue-deep text-blue-tint px-3 py-1 font-label text-label-sm">
+                    grade não importada
                   </span>
+                  <MaterialIcon name="auto_awesome" className="text-[22px] text-blue-tint" />
                 </div>
 
-                <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                  Importe sua matriz em segundos
-                </h2>
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Envie o PDF da matriz curricular ou do histórico no seu chatbot de IA favorito com nosso
-                  prompt pronto e organize todos os períodos e pré-requisitos localmente.
-                </p>
-              </div>
+                <div className="flex flex-col gap-1.5">
+                  <h2 className="font-headline text-headline-md text-on-navy">
+                    importe sua matriz em segundos
+                  </h2>
+                  <p className="font-body text-body-md text-blue-light">
+                    envie o pdf da matriz curricular ou do histórico no seu chatbot de ia favorito e
+                    organize todos os períodos e pré-requisitos localmente.
+                  </p>
+                </div>
 
-              <div className="flex flex-col sm:flex-row gap-gutter-sm">
-                <Link
-                  href="/curso/importar"
-                  className="inline-flex items-center justify-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
-                >
-                  <MaterialIcon name="auto_awesome" className="text-[18px]" />
-                  <span>Importar matriz com IA</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={iniciarMatrizManual}
-                  className="inline-flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-lg py-gutter-md font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
-                >
-                  <MaterialIcon name="add" className="text-[18px]" />
-                  <span>Adicionar períodos manualmente</span>
-                </button>
-              </div>
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <Link
+                    href="/curso/importar"
+                    className="w-full sm:w-auto rounded-full bg-offwhite text-on-offwhite py-3.5 px-5 inline-flex items-center justify-center gap-2 font-label text-label-lg hover:bg-white transition-colors duration-state-change ease-state-change"
+                  >
+                    <MaterialIcon name="auto_awesome" className="text-[18px]" />
+                    <span>importar matriz com ia</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={iniciarMatrizManual}
+                    className="w-full sm:w-auto rounded-full bg-blue-deep text-blue-tint py-3 px-5 inline-flex items-center justify-center gap-2 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+                  >
+                    <MaterialIcon name="add" className="text-[16px]" />
+                    <span>adicionar períodos manualmente</span>
+                  </button>
+                </div>
+              </section>
 
-              <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-lg flex flex-col gap-gutter-sm">
-                <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Como funciona
-                </span>
-                <ol className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
-                  <li className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm">
-                    <span className="font-metric tabular-nums text-label-sm text-navy dark:text-dark-primary">
+              {/* Como funciona */}
+              <section className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm">
+                <h3 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                  como funciona
+                </h3>
+                <ol className="flex flex-col lg:grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:gap-gutter-md divide-outline-light dark:divide-outline-dark">
+                  <li className="py-2.5 lg:py-0 flex items-center gap-3">
+                    <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint w-5 shrink-0">
                       01
                     </span>
-                    <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-                      Copie o prompt e envie o PDF da grade ou histórico no chatbot
+                    <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal">
+                      copie o prompt e envie o pdf da grade ou histórico
                     </span>
                   </li>
-                  <li className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm">
-                    <span className="font-metric tabular-nums text-label-sm text-navy dark:text-dark-primary">
+                  <li className="py-2.5 lg:py-0 flex items-center gap-3">
+                    <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint w-5 shrink-0">
                       02
                     </span>
-                    <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-                      A IA separa os períodos, cargas horárias e pré-requisitos
+                    <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal">
+                      a ia separa os períodos, cargas horárias e pré-requisitos
                     </span>
                   </li>
-                  <li className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm">
-                    <span className="font-metric tabular-nums text-label-sm text-navy dark:text-dark-primary">
+                  <li className="py-2.5 lg:py-0 flex items-center gap-3">
+                    <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint w-5 shrink-0">
                       03
                     </span>
-                    <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-                      Cole o JSON aqui e acompanhe seu progresso período a período
+                    <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal">
+                      cole o json aqui e planeje seus próximos semestres em lista
                     </span>
                   </li>
                 </ol>
-              </div>
+              </section>
             </div>
           ) : (
-            <div className="flex flex-col gap-gutter-lg">
-              {/* Barra de ações da Matriz Curricular */}
-              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                <div className="flex items-center gap-gutter-sm">
+            <div className="flex flex-col gap-gutter-md">
+              {/* Barra de ações da Matriz Curricular (pills) */}
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+                <div className="grid grid-cols-2 lg:flex lg:items-center gap-2">
+                  <Link
+                    href="/curso/importar"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-navy text-blue-tint py-2.5 px-3.5 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change whitespace-nowrap"
+                  >
+                    <MaterialIcon name="auto_awesome" className="text-[16px]" />
+                    <span>importar com ia</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleExportarMatriz}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal py-2.5 px-3.5 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change whitespace-nowrap"
+                  >
+                    <MaterialIcon name="download" className="text-[16px]" />
+                    <span>exportar matriz</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   {matriz?.origem === 'auto' && (
-                    <span className="rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span className="rounded-full bg-offwhite dark:bg-charcoal border border-outline-light dark:border-outline-dark px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
                       Gerada automaticamente dos seus semestres
                     </span>
                   )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-gutter-sm">
                   <button
                     type="button"
                     onClick={abrirNovoPeriodo}
-                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                    className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal px-3.5 py-2 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
                   >
                     + Período
                   </button>
                   <button
                     type="button"
                     onClick={() => abrirNovoItem(matriz?.periodos[0]?.numero ?? null, false)}
-                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                    className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal px-3.5 py-2 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
                   >
                     + Matéria
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleExportarMatriz}
-                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
-                  >
-                    <MaterialIcon name="download" className="text-[16px]" />
-                    <span>Exportar Matriz</span>
-                  </button>
-                  <Link
-                    href="/curso/importar"
-                    className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change"
-                  >
-                    <MaterialIcon name="auto_awesome" className="text-[16px]" />
-                    <span>Importar com IA</span>
-                  </Link>
+                </div>
+              </div>
+
+              {/* 3-Column Bento Metric Strip */}
+              <div className="grid grid-cols-3 gap-gutter-xs" aria-label="Resumo da Matriz Curricular">
+                <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col gap-0.5">
+                  <span className="font-label text-label-sm text-offwhite-muted">concluídas</span>
+                  <span className="font-metric tabular-nums text-metric-lg text-navy">
+                    {resumoStatusMatriz.concluidas}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col gap-0.5">
+                  <span className="font-label text-label-sm text-offwhite-muted">em curso</span>
+                  <span className="font-metric tabular-nums text-metric-lg text-navy">
+                    {resumoStatusMatriz.emCurso}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col gap-0.5">
+                  <span className="font-label text-label-sm text-offwhite-muted">disponíveis</span>
+                  <span className="font-metric tabular-nums text-metric-lg text-navy">
+                    {resumoStatusMatriz.disponiveis}
+                  </span>
                 </div>
               </div>
 
               {avisoExportacao && (
                 <p
                   role="status"
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-sm text-navy dark:text-dark-primary"
+                  className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal px-gutter-md py-gutter-sm font-body text-body-sm text-navy dark:text-blue-tint"
                 >
                   {avisoExportacao}
                 </p>
@@ -478,7 +503,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
               {erroExportacao && (
                 <p
                   role="alert"
-                  className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+                  className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
                 >
                   {erroExportacao}
                 </p>
@@ -489,20 +514,20 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
 
               {/* Lista/Grid de Períodos colapsáveis + Optativas */}
               {filtroSemResultados ? (
-                <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col items-start gap-gutter-sm">
-                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl flex flex-col items-start gap-gutter-sm">
+                  <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
                     Nenhuma matéria encontrada para este filtro.
                   </p>
                   <button
                     type="button"
                     onClick={() => selecionarFiltro('todas')}
-                    className="font-label text-label-sm text-navy dark:text-dark-primary underline"
+                    className="font-label text-label-sm text-navy dark:text-blue-tint underline"
                   >
                     Mostrar todas as matérias
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-start">
                   {periodosVisiveis.map((entry) => (
                     <CursoPeriodoCard
                       key={entry.chave}

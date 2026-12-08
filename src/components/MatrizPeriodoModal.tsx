@@ -60,7 +60,7 @@ export function MatrizPeriodoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-gutter-lg"
+      className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-canvas/70 p-0 lg:p-gutter-lg"
       onClick={onFechar}
     >
       <div
@@ -68,19 +68,19 @@ export function MatrizPeriodoModal({
         aria-modal="true"
         aria-label={modoEdicao ? 'Editar período' : 'Novo período'}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg"
+        className="w-full max-w-md rounded-t-2xl lg:rounded-xl border-t lg:border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl flex flex-col gap-gutter-lg max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
             {modoEdicao ? 'Editar período' : 'Novo período'}
           </h2>
           <button
             type="button"
             aria-label="Fechar modal de período"
             onClick={onFechar}
-            className="rounded p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+            className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change shrink-0"
           >
-            <MaterialIcon name="close" className="text-[20px]" />
+            <MaterialIcon name="close" className="text-[18px]" />
           </button>
         </div>
 
@@ -88,7 +88,7 @@ export function MatrizPeriodoModal({
           <div className="flex flex-col gap-gutter-xs">
             <label
               htmlFor="periodo-numero"
-              className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+              className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
             >
               Número do período
             </label>
@@ -99,14 +99,14 @@ export function MatrizPeriodoModal({
               required
               value={numero}
               onChange={(e) => setNumero(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface"
+              className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
             />
           </div>
 
           <div className="flex flex-col gap-gutter-xs">
             <label
               htmlFor="periodo-nome"
-              className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+              className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
             >
               Nome opcional
             </label>
@@ -116,14 +116,14 @@ export function MatrizPeriodoModal({
               placeholder={`Ex.: ${numero || '1'}º período ou Ciclo Básico`}
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+              className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-body text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
             />
           </div>
 
           {erro && (
             <p
               role="alert"
-              className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+              className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
             >
               {erro}
             </p>
@@ -133,14 +133,14 @@ export function MatrizPeriodoModal({
             <button
               type="button"
               onClick={onFechar}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+              className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={salvando}
-              className="rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change disabled:opacity-50"
+              className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-50"
             >
               {salvando ? 'Salvando...' : 'Salvar período'}
             </button>

@@ -90,7 +90,7 @@ export function AtividadeComplementarModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-gutter-lg"
+      className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-canvas/70 p-0 lg:p-gutter-lg"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !salvando) onFechar();
@@ -100,12 +100,12 @@ export function AtividadeComplementarModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-atividade-titulo"
-        className="w-full max-w-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-lg rounded-t-2xl lg:rounded-xl border-t lg:border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl flex flex-col gap-gutter-lg max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between gap-gutter-md">
           <h2
             id="modal-atividade-titulo"
-            className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+            className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal"
           >
             {atividadeEditando ? 'Editar atividade complementar' : 'Registrar atividade complementar'}
           </h2>
@@ -114,7 +114,7 @@ export function AtividadeComplementarModal({
             onClick={onFechar}
             disabled={salvando}
             aria-label="Fechar modal"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change shrink-0"
           >
             <MaterialIcon name="close" className="text-[18px]" />
           </button>
@@ -124,7 +124,7 @@ export function AtividadeComplementarModal({
           <div className="flex flex-col gap-gutter-xs">
             <label
               htmlFor="ac-titulo"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
             >
               Título
             </label>
@@ -135,7 +135,7 @@ export function AtividadeComplementarModal({
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
               placeholder="Ex.: Monitoria de Estruturas de Dados"
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+              className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
             />
           </div>
 
@@ -143,7 +143,7 @@ export function AtividadeComplementarModal({
             <div className="flex flex-col gap-gutter-xs">
               <label
                 htmlFor="ac-categoria"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Categoria
               </label>
@@ -151,7 +151,7 @@ export function AtividadeComplementarModal({
                 id="ac-categoria"
                 value={categoria}
                 onChange={(e) => setCategoria(e.target.value as CategoriaAtividadeComplementar)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
               >
                 {CATEGORIAS_ATIVIDADE_COMPLEMENTAR.map((cat) => (
                   <option key={cat} value={cat}>
@@ -164,7 +164,7 @@ export function AtividadeComplementarModal({
             <div className="flex flex-col gap-gutter-xs">
               <label
                 htmlFor="ac-horas"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Horas (h)
               </label>
@@ -177,7 +177,7 @@ export function AtividadeComplementarModal({
                 value={horas}
                 onChange={(e) => setHoras(e.target.value)}
                 placeholder="Ex.: 20"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
               />
             </div>
           </div>
@@ -186,7 +186,7 @@ export function AtividadeComplementarModal({
             <div className="flex flex-col gap-gutter-xs">
               <label
                 htmlFor="ac-data"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Data (opcional)
               </label>
@@ -195,14 +195,14 @@ export function AtividadeComplementarModal({
                 type="date"
                 value={data}
                 onChange={(e) => setData(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
               />
             </div>
 
             <div className="flex flex-col gap-gutter-xs">
               <label
                 htmlFor="ac-certificado"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Link do certificado (opcional)
               </label>
@@ -212,7 +212,7 @@ export function AtividadeComplementarModal({
                 value={linkCertificado}
                 onChange={(e) => setLinkCertificado(e.target.value)}
                 placeholder="https://..."
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
               />
             </div>
           </div>
@@ -220,7 +220,7 @@ export function AtividadeComplementarModal({
           <div className="flex flex-col gap-gutter-xs">
             <label
               htmlFor="ac-observacao"
-              className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
             >
               Observação (opcional)
             </label>
@@ -230,14 +230,14 @@ export function AtividadeComplementarModal({
               value={observacao}
               onChange={(e) => setObservacao(e.target.value)}
               placeholder="Detalhes sobre o certificado, instituição ou carga horária"
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+              className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
             />
           </div>
 
           {erro && (
             <p
               role="alert"
-              className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+              className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
             >
               {erro}
             </p>
@@ -248,14 +248,14 @@ export function AtividadeComplementarModal({
               type="button"
               onClick={onFechar}
               disabled={salvando}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+              className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={salvando}
-              className="rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change disabled:opacity-60"
+              className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
             >
               {salvando
                 ? 'Salvando...'

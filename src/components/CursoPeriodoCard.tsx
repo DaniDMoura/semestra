@@ -32,58 +32,59 @@ interface CursoPeriodoCardProps {
 function classesBadgePeriodo(tipo: TipoResumoPeriodo): string {
   switch (tipo) {
     case 'concluido':
-      return 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container';
+      return 'bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-light';
     case 'em_curso':
-      return 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container';
+      return 'bg-navy text-blue-tint dark:bg-navy dark:text-blue-tint';
     case 'planejado':
-      return 'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container';
+      return 'bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint';
     case 'disponivel':
-      return 'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container';
+      return 'bg-blue-tint text-navy dark:bg-blue-tint dark:text-navy';
     case 'bloqueado':
     case 'vazio':
     default:
-      return 'bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant';
+      return 'bg-offwhite text-offwhite-muted dark:bg-canvas dark:text-on-canvas-muted';
   }
 }
 
 function resolverVisualStatusItem(resolvido: ItemMatrizResolvido): {
   label: string;
   badgeClass: string;
+  titleClass: string;
   nota?: number | null;
 } {
   switch (resolvido.status) {
     case 'concluida':
       return {
         label: ROTULO_STATUS_ITEM_MATRIZ.concluida.singular,
-        badgeClass:
-          'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container',
+        badgeClass: 'bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-light',
+        titleClass: 'text-on-offwhite dark:text-on-charcoal',
         nota: resolvido.materiaConcluida?.notaFinal,
       };
     case 'em_curso':
       return {
         label: ROTULO_STATUS_ITEM_MATRIZ.em_curso.singular,
-        badgeClass:
-          'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
+        badgeClass: 'bg-navy text-blue-tint',
+        titleClass: 'text-on-offwhite dark:text-on-charcoal',
       };
     case 'planejada':
       return {
         label: resolvido.item.semestrePlanejado
           ? `no rascunho ${resolvido.item.semestrePlanejado}`
           : ROTULO_STATUS_ITEM_MATRIZ.planejada.singular.toLowerCase(),
-        badgeClass:
-          'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container',
+        badgeClass: 'bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint',
+        titleClass: 'text-on-offwhite dark:text-on-charcoal',
       };
     case 'disponivel':
       return {
         label: ROTULO_STATUS_ITEM_MATRIZ.disponivel.singular,
-        badgeClass:
-          'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container',
+        badgeClass: 'bg-blue-tint text-navy',
+        titleClass: 'text-navy dark:text-blue-tint',
       };
     case 'bloqueada':
       return {
         label: ROTULO_STATUS_ITEM_MATRIZ.bloqueada.singular,
-        badgeClass:
-          'bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant',
+        badgeClass: 'bg-offwhite text-offwhite-muted dark:bg-canvas dark:text-on-canvas-muted',
+        titleClass: 'text-offwhite-muted dark:text-on-canvas-muted',
       };
   }
 }
@@ -108,26 +109,26 @@ export function CursoPeriodoCard({
     resumo.totalItens === 1 ? '1 matéria' : `${resumo.totalItens} matérias`;
 
   return (
-    <article className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden flex flex-col">
+    <article className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark overflow-hidden flex flex-col">
       <div className="flex items-center justify-between gap-gutter-xs">
         <button
           type="button"
           aria-expanded={expandido}
           onClick={onAlternar}
-          className="flex-1 min-w-0 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+          className="flex-1 min-w-0 px-gutter-lg py-3 flex items-center justify-between gap-gutter-sm text-left hover:bg-offwhite/60 dark:hover:bg-charcoal-elevated/60 transition-colors duration-state-change ease-state-change"
         >
           <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+            <span className="font-title text-title-md text-on-offwhite dark:text-on-canvas truncate">
               {titulo}
             </span>
-            <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               {rotuloContagem} · {formatarHoras(resumo.totalHoras)}
             </span>
           </div>
 
-          <div className="flex items-center gap-gutter-sm shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {resumo.tipo !== 'planejado' && resumo.contagens.planejada > 0 && (
-              <span className="rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+              <span className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint">
                 {resumo.contagens.planejada === 1
                   ? '1 planejada'
                   : `${resumo.contagens.planejada} planejadas`}
@@ -135,7 +136,7 @@ export function CursoPeriodoCard({
             )}
             {resumo.tipo !== 'vazio' && (
               <span
-                className={`rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${classesBadgePeriodo(
+                className={`rounded-full px-2.5 py-0.5 font-label text-label-sm ${classesBadgePeriodo(
                   resumo.tipo,
                 )}`}
               >
@@ -144,7 +145,7 @@ export function CursoPeriodoCard({
             )}
             <MaterialIcon
               name="expand_more"
-              className={`text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant transition-transform duration-state-change ${
+              className={`text-[18px] text-offwhite-muted dark:text-on-canvas-muted transition-transform duration-state-change ease-state-change ${
                 expandido ? 'rotate-180' : ''
               }`}
             />
@@ -152,16 +153,16 @@ export function CursoPeriodoCard({
         </button>
 
         {periodoNumero !== undefined && (onEditarPeriodo || onExcluirPeriodo) && (
-          <div className="flex items-center gap-gutter-xs pr-gutter-sm shrink-0">
+          <div className="flex items-center gap-1 pr-gutter-sm shrink-0">
             {onEditarPeriodo && (
               <button
                 type="button"
                 aria-label={`Editar período ${periodoNumero}`}
                 title="Editar período"
                 onClick={onEditarPeriodo}
-                className="rounded p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-navy dark:hover:text-dark-primary transition-colors duration-state-change"
+                className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
               >
-                <MaterialIcon name="edit" className="text-[18px]" />
+                <MaterialIcon name="edit" className="text-[16px]" />
               </button>
             )}
             {onExcluirPeriodo && (
@@ -170,9 +171,9 @@ export function CursoPeriodoCard({
                 aria-label={`Excluir período ${periodoNumero}`}
                 title="Excluir período"
                 onClick={onExcluirPeriodo}
-                className="rounded p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change"
+                className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
               >
-                <MaterialIcon name="delete_outline" className="text-[18px]" />
+                <MaterialIcon name="delete_outline" className="text-[16px]" />
               </button>
             )}
           </div>
@@ -187,15 +188,15 @@ export function CursoPeriodoCard({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-            className="overflow-hidden border-t border-light-outline-variant dark:border-dark-outline-variant"
+            className="overflow-hidden border-t border-outline-light dark:border-outline-dark"
           >
             <div className="px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
               {itens.length === 0 ? (
-                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                   {vazioMensagem}
                 </p>
               ) : (
-                <ul className="flex flex-col gap-gutter-sm">
+                <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
                   {itens.map((resolvido) => {
                     const { item } = resolvido;
                     const status = resolverVisualStatusItem(resolvido);
@@ -206,47 +207,43 @@ export function CursoPeriodoCard({
                     return (
                       <li
                         key={item.id}
-                        className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs"
+                        className="py-2.5 first:pt-0.5 last:pb-0.5 flex flex-col gap-2"
                       >
                         <div className="flex items-start justify-between gap-gutter-sm">
                           <div className="flex flex-col gap-0.5 min-w-0">
                             <span
-                              className={`font-body text-body-md truncate ${
-                                bloqueada
-                                  ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                                  : 'text-light-on-surface dark:text-dark-on-surface'
-                              }`}
+                              className={`font-body text-body-md truncate ${status.titleClass}`}
                             >
                               {item.nome}
                             </span>
-                            <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                               {formatarHoras(item.cargaHoraria)}
                               {status.nota !== undefined && status.nota !== null
                                 ? ` · ${formatarNotaPtBr(status.nota)}`
                                 : ''}
                             </span>
                             {bloqueada && faltantes.length > 0 && (
-                              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                                 Falta: {faltantes.join(', ')}
                               </span>
                             )}
                             {resolvido.status === 'disponivel' && cumpridos.length > 0 && (
-                              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                                 Pré-req: {cumpridos.join(', ')}
                               </span>
                             )}
                           </div>
 
                           <span
-                            className={`rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm shrink-0 ${status.badgeClass}`}
+                            className={`rounded-full px-2.5 py-0.5 font-label text-label-sm shrink-0 ${status.badgeClass}`}
                           >
                             {status.label}
                           </span>
                         </div>
 
                         {(onPlanejarItem || onMarcarConcluido || onEditarItem || onExcluirItem) && (
-                          <div className="flex items-center justify-between gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                            <div className="flex flex-wrap items-center gap-gutter-xs">
+                          <div className="flex items-center justify-between gap-gutter-xs">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {onPlanejarItem &&
                                 resolvido.status !== 'concluida' &&
                                 resolvido.status !== 'em_curso' && (
@@ -258,7 +255,7 @@ export function CursoPeriodoCard({
                                         : `Planejar ${item.nome}`
                                     }
                                     onClick={() => onPlanejarItem(resolvido)}
-                                    className="inline-flex items-center gap-1 rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-0.5 font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                                    className="inline-flex items-center gap-1 rounded-full bg-offwhite dark:bg-charcoal-elevated px-2.5 py-1 font-label text-label-sm text-navy dark:text-blue-tint hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
                                   >
                                     <MaterialIcon
                                       name={
@@ -280,24 +277,24 @@ export function CursoPeriodoCard({
                                   type="button"
                                   aria-label={`Já cursada / Dispensada: ${item.nome}`}
                                   onClick={() => onMarcarConcluido(item)}
-                                  className="inline-flex items-center gap-1 rounded px-gutter-xs py-0.5 font-label text-label-sm text-navy dark:text-dark-primary hover:bg-navy-tint dark:hover:bg-dark-primary-container transition-colors duration-state-change"
+                                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label text-label-sm text-offwhite-muted dark:text-blue-light hover:bg-offwhite dark:hover:bg-charcoal-elevated hover:text-navy dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change"
                                 >
-                                  <MaterialIcon name="check_circle" className="text-[15px]" />
+                                  <MaterialIcon name="check_circle" className="text-[14px]" />
                                   <span>Já cursada / Dispensada</span>
                                 </button>
                               )}
                             </div>
 
-                            <div className="flex items-center gap-gutter-xs">
+                            <div className="flex items-center gap-1 shrink-0">
                               {onEditarItem && (
                                 <button
                                   type="button"
                                   aria-label={`Editar ${item.nome}`}
                                   title="Editar matéria"
                                   onClick={() => onEditarItem(item)}
-                                  className="rounded p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-navy dark:hover:text-dark-primary transition-colors duration-state-change"
+                                  className="w-7 h-7 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
                                 >
-                                  <MaterialIcon name="edit" className="text-[16px]" />
+                                  <MaterialIcon name="edit" className="text-[15px]" />
                                 </button>
                               )}
                               {onExcluirItem && (
@@ -306,9 +303,9 @@ export function CursoPeriodoCard({
                                   aria-label={`Excluir ${item.nome}`}
                                   title="Excluir matéria"
                                   onClick={() => onExcluirItem(item)}
-                                  className="rounded p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change"
+                                  className="w-7 h-7 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
                                 >
-                                  <MaterialIcon name="delete_outline" className="text-[16px]" />
+                                  <MaterialIcon name="delete_outline" className="text-[15px]" />
                                 </button>
                               )}
                             </div>
@@ -329,9 +326,9 @@ export function CursoPeriodoCard({
                       : 'Adicionar matéria optativa'
                   }
                   onClick={onAdicionarItem}
-                  className="self-start inline-flex items-center gap-gutter-xs rounded px-gutter-sm py-gutter-xs font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                  className="self-start inline-flex items-center gap-1 rounded-full bg-offwhite dark:bg-charcoal-elevated px-3 py-1.5 font-label text-label-sm text-navy dark:text-blue-tint hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
                 >
-                  <MaterialIcon name="add" className="text-[16px]" />
+                  <MaterialIcon name="add" className="text-[15px]" />
                   <span>Adicionar matéria</span>
                 </button>
               )}
