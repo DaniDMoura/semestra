@@ -22,11 +22,14 @@ const OPCOES_TEMA: { id: TemaPreferencia; label: string; icon: string }[] = [
   { id: 'system', label: 'Sistema', icon: 'contrast' },
 ];
 
-const CARD_CLASS =
-  'rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border';
+const BENTO_OFFWHITE_CARD =
+  'rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite';
+
+const CHARCOAL_CARD =
+  'rounded-2xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal';
 
 const SECTION_LABEL_CLASS =
-  'font-label text-label-sm uppercase tracking-wider text-navy dark:text-midnight-accent';
+  'font-label text-label-sm lowercase text-navy dark:text-blue-light';
 
 function formatarTamanhoBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -144,14 +147,6 @@ export function AjustesView() {
     () => calcularProgressoSemestre(semestreAtivo),
     [semestreAtivo],
   );
-
-  const subtituloHeader = [
-    semestreAtivo?.nome,
-    state.curso?.faculdade,
-    state.curso?.nome,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   const previewMediaDireta = Number(mediaDireta.replace(',', '.'));
   const previewFaixaVsMin = Number(faixaVsMin.replace(',', '.'));
@@ -314,23 +309,6 @@ export function AjustesView() {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Page Header */}
-      <header className="flex flex-wrap items-end justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
-        <div className="flex flex-col gap-0.5">
-          {subtituloHeader && (
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
-              semestra · {subtituloHeader}
-            </span>
-          )}
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg tracking-tight text-light-on-surface dark:text-nocturne-ink">
-            Ajustes
-          </h1>
-        </div>
-        <span className="font-metric text-metric-sm text-light-on-surface-variant dark:text-nocturne-muted">
-          v{currentVersion} PWA · Armazenamento local
-        </span>
-      </header>
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         {/* Coluna Esquerda (7 cols desktop): Meu Curso + Regras de Aprovação */}
         <form
@@ -340,17 +318,19 @@ export function AjustesView() {
           {/* Grupo 1: Meu Curso */}
           <section className="flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between px-1">
-              <h2 className={SECTION_LABEL_CLASS}>Meu Curso</h2>
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
-                v{currentVersion} PWA
+              <h2 className={SECTION_LABEL_CLASS}>meu curso</h2>
+              <span className="font-metric text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                v{currentVersion} PWA · Armazenamento local
               </span>
             </div>
 
-            <div className={`${CARD_CLASS} px-gutter-lg py-1 flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border`}>
+            <div
+              className={`${BENTO_OFFWHITE_CARD} px-gutter-lg py-1 flex flex-col divide-y divide-outline-light`}
+            >
               <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-gutter-md">
                 <label
                   htmlFor="ajustes-faculdade"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Nome da faculdade
                 </label>
@@ -361,14 +341,14 @@ export function AjustesView() {
                   value={faculdade}
                   onChange={(e) => setFaculdade(e.target.value)}
                   placeholder="Ex.: Universidade Federal Fluminense"
-                  className="bg-transparent border-0 p-0 sm:text-right font-body text-body-md text-bento-ink dark:text-nocturne-ink focus:outline-none focus:ring-0 w-full"
+                  className="bg-transparent border-0 p-0 sm:text-right font-body text-body-md text-on-offwhite focus:outline-none focus:ring-0 w-full"
                 />
               </div>
 
               <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-gutter-md">
                 <label
                   htmlFor="ajustes-curso"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Nome do curso
                 </label>
@@ -379,14 +359,14 @@ export function AjustesView() {
                   value={nomeCurso}
                   onChange={(e) => setNomeCurso(e.target.value)}
                   placeholder="Ex.: Engenharia de Software"
-                  className="bg-transparent border-0 p-0 sm:text-right font-body text-body-md text-bento-ink dark:text-nocturne-ink focus:outline-none focus:ring-0 w-full"
+                  className="bg-transparent border-0 p-0 sm:text-right font-body text-body-md text-on-offwhite focus:outline-none focus:ring-0 w-full"
                 />
               </div>
 
               <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-inicio-curso"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Início do curso
                 </label>
@@ -395,14 +375,14 @@ export function AjustesView() {
                   type="date"
                   value={inicioCurso}
                   onChange={(e) => setInicioCurso(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice focus:outline-none focus:ring-0"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy focus:outline-none focus:ring-0"
                 />
               </div>
 
               <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-previsao-termino"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Previsão de término
                 </label>
@@ -411,14 +391,14 @@ export function AjustesView() {
                   type="date"
                   value={previsaoTermino}
                   onChange={(e) => setPrevisaoTermino(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice focus:outline-none focus:ring-0"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy focus:outline-none focus:ring-0"
                 />
               </div>
 
               <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-carga-horaria"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Carga horária total (h)
                 </label>
@@ -429,14 +409,14 @@ export function AjustesView() {
                   required
                   value={cargaHorariaTotal}
                   onChange={(e) => setCargaHorariaTotal(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice focus:outline-none focus:ring-0 w-24"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy focus:outline-none focus:ring-0 w-24"
                 />
               </div>
 
               <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-meta-complementares"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Meta de horas complementares (h)
                 </label>
@@ -447,14 +427,14 @@ export function AjustesView() {
                   required
                   value={metaHorasComplementares}
                   onChange={(e) => setMetaHorasComplementares(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice focus:outline-none focus:ring-0 w-24"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy focus:outline-none focus:ring-0 w-24"
                 />
               </div>
 
               <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-limite-faltas"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted shrink-0"
+                  className="font-body text-body-sm text-offwhite-muted shrink-0"
                 >
                   Limite de faltas (%)
                 </label>
@@ -466,21 +446,21 @@ export function AjustesView() {
                   required
                   value={limiteFaltas}
                   onChange={(e) => setLimiteFaltas(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice focus:outline-none focus:ring-0 w-24"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy focus:outline-none focus:ring-0 w-24"
                 />
               </div>
             </div>
           </section>
 
-          {/* Grupo 2: Regras de Aprovação (v1.0 rules only) */}
+          {/* Grupo 2: Regras de Aprovação (v1.1 scope: numeric thresholds only) */}
           <section className="flex flex-col gap-gutter-sm">
-            <h2 className={`${SECTION_LABEL_CLASS} px-1`}>Regras de aprovação</h2>
+            <h2 className={`${SECTION_LABEL_CLASS} px-1`}>regras de aprovação</h2>
 
             <div className="grid grid-cols-3 gap-gutter-xs sm:gap-gutter-sm">
-              <div className="rounded-xl bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border p-3 flex flex-col gap-1 items-center">
+              <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-3 flex flex-col gap-1 items-center">
                 <label
                   htmlFor="ajustes-media-direta"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted text-center"
+                  className="font-body text-body-sm text-offwhite-muted text-center"
                 >
                   Média direta
                 </label>
@@ -493,14 +473,14 @@ export function AjustesView() {
                   required
                   value={mediaDireta}
                   onChange={(e) => setMediaDireta(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-bento-ink dark:text-nocturne-ink focus:outline-none focus:ring-0 w-full"
+                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-navy focus:outline-none focus:ring-0 w-full"
                 />
               </div>
 
-              <div className="rounded-xl bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border p-3 flex flex-col gap-1 items-center">
+              <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-3 flex flex-col gap-1 items-center">
                 <label
                   htmlFor="ajustes-faixa-vs-min"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted text-center"
+                  className="font-body text-body-sm text-offwhite-muted text-center"
                 >
                   Mínimo para VS
                 </label>
@@ -513,14 +493,14 @@ export function AjustesView() {
                   required
                   value={faixaVsMin}
                   onChange={(e) => setFaixaVsMin(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-bento-ink dark:text-nocturne-ink focus:outline-none focus:ring-0 w-full"
+                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-navy focus:outline-none focus:ring-0 w-full"
                 />
               </div>
 
-              <div className="rounded-xl bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border p-3 flex flex-col gap-1 items-center">
+              <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-3 flex flex-col gap-1 items-center">
                 <label
                   htmlFor="ajustes-nota-minima-vs"
-                  className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted text-center"
+                  className="font-body text-body-sm text-offwhite-muted text-center"
                 >
                   Nota mínima na VS
                 </label>
@@ -533,7 +513,7 @@ export function AjustesView() {
                   required
                   value={notaMinimaVs}
                   onChange={(e) => setNotaMinimaVs(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-bento-ink dark:text-nocturne-ink focus:outline-none focus:ring-0 w-full"
+                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-navy focus:outline-none focus:ring-0 w-full"
                 />
               </div>
             </div>
@@ -541,7 +521,7 @@ export function AjustesView() {
             {Number.isFinite(previewMediaDireta) &&
               Number.isFinite(previewFaixaVsMin) &&
               Number.isFinite(previewNotaMinimaVs) && (
-                <p className="px-1 font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
+                <p className="px-1 font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                   Aprovado direto ≥ {formatarNotaPtBr(previewMediaDireta)} · Faixa de VS:{' '}
                   {formatarNotaPtBr(previewFaixaVsMin)} a{' '}
                   {formatarNotaPtBr(Math.max(0, previewMediaDireta - 0.1))} · Reprovação direta{' '}
@@ -570,44 +550,44 @@ export function AjustesView() {
           <button
             type="submit"
             disabled={salvandoCurso}
-            className="w-full rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink py-3.5 px-6 font-label text-label-lg hover:bg-light-primary dark:hover:bg-white transition-colors duration-state-change disabled:opacity-60"
+            className="w-full rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite py-3.5 px-6 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
           >
             {salvandoCurso ? 'Salvando...' : 'Salvar configurações'}
           </button>
         </form>
 
-        {/* Coluna Direita (5 cols desktop): Semestre Ativo, Aparência, Dados & Backup e Sobre */}
+        {/* Coluna Direita (5 cols desktop): Semestre Ativo, Aparência, Dados & Backup, Novidades e Zona de Perigo */}
         <div className="lg:col-span-5 flex flex-col gap-gutter-md">
           {/* Semestre Ativo (Featured Navy Bento Card) */}
           {semestreAtivo && (
             <section className="rounded-2xl bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-md text-on-navy">Semestre Ativo</h2>
-                <span className="font-metric tabular-nums text-metric-sm text-midnight-ice">
+                <h2 className="font-title text-title-md text-on-navy">semestre ativo</h2>
+                <span className="font-metric tabular-nums text-metric-sm text-blue-tint">
                   {semestreAtivo.nome}
                 </span>
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between text-midnight-accent">
+                <div className="flex items-center justify-between text-blue-light">
                   <span className="font-body text-body-sm font-metric tabular-nums">
                     {formatarDataDDMMYYYY(semestreAtivo.dataInicio)} a{' '}
                     {formatarDataDDMMYYYY(semestreAtivo.dataFim)}
                   </span>
-                  <span className="font-label text-label-sm font-metric tabular-nums text-midnight-ice">
+                  <span className="font-label text-label-sm font-metric tabular-nums text-blue-tint">
                     {progressoSemestre}%
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-midnight-surface overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-blue-deep overflow-hidden">
                   <motion.div
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: Math.max(0, Math.min(100, progressoSemestre)) / 100 }}
                     transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
                     style={{ transformOrigin: 'left' }}
-                    className="h-full w-full rounded-full bg-midnight-ice"
+                    className="h-full w-full rounded-full bg-blue-tint"
                   />
                 </div>
-                <span className="font-body text-body-sm text-midnight-accent">
+                <span className="font-body text-body-sm text-blue-light">
                   {materiasSemestreAtivo.length}{' '}
                   {materiasSemestreAtivo.length === 1 ? 'matéria' : 'matérias'} ·{' '}
                   {formatarHoras(horasSemestreAtivo)} em andamento
@@ -616,12 +596,12 @@ export function AjustesView() {
 
               <form
                 onSubmit={handleSalvarSemestre}
-                className="border-t border-midnight-elevated pt-gutter-md flex flex-col gap-gutter-sm"
+                className="border-t border-blue-mid pt-gutter-md flex flex-col gap-gutter-sm"
               >
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="ajustes-semestre-nome"
-                    className="font-label text-label-sm text-midnight-accent"
+                    className="font-label text-label-sm text-blue-light"
                   >
                     Nome do semestre
                   </label>
@@ -632,7 +612,7 @@ export function AjustesView() {
                     value={semestreNome}
                     onChange={(e) => setSemestreNome(e.target.value)}
                     placeholder="Ex.: 2026.2"
-                    className="rounded-xl border border-midnight-elevated bg-midnight-surface px-3 py-2 font-metric tabular-nums text-body-md text-on-navy placeholder:text-midnight-subtle/60 focus:outline-none focus:border-midnight-ice"
+                    className="rounded-xl border border-blue-mid bg-blue-deep px-3 py-2 font-metric tabular-nums text-body-md text-on-navy placeholder:text-blue-soft/60 focus:outline-none focus:border-blue-tint"
                   />
                 </div>
 
@@ -640,7 +620,7 @@ export function AjustesView() {
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="ajustes-semestre-inicio"
-                      className="font-label text-label-sm text-midnight-accent"
+                      className="font-label text-label-sm text-blue-light"
                     >
                       Início do semestre
                     </label>
@@ -650,14 +630,14 @@ export function AjustesView() {
                       required
                       value={semestreInicio}
                       onChange={(e) => setSemestreInicio(e.target.value)}
-                      className="rounded-xl border border-midnight-elevated bg-midnight-surface px-3 py-2 font-metric tabular-nums text-body-sm text-on-navy focus:outline-none focus:border-midnight-ice"
+                      className="rounded-xl border border-blue-mid bg-blue-deep px-3 py-2 font-metric tabular-nums text-body-sm text-on-navy focus:outline-none focus:border-blue-tint"
                     />
                   </div>
 
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="ajustes-semestre-fim"
-                      className="font-label text-label-sm text-midnight-accent"
+                      className="font-label text-label-sm text-blue-light"
                     >
                       Término do semestre
                     </label>
@@ -667,7 +647,7 @@ export function AjustesView() {
                       required
                       value={semestreFim}
                       onChange={(e) => setSemestreFim(e.target.value)}
-                      className="rounded-xl border border-midnight-elevated bg-midnight-surface px-3 py-2 font-metric tabular-nums text-body-sm text-on-navy focus:outline-none focus:border-midnight-ice"
+                      className="rounded-xl border border-blue-mid bg-blue-deep px-3 py-2 font-metric tabular-nums text-body-sm text-on-navy focus:outline-none focus:border-blue-tint"
                     />
                   </div>
                 </div>
@@ -691,7 +671,7 @@ export function AjustesView() {
                 <button
                   type="submit"
                   disabled={salvandoSemestre}
-                  className="w-full rounded-full border border-navy-muted bg-midnight-elevated px-gutter-lg py-2.5 font-label text-label-lg text-on-navy hover:bg-navy-muted transition-colors duration-state-change disabled:opacity-60"
+                  className="w-full rounded-full border border-blue-slate bg-blue-mid px-gutter-lg py-2.5 font-label text-label-lg text-on-navy hover:bg-blue-slate transition-colors duration-state-change ease-state-change disabled:opacity-60"
                 >
                   {salvandoSemestre ? 'Salvando...' : 'Salvar semestre'}
                 </button>
@@ -699,7 +679,7 @@ export function AjustesView() {
 
               <Link
                 href="/semestres/fechar"
-                className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-bento-surface text-bento-ink px-gutter-lg py-3 font-label text-label-lg hover:bg-white transition-colors duration-state-change"
+                className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-offwhite text-on-offwhite px-gutter-lg py-3 font-label text-label-lg hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <MaterialIcon name="task_alt" className="text-[18px]" />
                 <span>Fechar Semestre / Iniciar Novo</span>
@@ -708,12 +688,12 @@ export function AjustesView() {
           )}
 
           {/* Aparência */}
-          <section className={`${CARD_CLASS} p-gutter-lg flex flex-col gap-gutter-md`}>
+          <section className={`${CHARCOAL_CARD} p-gutter-lg flex flex-col gap-gutter-md`}>
             <div className="flex flex-col gap-0.5">
-              <h2 className="font-title text-title-md text-bento-ink dark:text-nocturne-ink">
-                Aparência
+              <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                aparência
               </h2>
-              <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                 Escolha o tema da interface. A alteração é aplicada imediatamente e salva
                 localmente.
               </p>
@@ -721,7 +701,7 @@ export function AjustesView() {
             <div
               role="radiogroup"
               aria-label="Tema da interface"
-              className="grid grid-cols-3 p-1 rounded-full bg-white/80 dark:bg-nocturne-canvas border border-light-outline-variant/50 dark:border-nocturne-border"
+              className="grid grid-cols-3 p-1 rounded-full bg-offwhite dark:bg-canvas border border-outline-light dark:border-outline-dark"
             >
               {OPCOES_TEMA.map((opcao) => {
                 const ativo = state.preferencias.tema === opcao.id;
@@ -732,17 +712,17 @@ export function AjustesView() {
                     role="radio"
                     aria-checked={ativo}
                     onClick={() => void handleAlterarTema(opcao.id)}
-                    className={`relative flex items-center justify-center gap-gutter-xs rounded-full py-2 font-label text-label-sm transition-colors duration-state-change ${
+                    className={`relative flex items-center justify-center gap-gutter-xs rounded-full py-2 font-label text-label-sm transition-colors duration-state-change ease-state-change ${
                       ativo
-                        ? 'text-on-navy dark:text-bento-ink'
-                        : 'text-bento-muted dark:text-nocturne-muted hover:text-bento-ink dark:hover:text-nocturne-ink'
+                        ? 'text-on-navy dark:text-on-offwhite'
+                        : 'text-offwhite-muted dark:text-on-canvas-muted hover:text-on-offwhite dark:hover:text-on-canvas'
                     }`}
                   >
                     {ativo && (
                       <motion.span
                         layoutId="ajustes-tema-indicator"
                         transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                        className="absolute inset-0 rounded-full bg-navy dark:bg-bento-surface"
+                        className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
                       />
                     )}
                     <MaterialIcon name={opcao.icon} className="relative z-10 text-[16px]" />
@@ -754,32 +734,32 @@ export function AjustesView() {
           </section>
 
           {/* Dados & Backup */}
-          <section className={`${CARD_CLASS} p-gutter-lg flex flex-col gap-gutter-md`}>
+          <section className={`${CHARCOAL_CARD} p-gutter-lg flex flex-col gap-gutter-md`}>
             <div className="flex items-baseline justify-between gap-gutter-sm">
-              <h2 className="font-title text-title-md text-bento-ink dark:text-nocturne-ink">
-                Dados &amp; Backup
+              <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                dados &amp; backup
               </h2>
-              <span className="font-metric tabular-nums text-metric-sm text-bento-muted dark:text-nocturne-muted">
+              <span className="font-metric tabular-nums text-metric-sm text-offwhite-muted dark:text-on-canvas-muted">
                 {formatarTamanhoBytes(resumoArmazenamento.tamanhoEstimadoBytes)}
               </span>
             </div>
 
             {/* Resumo de Armazenamento Local */}
             <div className="grid grid-cols-2 gap-gutter-xs">
-              <div className="rounded-xl border border-light-outline-variant/50 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-canvas p-gutter-md flex flex-col gap-0.5">
-                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-midnight-ice">
+              <div className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-md flex flex-col gap-0.5">
+                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-blue-tint">
                   {resumoArmazenamento.totalMaterias}
                 </span>
-                <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+                <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                   Matérias salvas · {resumoArmazenamento.totalSemestres} semestres
                 </span>
               </div>
 
-              <div className="rounded-xl border border-light-outline-variant/50 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-canvas p-gutter-md flex flex-col gap-0.5">
-                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-midnight-ice">
+              <div className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-md flex flex-col gap-0.5">
+                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-blue-tint">
                   {formatarHoras(resumoArmazenamento.horasConcluidas)}
                 </span>
-                <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+                <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                   Histórico registrado
                 </span>
               </div>
@@ -794,28 +774,28 @@ export function AjustesView() {
               aria-label="Selecionar arquivo de backup JSON"
             />
 
-            <div className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border border-t border-light-outline-variant/50 dark:border-nocturne-border">
+            <div className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark border-t border-outline-light dark:border-outline-dark">
               <button
                 type="button"
                 onClick={() => void handleExportarJson()}
-                className="py-3 flex items-center justify-between text-left font-body text-body-md text-bento-ink dark:text-nocturne-ink hover:text-navy dark:hover:text-midnight-ice transition-colors duration-state-change"
+                className="py-3 flex items-center justify-between text-left font-body text-body-md text-on-offwhite dark:text-on-charcoal hover:text-navy dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change"
               >
                 <span>Exportar JSON</span>
                 <MaterialIcon
-                  name="upload_file"
-                  className="text-[18px] text-navy dark:text-midnight-accent"
+                  name="download"
+                  className="text-[18px] text-navy dark:text-blue-light"
                 />
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="py-3 flex items-center justify-between text-left font-body text-body-md text-bento-ink dark:text-nocturne-ink hover:text-navy dark:hover:text-midnight-ice transition-colors duration-state-change"
+                className="py-3 flex items-center justify-between text-left font-body text-body-md text-on-offwhite dark:text-on-charcoal hover:text-navy dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change"
               >
                 <span>Importar JSON</span>
                 <MaterialIcon
-                  name="download"
-                  className="text-[18px] text-navy dark:text-midnight-accent"
+                  name="upload"
+                  className="text-[18px] text-navy dark:text-blue-light"
                 />
               </button>
             </div>
@@ -835,37 +815,48 @@ export function AjustesView() {
                 </motion.p>
               )}
             </AnimatePresence>
-
-            <button
-              type="button"
-              onClick={() => setResetModalAberto(true)}
-              className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-error/70 dark:border-dark-error/70 bg-white/70 dark:bg-nocturne-canvas px-gutter-md py-2.5 font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors duration-state-change"
-            >
-              <MaterialIcon name="delete_forever" className="text-[18px]" />
-              <span>Apagar todos os dados</span>
-            </button>
           </section>
 
           {/* Sobre & Novidades */}
-          <section className={`${CARD_CLASS} p-gutter-lg flex flex-col gap-gutter-md`}>
+          <section className={`${CHARCOAL_CARD} p-gutter-lg flex flex-col gap-gutter-md`}>
             <div className="flex items-baseline justify-between gap-gutter-sm">
-              <h2 className="font-title text-title-md text-bento-ink dark:text-nocturne-ink">
-                Sobre o Semestra
+              <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                novidades
               </h2>
-              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-accent">
+              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light">
                 v{currentVersion}
               </span>
             </div>
-            <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Consulte as melhorias e correções lançadas em cada versão do aplicativo.
             </p>
             <button
               type="button"
               onClick={abrirHistorico}
-              className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-surface-elevated px-gutter-md py-2.5 font-label text-label-lg text-navy dark:text-midnight-ice hover:bg-white dark:hover:bg-nocturne-border transition-colors duration-state-change"
+              className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-2.5 font-label text-label-lg text-navy dark:text-blue-tint hover:bg-bar-inactive/60 dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
             >
               <MaterialIcon name="new_releases" className="text-[18px]" />
               <span>Ver novidades</span>
+            </button>
+          </section>
+
+          {/* Zona de perigo */}
+          <section className={`${CHARCOAL_CARD} p-gutter-lg flex flex-col gap-gutter-md`}>
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-title text-title-md text-light-error dark:text-dark-error">
+                zona de perigo
+              </h2>
+              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                Remove permanentemente todos os dados salvos neste dispositivo.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setResetModalAberto(true)}
+              className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-error/70 dark:border-dark-error/70 bg-canvas-light dark:bg-canvas px-gutter-md py-2.5 font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors duration-state-change ease-state-change"
+            >
+              <MaterialIcon name="delete_forever" className="text-[18px]" />
+              <span>Apagar todos os dados</span>
             </button>
           </section>
         </div>
@@ -898,7 +889,7 @@ export function AjustesView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="fixed inset-0 z-40 bg-bento-ink/60 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
+            className="fixed inset-0 z-40 bg-canvas/70 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
             onClick={() => {
               if (!limpandoDados) setResetModalAberto(false);
             }}
@@ -908,14 +899,14 @@ export function AjustesView() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-              className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border-t sm:border border-light-outline-variant/60 dark:border-nocturne-border p-gutter-xl flex flex-col gap-gutter-lg"
+              className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white text-on-offwhite dark:bg-charcoal dark:text-on-charcoal border-t sm:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex flex-col gap-gutter-xs">
                 <h2 className="font-headline text-headline-md text-light-error dark:text-dark-error">
                   Apagar todos os dados locais
                 </h2>
-                <p className="font-body text-body-md text-bento-muted dark:text-nocturne-muted">
+                <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
                   Esta ação remove permanentemente seu Curso, todos os Semestres (
                   {resumoArmazenamento.totalSemestres}), Matérias (
                   {resumoArmazenamento.totalMaterias}), Avaliações, Faltas e Tarefas deste
@@ -928,7 +919,7 @@ export function AjustesView() {
                   type="button"
                   disabled={limpandoDados}
                   onClick={() => setResetModalAberto(false)}
-                  className="rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-surface-elevated px-gutter-md py-3 font-label text-label-lg text-bento-ink dark:text-nocturne-ink hover:bg-white dark:hover:bg-nocturne-border transition-colors duration-state-change"
+                  className="rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-bar-inactive/60 dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
                 >
                   Cancelar
                 </button>
@@ -957,7 +948,7 @@ export function AjustesView() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-2.5 font-body text-body-md"
+            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-2.5 font-body text-body-md"
           >
             {toast}
           </motion.div>

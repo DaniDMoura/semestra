@@ -343,6 +343,7 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
   it('omite controles adiados de regras multi-universidade (fórmula do CR, prova final, rótulos e toggles VR/VS)', async () => {
     await renderAjustesComDemo('ui-ajustes-scope-guardrail');
 
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByText(/fórmula do cr/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ponderado por carga horária/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/fórmula da prova final/i)).not.toBeInTheDocument();

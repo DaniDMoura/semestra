@@ -41,6 +41,9 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
 
     // Passo 1: Notas finais de 2026.2
     expect(await screen.findByText(/Passo 1 de 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\. notas/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\. impacto cr/i)).toBeInTheDocument();
+    expect(screen.getByText(/3\. próximo/i)).toBeInTheDocument();
     expect(screen.getByText(/semestra · 2026\.2 · Universidade Federal Fluminense/i)).toBeInTheDocument();
     expect(screen.getByText(/Confirme as notas de 2026\.2/i)).toBeInTheDocument();
 
