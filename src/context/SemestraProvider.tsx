@@ -101,6 +101,8 @@ const ESTADO_INICIAL: SemestraState = {
   preferencias: { ...PREFERENCIAS_PADRAO },
   semestres: [],
   materias: [],
+  matrizCurricular: null,
+  atividadesComplementares: [],
 };
 
 const SemestraContext = createContext<SemestraContextValue | null>(null);

@@ -12,6 +12,7 @@ function criarCurso(cargaHorariaTotal = 1000): Curso {
     faculdade: 'UFF',
     nome: 'Engenharia de Software',
     cargaHorariaTotal,
+    metaHorasComplementares: 0,
     limiteFaltasPercentual: 25,
     regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
   };

@@ -1,44 +1,32 @@
-import { REGRAS_APROVACAO_PADRAO, SemestraState } from '@/domain/types';
+import { gerarMatrizCurricularAutomatica } from '@/domain/matriz-migration';
+import { Materia, REGRAS_APROVACAO_PADRAO, SemestraState, Semestre } from '@/domain/types';
 
 export function criarEstadoDemonstracao(): SemestraState {
   const sem20261Id = 'sem_demo_2026_1';
   const sem20262Id = 'sem_demo_2026_2';
 
-  return {
-    curso: {
-      faculdade: 'Universidade Federal Fluminense',
-      nome: 'Engenharia de Software',
-      cargaHorariaTotal: 3200,
-      inicioCurso: '2024-03-04',
-      previsaoTermino: '2028-12-15',
-      limiteFaltasPercentual: 25,
-      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+  const semestres: Semestre[] = [
+    {
+      id: sem20261Id,
+      nome: '2026.1',
+      dataInicio: '2026-03-09',
+      dataFim: '2026-07-17',
+      ativo: false,
+      arquivado: true,
+      criadoEm: '2026-03-01T10:00:00.000Z',
     },
-    preferencias: {
-      tema: 'system',
-      onboardingConcluido: true,
+    {
+      id: sem20262Id,
+      nome: '2026.2',
+      dataInicio: '2026-08-10',
+      dataFim: '2026-12-18',
+      ativo: true,
+      arquivado: false,
+      criadoEm: '2026-08-01T10:00:00.000Z',
     },
-    semestres: [
-      {
-        id: sem20261Id,
-        nome: '2026.1',
-        dataInicio: '2026-03-09',
-        dataFim: '2026-07-17',
-        ativo: false,
-        arquivado: true,
-        criadoEm: '2026-03-01T10:00:00.000Z',
-      },
-      {
-        id: sem20262Id,
-        nome: '2026.2',
-        dataInicio: '2026-08-10',
-        dataFim: '2026-12-18',
-        ativo: true,
-        arquivado: false,
-        criadoEm: '2026-08-01T10:00:00.000Z',
-      },
-    ],
-    materias: [
+  ];
+
+  const materiasBase: Materia[] = [
       {
         id: 'mat_demo_ed2',
         semestreId: sem20262Id,
@@ -209,6 +197,32 @@ export function criarEstadoDemonstracao(): SemestraState {
         faltas: [],
         tarefas: [],
       },
-    ],
+  ];
+
+  const { matrizCurricular, materias } = gerarMatrizCurricularAutomatica(
+    semestres,
+    materiasBase,
+    '2026-08-01T10:00:00.000Z',
+  );
+
+  return {
+    curso: {
+      faculdade: 'Universidade Federal Fluminense',
+      nome: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      metaHorasComplementares: 200,
+      inicioCurso: '2024-03-04',
+      previsaoTermino: '2028-12-15',
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+    },
+    preferencias: {
+      tema: 'system',
+      onboardingConcluido: true,
+    },
+    semestres,
+    materias,
+    matrizCurricular,
+    atividadesComplementares: [],
   };
 }

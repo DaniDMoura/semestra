@@ -12,6 +12,7 @@ const cursoBase: Curso = {
   faculdade: 'Universidade Federal Fluminense',
   nome: 'Engenharia de Software',
   cargaHorariaTotal: 1000,
+  metaHorasComplementares: 0,
   limiteFaltasPercentual: 25,
   regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
 };

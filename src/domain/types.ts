@@ -60,10 +60,66 @@ export interface RegrasAprovacao {
   notaMinimaVs: number;
 }
 
+export type CategoriaAtividadeComplementar =
+  | 'Extensão'
+  | 'Pesquisa'
+  | 'Ensino'
+  | 'Evento'
+  | 'Curso'
+  | 'Estágio'
+  | 'Outros';
+
+export const CATEGORIAS_ATIVIDADE_COMPLEMENTAR: readonly CategoriaAtividadeComplementar[] = [
+  'Extensão',
+  'Pesquisa',
+  'Ensino',
+  'Evento',
+  'Curso',
+  'Estágio',
+  'Outros',
+];
+
+export interface AtividadeComplementar {
+  id: string;
+  titulo: string;
+  categoria: CategoriaAtividadeComplementar;
+  horas: number;
+  data?: string; // YYYY-MM-DD
+  linkCertificado?: string;
+  observacao?: string;
+  criadoEm: string; // ISO string
+}
+
+export type OrigemMatrizCurricular = 'auto' | 'importada' | 'manual';
+
+export interface PeriodoMatriz {
+  numero: number;
+  nome?: string;
+}
+
+export interface ItemMatriz {
+  id: string;
+  nome: string;
+  cargaHoraria: number;
+  periodo: number | null; // 1..N para obrigatórias; null para optativas
+  optativa: boolean;
+  preRequisitos: string[]; // IDs de outros ItemMatriz
+  planejada: boolean;
+  semestrePlanejado?: string; // ex.: "2027.1"
+}
+
+export interface MatrizCurricular {
+  origem: OrigemMatrizCurricular;
+  periodos: PeriodoMatriz[];
+  itens: ItemMatriz[];
+  atualizadaEm: string; // ISO string
+}
+
 export interface Curso {
   faculdade: string;
   nome: string;
   cargaHorariaTotal: number;
+  metaHorasComplementares: number;
   inicioCurso?: string; // YYYY-MM-DD
   previsaoTermino?: string; // YYYY-MM-DD
   limiteFaltasPercentual: number;
@@ -142,6 +198,7 @@ export interface Tarefa {
 export interface Materia {
   id: string;
   semestreId: string;
+  itemMatrizId?: string | null;
   nome: string;
   icone: IconeMateria;
   cargaHoraria: number;
@@ -166,10 +223,12 @@ export interface SemestraState {
   preferencias: Preferencias;
   semestres: Semestre[];
   materias: Materia[];
+  matrizCurricular: MatrizCurricular | null;
+  atividadesComplementares: AtividadeComplementar[];
 }
 
 export interface SemestraBackup {
-  schemaVersion: 1;
+  schemaVersion: 2;
   exportedAt: string;
   data: SemestraState;
 }
@@ -200,6 +259,7 @@ export interface CursoUpdateInput {
   faculdade: string;
   nome: string;
   cargaHorariaTotal: number;
+  metaHorasComplementares?: number;
   inicioCurso?: string;
   previsaoTermino?: string;
   limiteFaltasPercentual: number;
@@ -216,6 +276,7 @@ export interface EncontroInput {
 
 export interface MateriaInput {
   semestreId: string;
+  itemMatrizId?: string | null;
   nome: string;
   icone: IconeMateria;
   cargaHoraria: number;
