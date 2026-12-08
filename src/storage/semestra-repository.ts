@@ -41,6 +41,12 @@ import { resolverSituacaoComFaltas } from '@/domain/faltas';
 import { inferirDatasPorNomeSemestre, situacaoAceitaNotaFinal } from '@/domain/historico';
 import { validarBackupJson } from '@/domain/backup';
 import {
+  analisarJsonMatrizCurricular,
+  aplicarMatrizImportadaComRevinculacao,
+  MatrizCurricularExportJson,
+  serializarMatrizParaExportacao,
+} from '@/domain/matriz-io';
+import {
   IndexedDbOptions,
   openSemestraDatabase,
   requestToPromise,
@@ -112,6 +118,12 @@ export interface SemestraRepository {
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
+  importarMatrizCurricular(entrada: string | unknown): Promise<{
+    state: SemestraState;
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }>;
+  exportarMatrizCurricular(): Promise<MatrizCurricularExportJson>;
   limparTodosOsDados(): Promise<SemestraState>;
 }
 
@@ -503,6 +515,75 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
   async function importarSnapshot(payload: unknown): Promise<SemestraState> {
     const backup = validarBackupJson(payload);
     return gravarEstadoCompleto(backup.data);
+  }
+
+  async function importarMatrizCurricular(entrada: string | unknown): Promise<{
+    state: SemestraState;
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }> {
+    const estadoAtual = await carregarEstado();
+    const agoraIso = new Date().toISOString();
+    const analise = analisarJsonMatrizCurricular(entrada, estadoAtual.materias, agoraIso);
+
+    if (!analise.valido || !analise.matriz) {
+      throw new Error(analise.erros[0] ?? 'JSON da Matriz Curricular inválido.');
+    }
+
+    const aplicado = aplicarMatrizImportadaComRevinculacao(
+      analise.matriz,
+      estadoAtual.materias,
+      agoraIso,
+    );
+
+    const cursoAtualizado: Curso | null =
+      estadoAtual.curso && analise.cursoMetadados
+        ? {
+            ...estadoAtual.curso,
+            ...(analise.cursoMetadados.cargaHorariaTotal !== undefined
+              ? { cargaHorariaTotal: analise.cursoMetadados.cargaHorariaTotal }
+              : {}),
+            ...(analise.cursoMetadados.metaHorasComplementares !== undefined
+              ? { metaHorasComplementares: analise.cursoMetadados.metaHorasComplementares }
+              : {}),
+          }
+        : null;
+
+    await withDb(async (db) => {
+      const stores =
+        aplicado.materias.length > 0 ? [STORE_META, STORE_MATERIAS] : [STORE_META];
+      const tx = db.transaction(stores, 'readwrite');
+      const metaStore = tx.objectStore(STORE_META);
+      metaStore.put({ key: 'matrizCurricular', value: aplicado.matrizCurricular });
+      if (cursoAtualizado) {
+        metaStore.put({ key: 'curso', value: cursoAtualizado });
+      }
+      if (aplicado.materias.length > 0) {
+        const materiasStore = tx.objectStore(STORE_MATERIAS);
+        for (const materia of aplicado.materias) {
+          materiasStore.put(materia);
+        }
+      }
+      await transactionComplete(tx);
+    });
+
+    const state = await carregarEstado();
+    return {
+      state,
+      materiasVinculadas: aplicado.materiasVinculadas,
+      optativasPreservadas: aplicado.optativasPreservadas,
+    };
+  }
+
+  async function exportarMatrizCurricular(): Promise<MatrizCurricularExportJson> {
+    const estado = await carregarEstado();
+    if (
+      !estado.matrizCurricular ||
+      (estado.matrizCurricular.periodos.length === 0 && estado.matrizCurricular.itens.length === 0)
+    ) {
+      throw new Error('Nenhuma Matriz Curricular cadastrada para exportar.');
+    }
+    return serializarMatrizParaExportacao(estado.matrizCurricular, estado.curso);
   }
 
   async function limparTodosOsDados(): Promise<SemestraState> {
@@ -1294,6 +1375,8 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
+    importarMatrizCurricular,
+    exportarMatrizCurricular,
     limparTodosOsDados,
   };
 }

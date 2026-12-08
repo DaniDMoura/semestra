@@ -30,6 +30,7 @@ import {
   TemaPreferencia,
   TrabalhoInput,
 } from '@/domain/types';
+import { MatrizCurricularExportJson } from '@/domain/matriz-io';
 import { createSemestraRepository, SemestraRepository } from '@/storage/semestra-repository';
 
 interface SemestraContextValue {
@@ -41,6 +42,11 @@ interface SemestraContextValue {
   carregarDemonstracao: () => Promise<void>;
   importarBackupJson: (payload: unknown) => Promise<void>;
   exportarBackupJson: () => Promise<SemestraBackup>;
+  importarMatrizCurricular: (entrada: string | unknown) => Promise<{
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }>;
+  exportarMatrizCurricular: () => Promise<MatrizCurricularExportJson>;
   limparTodosOsDados: () => Promise<void>;
   atualizarCurso: (input: CursoUpdateInput) => Promise<Curso>;
   criarSemestre: (input: NovoSemestreInput) => Promise<Semestre>;
@@ -225,6 +231,22 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
 
   const exportarBackupJson = useCallback(async () => {
     return repo.exportarSnapshot();
+  }, [repo]);
+
+  const importarMatrizCurricular = useCallback(
+    async (entrada: string | unknown) => {
+      const resultado = await repo.importarMatrizCurricular(entrada);
+      setState(resultado.state);
+      return {
+        materiasVinculadas: resultado.materiasVinculadas,
+        optativasPreservadas: resultado.optativasPreservadas,
+      };
+    },
+    [repo],
+  );
+
+  const exportarMatrizCurricular = useCallback(async () => {
+    return repo.exportarMatrizCurricular();
   }, [repo]);
 
   const limparTodosOsDados = useCallback(async () => {
@@ -471,6 +493,8 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       carregarDemonstracao,
       importarBackupJson,
       exportarBackupJson,
+      importarMatrizCurricular,
+      exportarMatrizCurricular,
       limparTodosOsDados,
       atualizarCurso,
       criarSemestre,
@@ -508,6 +532,8 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       carregarDemonstracao,
       importarBackupJson,
       exportarBackupJson,
+      importarMatrizCurricular,
+      exportarMatrizCurricular,
       limparTodosOsDados,
       atualizarCurso,
       criarSemestre,
