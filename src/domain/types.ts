@@ -90,6 +90,17 @@ export interface AtividadeComplementar {
   criadoEm: string; // ISO string
 }
 
+export interface AtividadeComplementarInput {
+  titulo: string;
+  categoria: CategoriaAtividadeComplementar;
+  horas: number;
+  data?: string; // YYYY-MM-DD
+  linkCertificado?: string;
+  observacao?: string;
+}
+
+export type AtividadeComplementarUpdateInput = Partial<AtividadeComplementarInput>;
+
 export type OrigemMatrizCurricular = 'auto' | 'importada' | 'manual';
 
 export interface PeriodoMatriz {

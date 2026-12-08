@@ -64,8 +64,8 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
   );
 
   const progressoCurso = useMemo(
-    () => calcularProgressoCurso(state.curso, state.materias),
-    [state.curso, state.materias],
+    () => calcularProgressoCurso(state.curso, state.materias, state.atividadesComplementares),
+    [state.curso, state.materias, state.atividadesComplementares],
   );
 
   const progressoSemestre = useMemo(
@@ -231,6 +231,11 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
               <span className="font-metric tabular-nums">
                 Faltam {formatarHoras(progressoCurso.horasFaltantes)}
               </span>
+            </div>
+
+            <div className="font-body text-body-sm text-light-on-primary-container/90">
+              {formatarHoras(progressoCurso.horasMaterias)} matérias +{' '}
+              {formatarHoras(progressoCurso.horasComplementaresContabilizadas)} compl.
             </div>
           </div>
         </div>

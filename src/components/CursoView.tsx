@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
@@ -16,10 +16,21 @@ import {
 import { ItemMatriz, PeriodoMatriz } from '@/domain/types';
 import { CursoFiltroPills } from './CursoFiltroPills';
 import { CursoPeriodoCard } from './CursoPeriodoCard';
+import { HorasComplementaresPanel } from './HorasComplementaresPanel';
 import { MaterialIcon } from './MaterialIcon';
 import { MatrizItemModal } from './MatrizItemModal';
 import { MatrizPeriodoModal } from './MatrizPeriodoModal';
 import { MatrizRetroativaModal } from './MatrizRetroativaModal';
+
+function gerarSlugArquivo(nome?: string): string {
+  const base = (nome ?? 'matriz')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return base || 'matriz';
+}
 
 export type AbaCurso = 'grade' | 'complementares';
 
@@ -30,6 +41,7 @@ interface CursoViewProps {
 export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
   const {
     state,
+    exportarMatrizCurricular,
     criarPeriodoMatriz,
     atualizarPeriodoMatriz,
     excluirPeriodoMatriz,
@@ -41,6 +53,41 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
   const [abaAtiva, setAbaAtiva] = useState<AbaCurso>(abaInicial);
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusMatriz>('todas');
   const [periodosColapsados, setPeriodosColapsados] = useState<Record<string, boolean>>({});
+  const [avisoExportacao, setAvisoExportacao] = useState<string | null>(null);
+  const [erroExportacao, setErroExportacao] = useState<string | null>(null);
+  const exportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (exportTimeoutRef.current) clearTimeout(exportTimeoutRef.current);
+    };
+  }, []);
+
+  async function handleExportarMatriz() {
+    setErroExportacao(null);
+    try {
+      const payload = await exportarMatrizCurricular();
+      const dataSlug = new Date().toISOString().slice(0, 10);
+      const nomeArquivo = `semestra-matriz-${gerarSlugArquivo(payload.curso)}-${dataSlug}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setAvisoExportacao('Matriz exportada com sucesso (sem dados pessoais).');
+      if (exportTimeoutRef.current) clearTimeout(exportTimeoutRef.current);
+      exportTimeoutRef.current = setTimeout(() => setAvisoExportacao(null), 3500);
+    } catch (err) {
+      setErroExportacao(
+        err instanceof Error ? err.message : 'Não foi possível exportar a Matriz Curricular.',
+      );
+    }
+  }
 
   // Modais de CRUD da Matriz e Cadastro Retroativo
   const [modalPeriodoAberto, setModalPeriodoAberto] = useState(false);
@@ -131,33 +178,14 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     filtroStatus !== 'todas' && periodosVisiveis.length === 0 && !exibirOptativas;
 
   const resumoIntegralizacao = useMemo(() => {
-    const base = calcularProgressoCurso(state.curso, state.materias);
-    const metaComplementares = state.curso?.metaHorasComplementares ?? 0;
-    const horasComplementaresBrutas = state.atividadesComplementares.reduce(
-      (acc, item) => acc + item.horas,
-      0,
+    const progresso = calcularProgressoCurso(
+      state.curso,
+      state.materias,
+      state.atividadesComplementares,
     );
-    const horasComplementaresContabilizadas =
-      metaComplementares > 0
-        ? Math.min(horasComplementaresBrutas, metaComplementares)
-        : 0;
-    const horasConcluidas = base.horasConcluidas + horasComplementaresContabilizadas;
-    const cargaHorariaTotal = base.cargaHorariaTotal;
-    const horasFaltantes = Math.max(0, cargaHorariaTotal - horasConcluidas);
-    const percentualConcluido =
-      cargaHorariaTotal > 0
-        ? Math.min(100, Math.max(0, Math.round((horasConcluidas / cargaHorariaTotal) * 100)))
-        : 0;
-
     return {
-      horasMaterias: base.horasConcluidas,
-      horasComplementaresBrutas,
-      horasComplementaresContabilizadas,
-      metaComplementares,
-      horasConcluidas,
-      cargaHorariaTotal,
-      horasFaltantes,
-      percentualConcluido,
+      ...progresso,
+      metaComplementares: state.curso?.metaHorasComplementares ?? 0,
     };
   }, [state.curso, state.materias, state.atividadesComplementares]);
 
@@ -407,6 +435,14 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                   >
                     + Matéria
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleExportarMatriz}
+                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                  >
+                    <MaterialIcon name="download" className="text-[16px]" />
+                    <span>Exportar Matriz</span>
+                  </button>
                   <Link
                     href="/curso/importar"
                     className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change"
@@ -416,6 +452,24 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                   </Link>
                 </div>
               </div>
+
+              {avisoExportacao && (
+                <p
+                  role="status"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-sm text-navy dark:text-dark-primary"
+                >
+                  {avisoExportacao}
+                </p>
+              )}
+
+              {erroExportacao && (
+                <p
+                  role="alert"
+                  className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+                >
+                  {erroExportacao}
+                </p>
+              )}
 
               {/* Pílulas de filtro por status */}
               <CursoFiltroPills filtroAtivo={filtroStatus} onSelecionar={selecionarFiltro} />
@@ -475,60 +529,9 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
         </section>
       )}
 
-      {/* Painel Horas Complementares (Casca) */}
-      {abaAtiva === 'complementares' && (
-        <section
-          id="panel-horas-complementares"
-          role="tabpanel"
-          aria-labelledby="tab-horas-complementares"
-          className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md"
-        >
-          <div className="flex items-center justify-between gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                Horas Complementares
-              </h2>
-              <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {formatarHoras(resumoIntegralizacao.horasComplementaresBrutas)} /{' '}
-                {formatarHoras(resumoIntegralizacao.metaComplementares)}
-              </span>
-            </div>
-            <Link
-              href="/ajustes"
-              className="font-label text-label-sm text-navy dark:text-dark-primary underline"
-            >
-              Editar meta
-            </Link>
-          </div>
+      {/* Painel Horas Complementares */}
+      {abaAtiva === 'complementares' && <HorasComplementaresPanel />}
 
-          {state.atividadesComplementares.length === 0 ? (
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Nenhuma atividade complementar registrada ainda.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-gutter-sm">
-              {state.atividadesComplementares.map((atividade) => (
-                <li
-                  key={atividade.id}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md flex items-center justify-between gap-gutter-sm"
-                >
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                      {atividade.titulo}
-                    </span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {atividade.categoria}
-                    </span>
-                  </div>
-                  <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-dark-primary shrink-0">
-                    {formatarHoras(atividade.horas)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
       {/* Modais de CRUD da Matriz Curricular e Cadastro Retroativo */}
       <MatrizPeriodoModal
         aberto={modalPeriodoAberto}

@@ -1,8 +1,11 @@
 import {
   AtividadeComplementar,
+  AtividadeComplementarInput,
+  AtividadeComplementarUpdateInput,
   AtualizarRegistroHistoricoInput,
   Avaliacao,
   AvaliacaoInput,
+  CATEGORIAS_ATIVIDADE_COMPLEMENTAR,
   Curso,
   CursoUpdateInput,
   Encontro,
@@ -53,6 +56,12 @@ import {
 } from '@/domain/matriz';
 import { validarBackupJson } from '@/domain/backup';
 import {
+  analisarJsonMatrizCurricular,
+  aplicarMatrizImportadaComRevinculacao,
+  MatrizCurricularExportJson,
+  serializarMatrizParaExportacao,
+} from '@/domain/matriz-io';
+import {
   IndexedDbOptions,
   openSemestraDatabase,
   requestToPromise,
@@ -86,6 +95,13 @@ export interface SemestraRepository {
   atualizarSemestre(semestreId: string, input: SemestreUpdateInput): Promise<Semestre>;
   definirSemestreAtivo(semestreId: string): Promise<Semestre[]>;
   atualizarCurso(input: CursoUpdateInput): Promise<Curso>;
+  atualizarMetaHorasComplementares(metaHorasComplementares: number): Promise<Curso>;
+  criarAtividadeComplementar(input: AtividadeComplementarInput): Promise<AtividadeComplementar>;
+  atualizarAtividadeComplementar(
+    atividadeId: string,
+    input: AtividadeComplementarUpdateInput,
+  ): Promise<AtividadeComplementar>;
+  excluirAtividadeComplementar(atividadeId: string): Promise<void>;
   criarMateria(input: MateriaInput): Promise<Materia>;
   atualizarMateria(materiaId: string, input: MateriaUpdateInput): Promise<Materia>;
   excluirMateria(materiaId: string): Promise<void>;
@@ -137,6 +153,12 @@ export interface SemestraRepository {
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
+  importarMatrizCurricular(entrada: string | unknown): Promise<{
+    state: SemestraState;
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }>;
+  exportarMatrizCurricular(): Promise<MatrizCurricularExportJson>;
   limparTodosOsDados(): Promise<SemestraState>;
 }
 
@@ -476,6 +498,143 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     return cursoAtualizado;
   }
 
+  async function atualizarMetaHorasComplementares(
+    metaHorasComplementares: number,
+  ): Promise<Curso> {
+    if (!Number.isFinite(metaHorasComplementares) || metaHorasComplementares < 0) {
+      throw new Error('Meta de horas complementares deve ser maior ou igual a zero.');
+    }
+
+    const estadoAtual = await carregarEstado();
+    const cursoBase: Curso = estadoAtual.curso ?? {
+      faculdade: '',
+      nome: 'Meu Curso',
+      cargaHorariaTotal: 3200,
+      metaHorasComplementares: 0,
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+    };
+
+    const cursoAtualizado: Curso = {
+      ...cursoBase,
+      metaHorasComplementares,
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_META], 'readwrite');
+      tx.objectStore(STORE_META).put({ key: 'curso', value: cursoAtualizado });
+      await transactionComplete(tx);
+    });
+
+    return cursoAtualizado;
+  }
+
+  async function criarAtividadeComplementar(
+    input: AtividadeComplementarInput,
+  ): Promise<AtividadeComplementar> {
+    const titulo = input.titulo.trim();
+    if (!titulo) {
+      throw new Error('Informe o título da atividade complementar.');
+    }
+    if (!CATEGORIAS_ATIVIDADE_COMPLEMENTAR.includes(input.categoria)) {
+      throw new Error('Categoria de atividade complementar inválida.');
+    }
+    if (!Number.isFinite(input.horas) || input.horas <= 0) {
+      throw new Error('Informe uma quantidade de horas maior que zero.');
+    }
+
+    const data = input.data?.trim() || undefined;
+    const linkCertificado = input.linkCertificado?.trim() || undefined;
+    const observacao = input.observacao?.trim() || undefined;
+
+    const nova: AtividadeComplementar = {
+      id: gerarId('ac'),
+      titulo,
+      categoria: input.categoria,
+      horas: input.horas,
+      ...(data ? { data } : {}),
+      ...(linkCertificado ? { linkCertificado } : {}),
+      ...(observacao ? { observacao } : {}),
+      criadoEm: new Date().toISOString(),
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_ATIVIDADES], 'readwrite');
+      tx.objectStore(STORE_ATIVIDADES).put(nova);
+      await transactionComplete(tx);
+    });
+
+    return nova;
+  }
+
+  async function atualizarAtividadeComplementar(
+    atividadeId: string,
+    input: AtividadeComplementarUpdateInput,
+  ): Promise<AtividadeComplementar> {
+    const existente = await withDb(async (db) => {
+      const tx = db.transaction([STORE_ATIVIDADES], 'readonly');
+      return requestToPromise<AtividadeComplementar | undefined>(
+        tx.objectStore(STORE_ATIVIDADES).get(atividadeId),
+      );
+    });
+
+    if (!existente) {
+      throw new Error(`Atividade complementar não encontrada: ${atividadeId}`);
+    }
+
+    const titulo = input.titulo !== undefined ? input.titulo.trim() : existente.titulo;
+    if (!titulo) {
+      throw new Error('Informe o título da atividade complementar.');
+    }
+
+    const categoria = input.categoria !== undefined ? input.categoria : existente.categoria;
+    if (!CATEGORIAS_ATIVIDADE_COMPLEMENTAR.includes(categoria)) {
+      throw new Error('Categoria de atividade complementar inválida.');
+    }
+
+    const horas = input.horas !== undefined ? input.horas : existente.horas;
+    if (!Number.isFinite(horas) || horas <= 0) {
+      throw new Error('Informe uma quantidade de horas maior que zero.');
+    }
+
+    const data = input.data !== undefined ? input.data.trim() || undefined : existente.data;
+    const linkCertificado =
+      input.linkCertificado !== undefined
+        ? input.linkCertificado.trim() || undefined
+        : existente.linkCertificado;
+    const observacao =
+      input.observacao !== undefined
+        ? input.observacao.trim() || undefined
+        : existente.observacao;
+
+    const atualizada: AtividadeComplementar = {
+      id: existente.id,
+      titulo,
+      categoria,
+      horas,
+      ...(data ? { data } : {}),
+      ...(linkCertificado ? { linkCertificado } : {}),
+      ...(observacao ? { observacao } : {}),
+      criadoEm: existente.criadoEm,
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_ATIVIDADES], 'readwrite');
+      tx.objectStore(STORE_ATIVIDADES).put(atualizada);
+      await transactionComplete(tx);
+    });
+
+    return atualizada;
+  }
+
+  async function excluirAtividadeComplementar(atividadeId: string): Promise<void> {
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_ATIVIDADES], 'readwrite');
+      tx.objectStore(STORE_ATIVIDADES).delete(atividadeId);
+      await transactionComplete(tx);
+    });
+  }
+
   async function definirSemestreAtivo(semestreId: string): Promise<Semestre[]> {
     const estadoAtual = await carregarEstado();
     const existe = estadoAtual.semestres.some((s) => s.id === semestreId);
@@ -528,6 +687,75 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
   async function importarSnapshot(payload: unknown): Promise<SemestraState> {
     const backup = validarBackupJson(payload);
     return gravarEstadoCompleto(backup.data);
+  }
+
+  async function importarMatrizCurricular(entrada: string | unknown): Promise<{
+    state: SemestraState;
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }> {
+    const estadoAtual = await carregarEstado();
+    const agoraIso = new Date().toISOString();
+    const analise = analisarJsonMatrizCurricular(entrada, estadoAtual.materias, agoraIso);
+
+    if (!analise.valido || !analise.matriz) {
+      throw new Error(analise.erros[0] ?? 'JSON da Matriz Curricular inválido.');
+    }
+
+    const aplicado = aplicarMatrizImportadaComRevinculacao(
+      analise.matriz,
+      estadoAtual.materias,
+      agoraIso,
+    );
+
+    const cursoAtualizado: Curso | null =
+      estadoAtual.curso && analise.cursoMetadados
+        ? {
+            ...estadoAtual.curso,
+            ...(analise.cursoMetadados.cargaHorariaTotal !== undefined
+              ? { cargaHorariaTotal: analise.cursoMetadados.cargaHorariaTotal }
+              : {}),
+            ...(analise.cursoMetadados.metaHorasComplementares !== undefined
+              ? { metaHorasComplementares: analise.cursoMetadados.metaHorasComplementares }
+              : {}),
+          }
+        : null;
+
+    await withDb(async (db) => {
+      const stores =
+        aplicado.materias.length > 0 ? [STORE_META, STORE_MATERIAS] : [STORE_META];
+      const tx = db.transaction(stores, 'readwrite');
+      const metaStore = tx.objectStore(STORE_META);
+      metaStore.put({ key: 'matrizCurricular', value: aplicado.matrizCurricular });
+      if (cursoAtualizado) {
+        metaStore.put({ key: 'curso', value: cursoAtualizado });
+      }
+      if (aplicado.materias.length > 0) {
+        const materiasStore = tx.objectStore(STORE_MATERIAS);
+        for (const materia of aplicado.materias) {
+          materiasStore.put(materia);
+        }
+      }
+      await transactionComplete(tx);
+    });
+
+    const state = await carregarEstado();
+    return {
+      state,
+      materiasVinculadas: aplicado.materiasVinculadas,
+      optativasPreservadas: aplicado.optativasPreservadas,
+    };
+  }
+
+  async function exportarMatrizCurricular(): Promise<MatrizCurricularExportJson> {
+    const estado = await carregarEstado();
+    if (
+      !estado.matrizCurricular ||
+      (estado.matrizCurricular.periodos.length === 0 && estado.matrizCurricular.itens.length === 0)
+    ) {
+      throw new Error('Nenhuma Matriz Curricular cadastrada para exportar.');
+    }
+    return serializarMatrizParaExportacao(estado.matrizCurricular, estado.curso);
   }
 
   async function limparTodosOsDados(): Promise<SemestraState> {
@@ -1602,6 +1830,10 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     atualizarSemestre,
     definirSemestreAtivo,
     atualizarCurso,
+    atualizarMetaHorasComplementares,
+    criarAtividadeComplementar,
+    atualizarAtividadeComplementar,
+    excluirAtividadeComplementar,
     criarMateria,
     atualizarMateria,
     excluirMateria,
@@ -1632,6 +1864,8 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
+    importarMatrizCurricular,
+    exportarMatrizCurricular,
     limparTodosOsDados,
   };
 }
