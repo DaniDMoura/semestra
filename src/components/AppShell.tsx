@@ -24,12 +24,17 @@ const NAV_ITEMS: NavItem[] = [
     icon: 'calendar_view_week',
   },
   {
+    href: '/curso',
+    mobileLabel: 'Curso',
+    desktopLabel: 'Curso',
+    icon: 'account_tree',
+  },
+  {
     href: '/historico',
     mobileLabel: 'Histórico',
     desktopLabel: 'Histórico & CR',
     icon: 'school',
   },
-  { href: '/ajustes', mobileLabel: 'Ajustes', desktopLabel: 'Ajustes', icon: 'tune' },
 ];
 
 function formatarDataCurta(data: Date): string {
@@ -55,7 +60,11 @@ function formatarDataCurta(data: Date): string {
 }
 
 function isRotaFluxoDedicado(pathname: string): boolean {
-  if (pathname === '/materias/nova' || pathname === '/semestres/fechar') {
+  if (
+    pathname === '/materias/nova' ||
+    pathname === '/semestres/fechar' ||
+    pathname === '/curso/importar'
+  ) {
     return true;
   }
   return /^\/materias\/[^/]+\/editar\/?$/.test(pathname);
@@ -123,6 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const faculdade = state.curso?.faculdade ?? 'Minha Faculdade';
   const semestreLabel = semestreAtivo?.nome ?? 'Semestre';
   const ocultarNavInferiorMobile = isRotaFluxoDedicado(pathname);
+  const ajustesAtivo = isNavActive('/ajustes');
 
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface flex flex-col lg:flex-row">
@@ -228,6 +238,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <MaterialIcon name="add" className="text-[20px]" />
             </button>
+            <Link
+              href="/ajustes"
+              aria-label="Ajustes"
+              aria-current={ajustesAtivo ? 'page' : undefined}
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors duration-state-change ${
+                ajustesAtivo
+                  ? 'border-navy bg-navy text-on-navy dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high'
+              }`}
+            >
+              <MaterialIcon name="settings" filled={ajustesAtivo} className="text-[20px]" />
+            </Link>
+          </div>
+        </header>
+
+        {/* Desktop Top Utility Header */}
+        <header className="hidden lg:flex sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-xl py-gutter-md items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {state.curso?.nome ?? 'Meu Curso'}
+            </span>
+          </div>
+          <div className="flex items-center gap-gutter-sm shrink-0">
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {dataFormatada}
+            </span>
+            <Link
+              href="/ajustes"
+              aria-label="Ajustes"
+              aria-current={ajustesAtivo ? 'page' : undefined}
+              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors duration-state-change ${
+                ajustesAtivo
+                  ? 'border-navy bg-navy text-on-navy dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high'
+              }`}
+            >
+              <MaterialIcon name="settings" filled={ajustesAtivo} className="text-[20px]" />
+            </Link>
           </div>
         </header>
 
