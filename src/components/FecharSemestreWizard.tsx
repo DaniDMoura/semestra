@@ -17,7 +17,9 @@ import {
   sugerirProximoSemestre,
 } from '@/domain/historico';
 import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import { obterItensPlanejadosMatriz } from '@/domain/matriz';
 import { MaterialIcon } from './MaterialIcon';
+import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
 
 type PassoWizard = 1 | 2 | 3;
 
@@ -68,8 +70,14 @@ export function FecharSemestreWizard() {
   const [proximoNomeEditado, setProximoNomeEditado] = useState<string | null>(null);
   const [proximoInicioEditado, setProximoInicioEditado] = useState<string | null>(null);
   const [proximoFimEditado, setProximoFimEditado] = useState<string | null>(null);
+  const [matricularPlanejadas, setMatricularPlanejadas] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+
+  const itensPlanejados = useMemo(
+    () => obterItensPlanejadosMatriz(state.matrizCurricular, state.materias),
+    [state.matrizCurricular, state.materias],
+  );
 
   const itensIniciais = useMemo<ItemFormularioFechamento[]>(() => {
     const preparados = prepararItensFechamentoSemestre(materiasAtivas, regras);
@@ -168,6 +176,9 @@ export function FecharSemestreWizard() {
           dataInicio: proximoInicio,
           dataFim: proximoFim,
         },
+        ...(matricularPlanejadas && itensPlanejados.length > 0
+          ? { itensMatrizPlanejadosIds: itensPlanejados.map((r) => r.item.id) }
+          : {}),
       });
       router.push('/historico');
     } catch (err) {
@@ -488,6 +499,13 @@ export function FecharSemestreWizard() {
                 />
               </div>
             </div>
+
+            <MatriculaPlanejadasBanner
+              itensPlanejados={itensPlanejados}
+              matricular={matricularPlanejadas}
+              onToggle={setMatricularPlanejadas}
+              inputId="wizard-matricular-planejadas"
+            />
 
             {erro && (
               <p className="font-body text-body-sm text-light-error dark:text-dark-error">{erro}</p>

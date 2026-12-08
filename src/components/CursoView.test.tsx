@@ -360,4 +360,157 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(screen.getByRole('button', { name: /1º período/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /4º período/i })).toBeInTheDocument();
   });
+
+  it('permite planejar matéria com rótulo opcional (no rascunho <label> ou planejada), exibe aviso suave em matéria Bloqueada e persiste sem criar semestre rascunho', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-curso-planejadas' });
+
+    const snapshot: SemestraBackup = {
+      schemaVersion: 2,
+      exportedAt: '2026-08-20T12:00:00.000Z',
+      data: {
+        curso: {
+          faculdade: 'UFF',
+          nome: 'Engenharia de Software',
+          cargaHorariaTotal: 3200,
+          metaHorasComplementares: 200,
+          limiteFaltasPercentual: 25,
+          regrasAprovacao: REGRAS_APROVACAO_PADRAO,
+        },
+        preferencias: { tema: 'light', onboardingConcluido: true },
+        semestres: [
+          {
+            id: 'sem_1',
+            nome: '2026.2',
+            dataInicio: '2026-08-10',
+            dataFim: '2026-12-18',
+            ativo: true,
+            arquivado: false,
+            criadoEm: '2026-08-10T00:00:00.000Z',
+          },
+        ],
+        materias: [
+          {
+            id: 'm_calc1',
+            semestreId: 'sem_1',
+            itemMatrizId: 'item_calc1',
+            nome: 'Cálculo I',
+            icone: 'functions',
+            cargaHoraria: 60,
+            limiteFaltasPercentual: 25,
+            modoMedia: 'simples',
+            situacao: 'Em curso',
+            notaFinal: null,
+            encontros: [],
+            avaliacoes: [],
+            trabalhos: [],
+            faltas: [],
+            tarefas: [],
+          },
+        ],
+        matrizCurricular: {
+          origem: 'importada',
+          atualizadaEm: '2026-08-20T12:00:00.000Z',
+          periodos: [{ numero: 1 }, { numero: 2 }],
+          itens: [
+            {
+              id: 'item_calc1',
+              nome: 'Cálculo I',
+              cargaHoraria: 60,
+              periodo: 1,
+              optativa: false,
+              preRequisitos: [],
+              planejada: false,
+            },
+            {
+              id: 'item_bd',
+              nome: 'Banco de Dados',
+              cargaHoraria: 60,
+              periodo: 2,
+              optativa: false,
+              preRequisitos: [],
+              planejada: false,
+            },
+            {
+              id: 'item_calc2',
+              nome: 'Cálculo II',
+              cargaHoraria: 60,
+              periodo: 2,
+              optativa: false,
+              preRequisitos: ['item_calc1'],
+              planejada: false,
+            },
+          ],
+        },
+        atividadesComplementares: [],
+      },
+    };
+
+    await repository.importarSnapshot(snapshot);
+
+    render(
+      <SemestraProvider repository={repository}>
+        <CursoView />
+      </SemestraProvider>,
+    );
+
+    // 1) Planejar Banco de Dados (Disponível) com rótulo "2027.1"
+    await user.click(await screen.findByRole('button', { name: /Planejar Banco de Dados/i }));
+    const dialogBd = await screen.findByRole('dialog', { name: /Planejar Banco de Dados/i });
+    expect(within(dialogBd).queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.type(within(dialogBd).getByLabelText(/Semestre alvo/i), '2027.1');
+    await user.click(within(dialogBd).getByRole('button', { name: /Marcar como planejada/i }));
+
+    // Badge "no rascunho 2027.1" e contador "1 planejada" no 2º período
+    expect(await screen.findByText('no rascunho 2027.1')).toBeInTheDocument();
+    const btnP2 = screen.getByRole('button', { name: /2º período/i });
+    expect(btnP2).toHaveTextContent(/1 planejada/i);
+
+    // 2) Planejar Cálculo II (Bloqueada por Cálculo I) → aviso suave listando pré-requisito pendente
+    await user.click(screen.getByRole('button', { name: /Planejar Cálculo II/i }));
+    const dialogCalc2 = await screen.findByRole('dialog', { name: /Planejar Cálculo II/i });
+    const alerta = within(dialogCalc2).getByRole('alert');
+    expect(alerta).toHaveTextContent(/Cálculo I/i);
+
+    // Confirmar override sem rótulo → exibe badge "planejada" e contador "2 planejadas"
+    await user.click(within(dialogCalc2).getByRole('button', { name: /Planejar mesmo assim/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /2º período/i })).toHaveTextContent(/2 planejadas/i);
+    });
+    expect(screen.getByText('planejada')).toBeInTheDocument();
+
+    // 3) Filtro Planejadas isola as 2 matérias planejadas
+    const grupoFiltros = screen.getByRole('group', { name: /Filtrar matérias por status/i });
+    await user.click(within(grupoFiltros).getByRole('button', { name: 'Planejadas' }));
+    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
+    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
+    expect(screen.queryByText('Cálculo I')).not.toBeInTheDocument();
+
+    // 4) Persistência no IndexedDB sem criar Semestre rascunho nem Matéria extra
+    const estadoAposPlanejar = await repository.carregarEstado();
+    expect(estadoAposPlanejar.semestres).toHaveLength(1);
+    expect(estadoAposPlanejar.materias).toHaveLength(1);
+    expect(
+      estadoAposPlanejar.matrizCurricular?.itens.find((i) => i.id === 'item_bd'),
+    ).toMatchObject({ planejada: true, semestrePlanejado: '2027.1' });
+    expect(
+      estadoAposPlanejar.matrizCurricular?.itens.find((i) => i.id === 'item_calc2'),
+    ).toMatchObject({ planejada: true });
+
+    // 5) Remover Cálculo II do planejamento
+    await user.click(screen.getByRole('button', { name: /Editar planejamento de Cálculo II/i }));
+    const dialogEditar = await screen.findByRole('dialog', { name: /Planejar Cálculo II/i });
+    await user.click(within(dialogEditar).getByRole('button', { name: /Remover do planejamento/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Cálculo II')).not.toBeInTheDocument();
+    });
+    const estadoFinal = await repository.carregarEstado();
+    expect(
+      estadoFinal.matrizCurricular?.itens.find((i) => i.id === 'item_calc2')?.planejada,
+    ).toBe(false);
+  });
 });

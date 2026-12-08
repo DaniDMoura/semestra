@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
 import { AppShell } from './AppShell';
 
 let mockPathname = '/';
@@ -199,5 +200,108 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
 
     expect(await screen.findByText('Conteúdo principal')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /Navegação inferior/i })).toBeInTheDocument();
+  });
+
+  it('detecta matérias planejadas ao criar um novo Semestre pelo seletor e oferece matrícula em 1 clique vinculada à Matriz', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-shell-planejadas',
+    });
+
+    const snapshot: SemestraBackup = {
+      schemaVersion: 2,
+      exportedAt: '2026-08-20T12:00:00.000Z',
+      data: {
+        curso: {
+          faculdade: 'UFF',
+          nome: 'Engenharia de Software',
+          cargaHorariaTotal: 3200,
+          metaHorasComplementares: 200,
+          limiteFaltasPercentual: 25,
+          regrasAprovacao: REGRAS_APROVACAO_PADRAO,
+        },
+        preferencias: { tema: 'light', onboardingConcluido: true },
+        semestres: [
+          {
+            id: 'sem_1',
+            nome: '2026.2',
+            dataInicio: '2026-08-10',
+            dataFim: '2026-12-18',
+            ativo: true,
+            arquivado: false,
+            criadoEm: '2026-08-10T00:00:00.000Z',
+          },
+        ],
+        materias: [],
+        matrizCurricular: {
+          origem: 'importada',
+          atualizadaEm: '2026-08-20T12:00:00.000Z',
+          periodos: [{ numero: 1 }],
+          itens: [
+            {
+              id: 'item_bd',
+              nome: 'Banco de Dados',
+              cargaHoraria: 60,
+              periodo: 1,
+              optativa: false,
+              preRequisitos: [],
+              planejada: true,
+              semestrePlanejado: '2027.1',
+            },
+            {
+              id: 'item_ed',
+              nome: 'Estruturas de Dados',
+              cargaHoraria: 90,
+              periodo: 1,
+              optativa: false,
+              preRequisitos: [],
+              planejada: true,
+            },
+          ],
+        },
+        atividadesComplementares: [],
+      },
+    };
+    await repository.importarSnapshot(snapshot);
+
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <div>Conteúdo principal</div>
+        </AppShell>
+      </SemestraProvider>,
+    );
+
+    expect(await screen.findByText('Conteúdo principal')).toBeInTheDocument();
+
+    // Abre seletor de semestre -> Criar novo semestre
+    await user.click(screen.getByRole('button', { name: /^Semestre 2026\.2$/i }));
+    await user.click(await screen.findByRole('button', { name: /Criar novo semestre/i }));
+
+    // Verifica detecção das 2 planejadas e opção de matrícula em 1 clique
+    const checkbox = await screen.findByRole('checkbox', {
+      name: /Matricular 2 matérias planejadas neste semestre/i,
+    });
+    expect(checkbox).toBeChecked();
+    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
+    expect(screen.getByText('Estruturas de Dados')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Nome do semestre/i), '2027.1');
+    await user.click(screen.getByRole('button', { name: /Salvar semestre/i }));
+
+    await waitFor(async () => {
+      const persisted = await repository.carregarEstado();
+      const novoSem = persisted.semestres.find((s) => s.nome === '2027.1' && s.ativo);
+      expect(novoSem).toBeDefined();
+
+      const materiasNovo = persisted.materias.filter((m) => m.semestreId === novoSem!.id);
+      expect(materiasNovo).toHaveLength(2);
+      expect(materiasNovo.map((m) => m.itemMatrizId).sort()).toEqual(['item_bd', 'item_ed']);
+
+      const itensMatriz = persisted.matrizCurricular?.itens ?? [];
+      expect(itensMatriz.every((i) => !i.planejada && !i.semestrePlanejado)).toBe(true);
+    });
   });
 });

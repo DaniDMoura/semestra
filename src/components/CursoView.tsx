@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { calcularProgressoCurso } from '@/domain/calculations';
 import { formatarHoras } from '@/domain/formatters';
+import { sugerirProximoSemestre } from '@/domain/historico';
 import {
   FiltroStatusMatriz,
   ItemMatrizResolvido,
@@ -15,6 +16,7 @@ import {
 } from '@/domain/matriz';
 import { CursoFiltroPills } from './CursoFiltroPills';
 import { CursoPeriodoCard } from './CursoPeriodoCard';
+import { CursoPlanejamentoModal } from './CursoPlanejamentoModal';
 import { MaterialIcon } from './MaterialIcon';
 
 export type AbaCurso = 'grade' | 'complementares';
@@ -24,11 +26,12 @@ interface CursoViewProps {
 }
 
 export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
-  const { state } = useSemestra();
+  const { state, semestreAtivo, atualizarPlanejamentoItemMatriz } = useSemestra();
   const [abaAtiva, setAbaAtiva] = useState<AbaCurso>(abaInicial);
   const [avisoManualVisivel, setAvisoManualVisivel] = useState(false);
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusMatriz>('todas');
   const [periodosColapsados, setPeriodosColapsados] = useState<Record<string, boolean>>({});
+  const [itemEmPlanejamentoId, setItemEmPlanejamentoId] = useState<string | null>(null);
 
   function alternarPeriodo(chave: string) {
     setPeriodosColapsados((prev) => ({
@@ -49,6 +52,14 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     if (!matrizAtual) return new Map<string, ItemMatrizResolvido>();
     return resolverItensMatriz(matrizAtual.itens, state.materias);
   }, [state.matrizCurricular, state.materias]);
+
+  const itemEmPlanejamento = itemEmPlanejamentoId
+    ? resolvidosPorItemId.get(itemEmPlanejamentoId) ?? null
+    : null;
+  const sugestaoProximoSemestre = useMemo(
+    () => sugerirProximoSemestre(semestreAtivo).nome,
+    [semestreAtivo],
+  );
 
   const periodosOrdenados = useMemo(() => {
     const matrizAtual = state.matrizCurricular;
@@ -381,6 +392,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                       resumo={periodo.resumo}
                       expandido={!periodosColapsados[periodo.chave]}
                       onAlternar={() => alternarPeriodo(periodo.chave)}
+                      onPlanejarItem={(resolvido) => setItemEmPlanejamentoId(resolvido.item.id)}
                     />
                   ))}
 
@@ -391,6 +403,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                       resumo={optativas.resumo}
                       expandido={!periodosColapsados.optativas}
                       onAlternar={() => alternarPeriodo('optativas')}
+                      onPlanejarItem={(resolvido) => setItemEmPlanejamentoId(resolvido.item.id)}
                       vazioMensagem="Nenhuma matéria optativa cadastrada."
                     />
                   )}
@@ -454,6 +467,17 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
             </ul>
           )}
         </section>
+      )}
+
+      {itemEmPlanejamento && (
+        <CursoPlanejamentoModal
+          resolvido={itemEmPlanejamento}
+          sugestaoSemestre={sugestaoProximoSemestre}
+          onSalvar={async (input) => {
+            await atualizarPlanejamentoItemMatriz(itemEmPlanejamento.item.id, input);
+          }}
+          onFechar={() => setItemEmPlanejamentoId(null)}
+        />
       )}
     </div>
   );
