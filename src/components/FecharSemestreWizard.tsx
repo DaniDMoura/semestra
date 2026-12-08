@@ -36,9 +36,9 @@ const STEP_TRANSITION = {
 };
 
 const INPUT_CLASS =
-  'rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-3 py-2.5 font-metric tabular-nums text-body-md text-light-on-surface dark:text-[#F2F1EE] focus:border-navy dark:focus:border-[#B8C6EA] focus:outline-none transition-colors duration-state-change';
+  'rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-3 py-2.5 font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none transition-colors duration-state-change';
 
-const LABEL_CLASS = 'font-label text-label-sm text-navy dark:text-[#B8C6EA]';
+const LABEL_CLASS = 'font-label text-label-sm text-navy dark:text-midnight-accent';
 
 function parseNotaOpcional(raw: string): number | null {
   const normalized = raw.trim().replace(',', '.');
@@ -138,8 +138,16 @@ export function FecharSemestreWizard() {
       semestreAtivo.id,
       confirmacoes,
       regras,
+      state.atividadesComplementares,
     );
-  }, [state.curso, state.materias, semestreAtivo, confirmacoes, regras]);
+  }, [
+    state.curso,
+    state.materias,
+    state.atividadesComplementares,
+    semestreAtivo,
+    confirmacoes,
+    regras,
+  ]);
 
   const materiasPorId = useMemo(
     () => new Map(materiasAtivas.map((m) => [m.id, m])),
@@ -201,19 +209,19 @@ export function FecharSemestreWizard() {
   if (!semestreAtivo) {
     return (
       <div className="max-w-2xl mx-auto w-full flex flex-col gap-gutter-lg">
-        <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-[#2C2E33] pb-gutter-md">
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-[#F2F1EE]">
+        <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-nocturne-ink">
             Fechar Semestre
           </h1>
           <Link
             href="/historico"
             aria-label="Voltar para Histórico"
-            className="w-9 h-9 rounded-full bg-[#EEEDE9] dark:bg-[#23252A] flex items-center justify-center text-light-on-surface dark:text-[#F2F1EE]"
+            className="w-9 h-9 rounded-full bg-bento-surface dark:bg-nocturne-surface-elevated flex items-center justify-center text-light-on-surface dark:text-nocturne-ink"
           >
             <MaterialIcon name="close" className="text-[18px]" />
           </Link>
         </header>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-[#A1A1A6]">
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-nocturne-muted">
           Não há um semestre ativo para fechar no momento.
         </p>
       </div>
@@ -229,15 +237,15 @@ export function FecharSemestreWizard() {
   return (
     <div className="max-w-2xl mx-auto w-full flex flex-col gap-gutter-lg">
       {/* Contextual Wizard Header (Stitch v1.1) */}
-      <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-[#2C2E33] pb-gutter-md">
+      <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
         <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6] truncate">
+          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
             {subtituloHeader}
           </span>
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-[#F2F1EE] tracking-tight">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-nocturne-ink tracking-tight">
             Fechar Semestre
           </h1>
-          <span className="font-label text-label-sm text-navy dark:text-[#B8C6EA]">
+          <span className="font-label text-label-sm text-navy dark:text-midnight-accent">
             {SUBTITULOS_PASSO[passo]}
           </span>
         </div>
@@ -245,7 +253,7 @@ export function FecharSemestreWizard() {
         <Link
           href="/historico"
           aria-label="Voltar para Histórico"
-          className="w-9 h-9 shrink-0 rounded-full bg-[#EEEDE9] dark:bg-[#23252A] text-light-on-surface dark:text-[#F2F1EE] hover:bg-[#D8E2FF] dark:hover:bg-[#22304C] flex items-center justify-center transition-colors duration-state-change"
+          className="w-9 h-9 shrink-0 rounded-full bg-bento-surface dark:bg-nocturne-surface-elevated text-light-on-surface dark:text-nocturne-ink hover:bg-midnight-ice dark:hover:bg-midnight-elevated flex items-center justify-center transition-colors duration-state-change"
         >
           <MaterialIcon name="close" className="text-[18px]" />
         </Link>
@@ -259,13 +267,13 @@ export function FecharSemestreWizard() {
         {[1, 2, 3].map((stepNum) => (
           <div
             key={stepNum}
-            className="h-1.5 rounded-full bg-[#D5D4D0] dark:bg-[#23252A] overflow-hidden"
+            className="h-1.5 rounded-full bg-bento-surface-alt dark:bg-nocturne-surface-elevated overflow-hidden"
           >
             <motion.div
               initial={false}
               animate={{ width: stepNum <= passo ? '100%' : '0%' }}
               transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-              className="h-full rounded-full bg-navy dark:bg-[#D8E2FF]"
+              className="h-full rounded-full bg-navy dark:bg-midnight-ice"
             />
           </div>
         ))}
@@ -283,17 +291,17 @@ export function FecharSemestreWizard() {
         >
             {/* Clean Open Metrics Strip (Stitch v1.1 live preview) */}
             {impacto && (
-              <div className="grid grid-cols-2 border-y border-light-outline-variant/60 dark:border-[#2C2E33] py-gutter-md">
-                <div className="flex flex-col pr-gutter-md border-r border-light-outline-variant/60 dark:border-[#2C2E33]">
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+              <div className="grid grid-cols-2 border-y border-light-outline-variant/60 dark:border-nocturne-border py-gutter-md">
+                <div className="flex flex-col pr-gutter-md border-r border-light-outline-variant/60 dark:border-nocturne-border">
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                     novo cr estimado
                   </span>
                   <div className="flex items-baseline gap-2 pt-1">
-                    <span className="font-metric text-[28px] leading-[32px] font-medium tabular-nums text-light-on-surface dark:text-[#F2F1EE]">
+                    <span className="font-metric text-[28px] leading-[32px] font-medium tabular-nums text-light-on-surface dark:text-nocturne-ink">
                       {impacto.crDepois !== null ? formatarNotaPtBr(impacto.crDepois, 2) : '—'}
                     </span>
                     {impacto.variacaoCr !== null && (
-                      <span className="font-body text-body-sm font-metric tabular-nums text-navy dark:text-[#B8C6EA]">
+                      <span className="font-body text-body-sm font-metric tabular-nums text-navy dark:text-midnight-accent">
                         {formatarVariacao(impacto.variacaoCr)}
                       </span>
                     )}
@@ -301,14 +309,14 @@ export function FecharSemestreWizard() {
                 </div>
 
                 <div className="flex flex-col pl-gutter-lg">
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                     carga integralizada
                   </span>
                   <div className="flex items-baseline gap-2 pt-1">
-                    <span className="font-metric text-[28px] leading-[32px] font-medium tabular-nums text-light-on-surface dark:text-[#F2F1EE]">
+                    <span className="font-metric text-[28px] leading-[32px] font-medium tabular-nums text-light-on-surface dark:text-nocturne-ink">
                       {formatarHoras(impacto.horasDepois)}
                     </span>
-                    <span className="font-body text-body-sm font-metric tabular-nums text-navy dark:text-[#B8C6EA]">
+                    <span className="font-body text-body-sm font-metric tabular-nums text-navy dark:text-midnight-accent">
                       {impacto.percentualDepois}%
                     </span>
                   </div>
@@ -318,28 +326,28 @@ export function FecharSemestreWizard() {
 
             <div className="flex flex-col gap-0.5">
               <div className="flex items-baseline justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-lg text-light-on-surface dark:text-[#F2F1EE]">
+                <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
                   Confirme as notas de {semestreAtivo.nome}
                 </h2>
-                <span className="font-body text-body-sm text-navy dark:text-[#B8C6EA] shrink-0">
+                <span className="font-body text-body-sm text-navy dark:text-midnight-accent shrink-0">
                   {itens.length} {itens.length === 1 ? 'matéria' : 'matérias'}
                 </span>
               </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                 Revise ou ajuste a nota final e a situação de cada matéria antes de arquivar o
                 semestre.
               </p>
             </div>
 
             {itens.length === 0 ? (
-              <div className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] p-gutter-xl text-center">
-                <p className="font-body text-body-md text-light-on-surface-variant dark:text-[#A1A1A6]">
+              <div className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-xl text-center">
+                <p className="font-body text-body-md text-light-on-surface-variant dark:text-nocturne-muted">
                   Nenhuma matéria cadastrada em {semestreAtivo.nome}. Você pode avançar para iniciar
                   o próximo semestre.
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33]">
+              <div className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
                 {itens.map((item) => {
                   const materia = materiasPorId.get(item.materiaId);
                   if (!materia) return null;
@@ -354,14 +362,14 @@ export function FecharSemestreWizard() {
                       className="p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
                     >
                       <div className="flex items-center gap-gutter-md min-w-0 flex-1">
-                        <span className="w-9 h-9 shrink-0 rounded-full bg-[#EDF0FF] dark:bg-[#0B1B36] text-navy dark:text-[#B8C6EA] flex items-center justify-center">
+                        <span className="w-9 h-9 shrink-0 rounded-full bg-navy-tint dark:bg-midnight-surface text-navy dark:text-midnight-accent flex items-center justify-center">
                           <MaterialIcon name={materia.icone} className="text-[18px]" />
                         </span>
                         <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-title text-title-md text-light-on-surface dark:text-[#F2F1EE] truncate">
+                          <span className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink truncate">
                             {materia.nome}
                           </span>
-                          <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                          <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                             {formatarHoras(materia.cargaHoraria)}
                           </span>
                         </div>
@@ -378,7 +386,7 @@ export function FecharSemestreWizard() {
                             onChange={(e) =>
                               atualizarSituacao(materia.id, e.target.value as SituacaoHistorico)
                             }
-                            className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-3 py-2 font-body text-body-sm text-light-on-surface dark:text-[#F2F1EE] focus:border-navy dark:focus:border-[#B8C6EA] focus:outline-none"
+                            className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-3 py-2 font-body text-body-sm text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none"
                           >
                             {SITUACOES_HISTORICO.map((sit) => (
                               <option key={sit} value={sit}>
@@ -402,7 +410,7 @@ export function FecharSemestreWizard() {
                             placeholder={aceitaNota ? '0,0' : '—'}
                             value={item.notaTexto}
                             onChange={(e) => atualizarNota(materia.id, e.target.value)}
-                            className="w-full rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-3 py-2 font-metric tabular-nums text-body-md text-right text-light-on-surface dark:text-[#F2F1EE] disabled:opacity-50 focus:border-navy dark:focus:border-[#B8C6EA] focus:outline-none"
+                            className="w-full rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-3 py-2 font-metric tabular-nums text-body-md text-right text-light-on-surface dark:text-nocturne-ink disabled:opacity-50 focus:border-navy dark:focus:border-midnight-accent focus:outline-none"
                           />
                         </div>
                       </div>
@@ -415,7 +423,7 @@ export function FecharSemestreWizard() {
             <button
               type="button"
               onClick={() => setPasso(2)}
-              className="w-full rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-6 py-3.5 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+              className="w-full rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-6 py-3.5 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
             >
               Ver impacto no CR
             </button>
@@ -432,10 +440,10 @@ export function FecharSemestreWizard() {
           className="flex flex-col gap-gutter-lg"
         >
             <div className="flex flex-col gap-0.5">
-              <h2 className="font-title text-title-lg text-light-on-surface dark:text-[#F2F1EE]">
+              <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
                 Impacto no seu histórico
               </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                 Pré-visualização do seu CR geral acumulado e do progresso do curso após arquivar{' '}
                 {semestreAtivo.nome}.
               </p>
@@ -447,7 +455,7 @@ export function FecharSemestreWizard() {
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
                 <div className="flex flex-col gap-1">
-                  <span className="font-body text-body-sm text-[#B8C6EA]">Novo CR Geral</span>
+                  <span className="font-body text-body-sm text-midnight-accent">Novo CR Geral</span>
                   <div className="flex items-baseline gap-gutter-sm flex-wrap">
                     <span className="font-metric tabular-nums text-[36px] leading-[40px] font-medium">
                       {impacto.crDepois !== null ? formatarNotaPtBr(impacto.crDepois, 2) : '—'}
@@ -456,8 +464,8 @@ export function FecharSemestreWizard() {
                       <span
                         className={`rounded-full px-3 py-0.5 font-metric tabular-nums text-label-sm ${
                           impacto.variacaoCr >= 0
-                            ? 'bg-[#D8E2FF] text-[#071732]'
-                            : 'bg-[#22304C] text-[#D8E2FF]'
+                            ? 'bg-midnight-ice text-navy'
+                            : 'bg-midnight-elevated text-midnight-ice'
                         }`}
                       >
                         {formatarVariacao(impacto.variacaoCr)}
@@ -466,36 +474,36 @@ export function FecharSemestreWizard() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1 sm:border-l sm:border-[#22304C] sm:pl-gutter-lg">
-                  <span className="font-body text-body-sm text-[#B8C6EA]">Conclusão do Curso</span>
+                <div className="flex flex-col gap-1 sm:border-l sm:border-midnight-elevated sm:pl-gutter-lg">
+                  <span className="font-body text-body-sm text-midnight-accent">Conclusão do Curso</span>
                   <div className="flex items-baseline gap-gutter-sm">
                     <span className="font-metric tabular-nums text-[36px] leading-[40px] font-medium">
                       {impacto.percentualDepois}%
                     </span>
-                    <span className="font-metric tabular-nums text-body-sm text-[#B8C6EA]">
+                    <span className="font-metric tabular-nums text-body-sm text-midnight-accent">
                       (antes: {impacto.percentualAntes}%)
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 pt-gutter-md border-t border-[#22304C]">
+              <div className="flex flex-col gap-2 pt-gutter-md border-t border-midnight-elevated">
                 <div
                   role="progressbar"
                   aria-label="Progresso estimado do curso"
                   aria-valuenow={impacto.percentualDepois}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  className="w-full h-2 rounded-full bg-[#0B1B36] overflow-hidden"
+                  className="w-full h-2 rounded-full bg-midnight-surface overflow-hidden"
                 >
                   <motion.div
                     initial={false}
                     animate={{ width: `${percentualBarraCurso}%` }}
                     transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
-                    className="h-full rounded-full bg-[#D8E2FF]"
+                    className="h-full rounded-full bg-midnight-ice"
                   />
                 </div>
-                <div className="font-metric tabular-nums text-body-sm text-[#D8E2FF]">
+                <div className="font-metric tabular-nums text-body-sm text-midnight-ice">
                   {formatarHoras(impacto.horasDepois)} / {formatarHoras(impacto.cargaHorariaTotal)}{' '}
                   concluídas (+{formatarHoras(impacto.horasGanhas)} neste semestre)
                 </div>
@@ -506,14 +514,14 @@ export function FecharSemestreWizard() {
               <button
                 type="button"
                 onClick={() => setPasso(1)}
-                className="rounded-full border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#23252A] px-5 py-3 font-label text-label-lg text-light-on-surface dark:text-[#F2F1EE]"
+                className="rounded-full border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface-elevated px-5 py-3 font-label text-label-lg text-light-on-surface dark:text-nocturne-ink"
               >
                 Voltar
               </button>
               <button
                 type="button"
                 onClick={() => setPasso(3)}
-                className="rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-5 py-3 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+                className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-5 py-3 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
               >
                 Próximo semestre
               </button>
@@ -532,16 +540,16 @@ export function FecharSemestreWizard() {
           className="flex flex-col gap-gutter-lg"
         >
             <div className="flex flex-col gap-0.5">
-              <h2 className="font-title text-title-lg text-light-on-surface dark:text-[#F2F1EE]">
+              <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
                 Iniciar próximo semestre
               </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                 Ao confirmar, {semestreAtivo.nome} será arquivado no histórico e o novo semestre
                 será ativado automaticamente.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] p-gutter-xl flex flex-col gap-gutter-md">
+            <div className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-xl flex flex-col gap-gutter-md">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="wizard-proximo-nome" className={LABEL_CLASS}>
                   Nome do novo semestre
@@ -605,14 +613,14 @@ export function FecharSemestreWizard() {
               <button
                 type="button"
                 onClick={() => setPasso(2)}
-                className="rounded-full border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#23252A] px-5 py-3 font-label text-label-lg text-light-on-surface dark:text-[#F2F1EE]"
+                className="rounded-full border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface-elevated px-5 py-3 font-label text-label-lg text-light-on-surface dark:text-nocturne-ink"
               >
                 Voltar
               </button>
               <button
                 type="submit"
                 disabled={salvando}
-                className="rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-5 py-3 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60"
+                className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-5 py-3 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60"
               >
                 {salvando ? 'Arquivando...' : 'Arquivar e iniciar'}
               </button>

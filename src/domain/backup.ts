@@ -663,7 +663,11 @@ export function validarBackupJson(payload: unknown): SemestraBackup {
 }
 
 export function resumirBackup(backup: SemestraBackup): ResumoBackup {
-  const progresso = calcularProgressoCurso(backup.data.curso, backup.data.materias);
+  const progresso = calcularProgressoCurso(
+    backup.data.curso,
+    backup.data.materias,
+    backup.data.atividadesComplementares,
+  );
   return {
     faculdade: backup.data.curso?.faculdade ?? null,
     nomeCurso: backup.data.curso?.nome ?? null,
@@ -675,7 +679,11 @@ export function resumirBackup(backup: SemestraBackup): ResumoBackup {
 }
 
 export function calcularResumoArmazenamento(state: SemestraState): ResumoArmazenamento {
-  const progresso = calcularProgressoCurso(state.curso, state.materias);
+  const progresso = calcularProgressoCurso(
+    state.curso,
+    state.materias,
+    state.atividadesComplementares,
+  );
   let totalAvaliacoes = 0;
   let totalFaltas = 0;
   let totalTarefas = 0;

@@ -6,6 +6,7 @@ import { ItemMatriz } from '@/domain/types';
 import {
   ItemMatrizResolvido,
   ResumoPeriodoMatriz,
+  ROTULO_STATUS_ITEM_MATRIZ,
   TipoResumoPeriodo,
 } from '@/domain/matriz';
 import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
@@ -53,14 +54,14 @@ function resolverVisualStatusItem(resolvido: ItemMatrizResolvido): {
   switch (resolvido.status) {
     case 'concluida':
       return {
-        label: 'Concluída',
+        label: ROTULO_STATUS_ITEM_MATRIZ.concluida.singular,
         badgeClass:
           'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container',
         nota: resolvido.materiaConcluida?.notaFinal,
       };
     case 'em_curso':
       return {
-        label: 'Em curso',
+        label: ROTULO_STATUS_ITEM_MATRIZ.em_curso.singular,
         badgeClass:
           'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
       };
@@ -68,19 +69,19 @@ function resolverVisualStatusItem(resolvido: ItemMatrizResolvido): {
       return {
         label: resolvido.item.semestrePlanejado
           ? `no rascunho ${resolvido.item.semestrePlanejado}`
-          : 'planejada',
+          : ROTULO_STATUS_ITEM_MATRIZ.planejada.singular.toLowerCase(),
         badgeClass:
           'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container',
       };
     case 'disponivel':
       return {
-        label: 'Disponível',
+        label: ROTULO_STATUS_ITEM_MATRIZ.disponivel.singular,
         badgeClass:
           'bg-navy-tint text-navy dark:bg-dark-primary-container dark:text-dark-on-primary-container',
       };
     case 'bloqueada':
       return {
-        label: 'Bloqueada',
+        label: ROTULO_STATUS_ITEM_MATRIZ.bloqueada.singular,
         badgeClass:
           'bg-light-surface-container text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant',
       };

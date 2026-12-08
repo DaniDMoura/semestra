@@ -317,4 +317,92 @@ describe('historico — CR acumulado, evolução semestre a semestre e impacto d
       dataFim: '2027-12-18',
     });
   });
+
+  it('inclui atividades complementares (limitadas à meta) no progresso de calcularResumoHistorico e calcularImpactoFechamentoSemestre', () => {
+    const cursoComMeta: Curso = {
+      faculdade: 'UFF',
+      nome: 'Engenharia de Software',
+      cargaHorariaTotal: 1000,
+      metaHorasComplementares: 100,
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: REGRAS_APROVACAO_PADRAO,
+    };
+    const sem1 = criarSemestre({
+      id: 'sem_1',
+      nome: '2025.2',
+      dataInicio: '2025-08-01',
+      dataFim: '2025-12-15',
+      ativo: false,
+      arquivado: true,
+    });
+    const semAtivo = criarSemestre({
+      id: 'sem_2',
+      nome: '2026.1',
+      dataInicio: '2026-03-01',
+      dataFim: '2026-07-15',
+      ativo: true,
+      arquivado: false,
+    });
+    const materias: Materia[] = [
+      criarMateria({
+        id: 'm1',
+        semestreId: sem1.id,
+        nome: 'Cálculo I',
+        cargaHoraria: 100,
+        situacao: 'Aprovado',
+        notaFinal: 8.0,
+      }),
+      criarMateria({
+        id: 'm2',
+        semestreId: semAtivo.id,
+        nome: 'Banco de Dados',
+        cargaHoraria: 60,
+        situacao: 'Em curso',
+        notaFinal: null,
+      }),
+    ];
+    const atividades = [
+      {
+        id: 'ac_1',
+        titulo: 'Iniciação Científica',
+        categoria: 'Pesquisa' as const,
+        horas: 80,
+        criadoEm: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: 'ac_2',
+        titulo: 'Semana Acadêmica',
+        categoria: 'Evento' as const,
+        horas: 50,
+        criadoEm: '2026-02-01T00:00:00.000Z',
+      },
+    ];
+
+    // 100h de matérias + min(130h, 100h meta) = 200h (20%)
+    const resumo = calcularResumoHistorico(
+      cursoComMeta,
+      [sem1, semAtivo],
+      materias,
+      undefined,
+      atividades,
+    );
+    expect(resumo.progressoCurso.horasConcluidas).toBe(200);
+    expect(resumo.progressoCurso.horasComplementaresContabilizadas).toBe(100);
+    expect(resumo.progressoCurso.percentualConcluido).toBe(20);
+
+    // Fechamento: antes 200h (20%), depois 260h (26%), ganho +60h
+    const impacto = calcularImpactoFechamentoSemestre(
+      cursoComMeta,
+      materias,
+      semAtivo.id,
+      [{ materiaId: 'm2', situacao: 'Aprovado', notaFinal: 9.0 }],
+      undefined,
+      atividades,
+    );
+    expect(impacto.horasAntes).toBe(200);
+    expect(impacto.horasDepois).toBe(260);
+    expect(impacto.horasGanhas).toBe(60);
+    expect(impacto.percentualAntes).toBe(20);
+    expect(impacto.percentualDepois).toBe(26);
+  });
 });
