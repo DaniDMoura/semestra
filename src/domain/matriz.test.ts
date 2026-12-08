@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { ItemMatriz, Materia } from './types';
+import { ItemMatriz, Materia, MatrizCurricular } from './types';
 import {
   FILTROS_STATUS_MATRIZ,
+  adicionarPeriodoNaMatriz,
+  atualizarPeriodoNaMatriz,
+  excluirPeriodoNaMatriz,
   filtrarItensMatriz,
+  removerItemDaMatriz,
   resolverItensMatriz,
   resumirPeriodoMatriz,
+  validarPreRequisitosSemCiclo,
 } from './matriz';
 
 function criarItem(partial: Partial<ItemMatriz> & { id: string; nome: string }): ItemMatriz {
@@ -313,5 +318,88 @@ describe('Motor de Pré-requisitos e Status Automático (matriz.ts)', () => {
     expect(filtrarItensMatriz(lista, 'planejada').map((r) => r.item.id)).toEqual(['p']);
     expect(filtrarItensMatriz(lista, 'bloqueada').map((r) => r.item.id)).toEqual(['b']);
     expect(filtrarItensMatriz(lista, 'concluida').map((r) => r.item.id)).toEqual(['c']);
+  });
+});
+
+describe('matriz.ts — prevenção de ciclos e operações CRUD puras', () => {
+  it('rejeita auto-dependência, ciclo direto (A ↔ B) e ciclo transitivo (A → B → C → A)', () => {
+    const itens: ItemMatriz[] = [
+      criarItem({ id: 'a', nome: 'Algoritmos', periodo: 1, preRequisitos: [] }),
+      criarItem({ id: 'b', nome: 'Estruturas de Dados', periodo: 2, preRequisitos: ['a'] }),
+      criarItem({ id: 'c', nome: 'Grafos', periodo: 3, preRequisitos: ['b'] }),
+      criarItem({ id: 'd', nome: 'Cálculo I', periodo: 1, preRequisitos: [] }),
+    ];
+
+    // Auto-dependência
+    const self = validarPreRequisitosSemCiclo(itens, 'a', ['a']);
+    expect(self.valido).toBe(false);
+    expect(self.mensagem).toMatch(/si mesma|circular/i);
+
+    // Ciclo direto: A depende de B (B já depende de A)
+    const direto = validarPreRequisitosSemCiclo(itens, 'a', ['b']);
+    expect(direto.valido).toBe(false);
+    expect(direto.mensagem).toMatch(/circular/i);
+
+    // Ciclo transitivo: A depende de C (C → B → A)
+    const transitivo = validarPreRequisitosSemCiclo(itens, 'a', ['c']);
+    expect(transitivo.valido).toBe(false);
+    expect(transitivo.mensagem).toMatch(/circular/i);
+
+    // Grafo acíclico válido: C depende de B e D
+    const valido = validarPreRequisitosSemCiclo(itens, 'c', ['b', 'd']);
+    expect(valido.valido).toBe(true);
+    expect(valido.mensagem).toBeUndefined();
+  });
+
+  it('cria matriz manual ao adicionar primeiro período, renomeia/renumera períodos e exclui período limpando referências pendentes', () => {
+    const inicial = adicionarPeriodoNaMatriz(null, { nome: 'Ciclo Básico' });
+    expect(inicial.origem).toBe('manual');
+    expect(inicial.periodos).toEqual([{ numero: 1, nome: 'Ciclo Básico' }]);
+
+    const comSegundo = adicionarPeriodoNaMatriz(inicial);
+    expect(comSegundo.periodos.map((p) => p.numero)).toEqual([1, 2]);
+
+    const matrizComItens: MatrizCurricular = {
+      ...comSegundo,
+      itens: [
+        criarItem({ id: 'i1', nome: 'Prog I', periodo: 1 }),
+        criarItem({ id: 'i2', nome: 'Prog II', periodo: 2, preRequisitos: ['i1'] }),
+        criarItem({ id: 'opt1', nome: 'IA', periodo: null, optativa: true, preRequisitos: ['i1'] }),
+      ],
+    };
+
+    // Renumerar período 2 para 3 atualiza o período do item i2
+    const renumerada = atualizarPeriodoNaMatriz(matrizComItens, 2, { numero: 3, nome: 'Núcleo' });
+    expect(renumerada.periodos).toEqual([
+      { numero: 1, nome: 'Ciclo Básico' },
+      { numero: 3, nome: 'Núcleo' },
+    ]);
+    expect(renumerada.itens.find((i) => i.id === 'i2')?.periodo).toBe(3);
+
+    // Excluir período 1 remove i1 e limpa pré-requisitos pendentes em i2 e opt1
+    const { matriz: aposExcluirPeriodo, itensRemovidosIds } = excluirPeriodoNaMatriz(renumerada, 1);
+    expect(itensRemovidosIds).toEqual(['i1']);
+    expect(aposExcluirPeriodo.periodos.map((p) => p.numero)).toEqual([3]);
+    expect(aposExcluirPeriodo.itens.map((i) => i.id)).toEqual(['i2', 'opt1']);
+    expect(aposExcluirPeriodo.itens.find((i) => i.id === 'i2')?.preRequisitos).toEqual([]);
+    expect(aposExcluirPeriodo.itens.find((i) => i.id === 'opt1')?.preRequisitos).toEqual([]);
+  });
+
+  it('removerItemDaMatriz remove o item e limpa referências pendentes em outros itens', () => {
+    const matriz: MatrizCurricular = {
+      origem: 'manual',
+      atualizadaEm: '2026-08-20T00:00:00.000Z',
+      periodos: [{ numero: 1 }, { numero: 2 }],
+      itens: [
+        criarItem({ id: 'i1', nome: 'Cálculo I', periodo: 1 }),
+        criarItem({ id: 'i2', nome: 'Cálculo II', periodo: 2, preRequisitos: ['i1'] }),
+        criarItem({ id: 'i3', nome: 'Física II', periodo: 2, preRequisitos: ['i1', 'i2'] }),
+      ],
+    };
+
+    const atualizada = removerItemDaMatriz(matriz, 'i1');
+    expect(atualizada.itens.map((i) => i.id)).toEqual(['i2', 'i3']);
+    expect(atualizada.itens.find((i) => i.id === 'i2')?.preRequisitos).toEqual([]);
+    expect(atualizada.itens.find((i) => i.id === 'i3')?.preRequisitos).toEqual(['i2']);
   });
 });

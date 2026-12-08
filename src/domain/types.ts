@@ -115,6 +115,35 @@ export interface MatrizCurricular {
   atualizadaEm: string; // ISO string
 }
 
+export interface PeriodoMatrizInput {
+  numero?: number;
+  nome?: string;
+}
+
+export interface ItemMatrizInput {
+  nome: string;
+  cargaHoraria: number;
+  periodo: number | null;
+  optativa: boolean;
+  preRequisitos?: string[];
+}
+
+export interface ItemMatrizUpdateInput {
+  nome?: string;
+  cargaHoraria?: number;
+  periodo?: number | null;
+  optativa?: boolean;
+  preRequisitos?: string[];
+}
+
+export type ModoConclusaoRetroativa = 'dispensado' | 'cursada';
+
+export interface MarcarItemMatrizConcluidoInput {
+  modo: ModoConclusaoRetroativa;
+  notaFinal?: number | null;
+  semestreNome?: string;
+}
+
 export interface Curso {
   faculdade: string;
   nome: string;

@@ -13,9 +13,13 @@ import {
   resolverItensMatriz,
   resumirPeriodoMatriz,
 } from '@/domain/matriz';
+import { ItemMatriz, PeriodoMatriz } from '@/domain/types';
 import { CursoFiltroPills } from './CursoFiltroPills';
 import { CursoPeriodoCard } from './CursoPeriodoCard';
 import { MaterialIcon } from './MaterialIcon';
+import { MatrizItemModal } from './MatrizItemModal';
+import { MatrizPeriodoModal } from './MatrizPeriodoModal';
+import { MatrizRetroativaModal } from './MatrizRetroativaModal';
 
 export type AbaCurso = 'grade' | 'complementares';
 
@@ -24,11 +28,28 @@ interface CursoViewProps {
 }
 
 export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
-  const { state } = useSemestra();
+  const {
+    state,
+    criarPeriodoMatriz,
+    atualizarPeriodoMatriz,
+    excluirPeriodoMatriz,
+    criarItemMatriz,
+    atualizarItemMatriz,
+    excluirItemMatriz,
+    marcarItemMatrizConcluido,
+  } = useSemestra();
   const [abaAtiva, setAbaAtiva] = useState<AbaCurso>(abaInicial);
-  const [avisoManualVisivel, setAvisoManualVisivel] = useState(false);
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusMatriz>('todas');
   const [periodosColapsados, setPeriodosColapsados] = useState<Record<string, boolean>>({});
+
+  // Modais de CRUD da Matriz e Cadastro Retroativo
+  const [modalPeriodoAberto, setModalPeriodoAberto] = useState(false);
+  const [periodoEmEdicao, setPeriodoEmEdicao] = useState<PeriodoMatriz | null>(null);
+  const [modalItemAberto, setModalItemAberto] = useState(false);
+  const [itemEmEdicao, setItemEmEdicao] = useState<ItemMatriz | null>(null);
+  const [periodoPadraoItem, setPeriodoPadraoItem] = useState<number | null>(null);
+  const [optativaPadraoItem, setOptativaPadraoItem] = useState(false);
+  const [itemRetroativo, setItemRetroativo] = useState<ItemMatriz | null>(null);
 
   function alternarPeriodo(chave: string) {
     setPeriodosColapsados((prev) => ({
@@ -71,6 +92,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
         const todos = itensPorPeriodo.get(periodo.numero) ?? [];
         return {
           chave: `periodo_${periodo.numero}`,
+          periodo,
           titulo: periodo.nome?.trim() || `${periodo.numero}º período`,
           resumo: resumirPeriodoMatriz(todos),
           itensVisiveis: filtrarItensMatriz(todos, filtroStatus),
@@ -143,6 +165,38 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
   const possuiMatriz = Boolean(
     matriz && (matriz.periodos.length > 0 || matriz.itens.length > 0),
   );
+  const proximoNumeroPeriodo = useMemo(() => {
+    if (!matriz || matriz.periodos.length === 0) return 1;
+    return matriz.periodos.reduce((max, p) => Math.max(max, p.numero), 0) + 1;
+  }, [matriz]);
+
+  async function iniciarMatrizManual() {
+    await criarPeriodoMatriz({ numero: 1 });
+  }
+
+  function abrirNovoPeriodo() {
+    setPeriodoEmEdicao(null);
+    setModalPeriodoAberto(true);
+  }
+
+  function abrirEditarPeriodo(periodo: PeriodoMatriz) {
+    setPeriodoEmEdicao(periodo);
+    setModalPeriodoAberto(true);
+  }
+
+  function abrirNovoItem(periodoNumero: number | null = null, optativa = false) {
+    setItemEmEdicao(null);
+    setPeriodoPadraoItem(periodoNumero);
+    setOptativaPadraoItem(optativa);
+    setModalItemAberto(true);
+  }
+
+  function abrirEditarItem(item: ItemMatriz) {
+    setItemEmEdicao(item);
+    setPeriodoPadraoItem(item.periodo);
+    setOptativaPadraoItem(item.optativa);
+    setModalItemAberto(true);
+  }
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -286,20 +340,13 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setAvisoManualVisivel((prev) => !prev)}
+                  onClick={iniciarMatrizManual}
                   className="inline-flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-lg py-gutter-md font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
                 >
                   <MaterialIcon name="add" className="text-[18px]" />
                   <span>Adicionar períodos manualmente</span>
                 </button>
               </div>
-
-              {avisoManualVisivel && (
-                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md">
-                  Você também pode cadastrar suas matérias no semestre atual ou importar o JSON da
-                  grade para montar os períodos automaticamente.
-                </p>
-              )}
 
               <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-lg flex flex-col gap-gutter-sm">
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -345,13 +392,29 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                   )}
                 </div>
 
-                <Link
-                  href="/curso/importar"
-                  className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change"
-                >
-                  <MaterialIcon name="auto_awesome" className="text-[16px]" />
-                  <span>Importar com IA</span>
-                </Link>
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <button
+                    type="button"
+                    onClick={abrirNovoPeriodo}
+                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                  >
+                    + Período
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => abrirNovoItem(matriz?.periodos[0]?.numero ?? null, false)}
+                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                  >
+                    + Matéria
+                  </button>
+                  <Link
+                    href="/curso/importar"
+                    className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change"
+                  >
+                    <MaterialIcon name="auto_awesome" className="text-[16px]" />
+                    <span>Importar com IA</span>
+                  </Link>
+                </div>
               </div>
 
               {/* Pílulas de filtro por status */}
@@ -373,14 +436,21 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-start">
-                  {periodosVisiveis.map((periodo) => (
+                  {periodosVisiveis.map((entry) => (
                     <CursoPeriodoCard
-                      key={periodo.chave}
-                      titulo={periodo.titulo}
-                      itens={periodo.itensVisiveis}
-                      resumo={periodo.resumo}
-                      expandido={!periodosColapsados[periodo.chave]}
-                      onAlternar={() => alternarPeriodo(periodo.chave)}
+                      key={entry.chave}
+                      titulo={entry.titulo}
+                      periodoNumero={entry.periodo.numero}
+                      itens={entry.itensVisiveis}
+                      resumo={entry.resumo}
+                      expandido={!periodosColapsados[entry.chave]}
+                      onAlternar={() => alternarPeriodo(entry.chave)}
+                      onEditarPeriodo={() => abrirEditarPeriodo(entry.periodo)}
+                      onExcluirPeriodo={() => void excluirPeriodoMatriz(entry.periodo.numero)}
+                      onAdicionarItem={() => abrirNovoItem(entry.periodo.numero, false)}
+                      onEditarItem={abrirEditarItem}
+                      onExcluirItem={(item) => void excluirItemMatriz(item.id)}
+                      onMarcarConcluido={(item) => setItemRetroativo(item)}
                     />
                   ))}
 
@@ -392,6 +462,10 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                       expandido={!periodosColapsados.optativas}
                       onAlternar={() => alternarPeriodo('optativas')}
                       vazioMensagem="Nenhuma matéria optativa cadastrada."
+                      onAdicionarItem={() => abrirNovoItem(null, true)}
+                      onEditarItem={abrirEditarItem}
+                      onExcluirItem={(item) => void excluirItemMatriz(item.id)}
+                      onMarcarConcluido={(item) => setItemRetroativo(item)}
                     />
                   )}
                 </div>
@@ -455,6 +529,48 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
           )}
         </section>
       )}
+      {/* Modais de CRUD da Matriz Curricular e Cadastro Retroativo */}
+      <MatrizPeriodoModal
+        aberto={modalPeriodoAberto}
+        periodoInicial={periodoEmEdicao}
+        proximoNumeroSugerido={proximoNumeroPeriodo}
+        onFechar={() => setModalPeriodoAberto(false)}
+        onSalvar={async (input) => {
+          if (periodoEmEdicao) {
+            await atualizarPeriodoMatriz(periodoEmEdicao.numero, input);
+          } else {
+            await criarPeriodoMatriz(input);
+          }
+        }}
+      />
+
+      <MatrizItemModal
+        aberto={modalItemAberto}
+        itemInicial={itemEmEdicao}
+        periodos={matriz?.periodos ?? []}
+        itensMatriz={matriz?.itens ?? []}
+        periodoPadrao={periodoPadraoItem}
+        optativaPadrao={optativaPadraoItem}
+        onFechar={() => setModalItemAberto(false)}
+        onSalvar={async (input) => {
+          if (itemEmEdicao) {
+            await atualizarItemMatriz(itemEmEdicao.id, input);
+          } else {
+            await criarItemMatriz(input);
+          }
+        }}
+      />
+
+      <MatrizRetroativaModal
+        aberto={Boolean(itemRetroativo)}
+        item={itemRetroativo}
+        semestresExistentes={state.semestres}
+        onFechar={() => setItemRetroativo(null)}
+        onConfirmar={async (input) => {
+          if (!itemRetroativo) return;
+          await marcarItemMatrizConcluido(itemRetroativo.id, input);
+        }}
+      />
     </div>
   );
 }
