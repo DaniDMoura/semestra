@@ -14,7 +14,7 @@ export function CursoFiltroPills({ filtroAtivo, onSelecionar }: CursoFiltroPills
     <div
       role="group"
       aria-label="Filtrar matérias por status"
-      className="flex flex-wrap items-center gap-gutter-sm"
+      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 flex-wrap"
     >
       {FILTROS_STATUS_MATRIZ.map((filtro) => {
         const ativo = filtroAtivo === filtro.id;
@@ -25,17 +25,17 @@ export function CursoFiltroPills({ filtroAtivo, onSelecionar }: CursoFiltroPills
             aria-pressed={ativo}
             whileTap={{ scale: 0.97 }}
             onClick={() => onSelecionar(filtro.id)}
-            className={`relative rounded-full px-gutter-md py-gutter-xs font-label text-label-sm transition-colors duration-state-change ${
+            className={`relative shrink-0 rounded-full px-3 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change ${
               ativo
-                ? 'text-on-navy dark:text-dark-on-primary'
-                : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                ? 'text-on-navy dark:text-on-offwhite'
+                : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal dark:hover:text-blue-light'
             }`}
           >
             {ativo && (
               <motion.span
                 layoutId="curso-filtro-pill-ativo"
                 transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-                className="absolute inset-0 rounded-full bg-navy dark:bg-dark-primary"
+                className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
                 aria-hidden="true"
               />
             )}

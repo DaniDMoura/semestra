@@ -135,7 +135,7 @@ export function MatrizItemModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-gutter-lg"
+      className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-canvas/70 p-0 lg:p-gutter-lg"
       onClick={onFechar}
     >
       <div
@@ -143,19 +143,19 @@ export function MatrizItemModal({
         aria-modal="true"
         aria-label={modoEdicao ? 'Editar matéria da matriz' : 'Nova matéria da matriz'}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl lg:rounded-xl border-t lg:border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl flex flex-col gap-gutter-lg"
       >
         <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+          <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
             {modoEdicao ? 'Editar matéria da matriz' : 'Nova matéria da matriz'}
           </h2>
           <button
             type="button"
             aria-label="Fechar modal de matéria"
             onClick={onFechar}
-            className="rounded p-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+            className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change shrink-0"
           >
-            <MaterialIcon name="close" className="text-[20px]" />
+            <MaterialIcon name="close" className="text-[18px]" />
           </button>
         </div>
 
@@ -163,7 +163,7 @@ export function MatrizItemModal({
           <div className="flex flex-col gap-gutter-xs">
             <label
               htmlFor="item-matriz-nome"
-              className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+              className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
             >
               Nome da matéria
             </label>
@@ -174,7 +174,7 @@ export function MatrizItemModal({
               placeholder="Ex.: Estruturas de Dados"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+              className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-body text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
             />
           </div>
 
@@ -182,7 +182,7 @@ export function MatrizItemModal({
             <div className="flex flex-col gap-gutter-xs">
               <label
                 htmlFor="item-matriz-ch"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Carga horária (h)
               </label>
@@ -193,23 +193,23 @@ export function MatrizItemModal({
                 required
                 value={cargaHoraria}
                 onChange={(e) => setCargaHoraria(e.target.value)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface"
+                className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
               />
             </div>
 
             <div className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
                 Tipo
               </span>
-              <div className="inline-grid grid-cols-2 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="inline-grid grid-cols-2 p-1 rounded-full bg-offwhite dark:bg-canvas">
                 <button
                   type="button"
                   onClick={() => setOptativa(false)}
                   disabled={periodosOrdenados.length === 0}
-                  className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm transition-colors duration-state-change disabled:opacity-40 ${
+                  className={`px-3 py-1.5 rounded-full font-label text-label-sm transition-colors duration-state-change ease-state-change disabled:opacity-40 ${
                     !optativa
-                      ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                      ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                      : 'text-offwhite-muted dark:text-on-charcoal'
                   }`}
                 >
                   Obrigatória
@@ -217,10 +217,10 @@ export function MatrizItemModal({
                 <button
                   type="button"
                   onClick={() => setOptativa(true)}
-                  className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm transition-colors duration-state-change ${
+                  className={`px-3 py-1.5 rounded-full font-label text-label-sm transition-colors duration-state-change ease-state-change ${
                     optativa
-                      ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                      ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                      : 'text-offwhite-muted dark:text-on-charcoal'
                   }`}
                 >
                   Optativa
@@ -233,7 +233,7 @@ export function MatrizItemModal({
             <div className="flex flex-col gap-gutter-xs">
               <label
                 htmlFor="item-matriz-periodo"
-                className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Período
               </label>
@@ -241,7 +241,7 @@ export function MatrizItemModal({
                 id="item-matriz-periodo"
                 value={periodo}
                 onChange={(e) => setPeriodo(Number.parseInt(e.target.value, 10))}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+                className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-body text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
               >
                 {periodosOrdenados.map((p) => (
                   <option key={p.numero} value={p.numero}>
@@ -253,21 +253,21 @@ export function MatrizItemModal({
           )}
 
           <fieldset className="flex flex-col gap-gutter-xs">
-            <legend className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+            <legend className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
               Pré-requisitos (opcional)
             </legend>
             {candidatosPreRequisito.length === 0 ? (
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                 Cadastre outras matérias para vincular pré-requisitos.
               </p>
             ) : (
-              <div className="max-h-44 overflow-y-auto rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-sm flex flex-col gap-gutter-xs">
+              <div className="max-h-44 overflow-y-auto rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-sm flex flex-col gap-1">
                 {candidatosPreRequisito.map((candidato) => {
                   const marcado = preRequisitos.includes(candidato.id);
                   return (
                     <label
                       key={candidato.id}
-                      className="flex items-center justify-between gap-gutter-sm rounded px-gutter-sm py-gutter-xs hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer"
+                      className="flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-sm py-1.5 hover:bg-white dark:hover:bg-charcoal-elevated cursor-pointer transition-colors duration-state-change ease-state-change"
                     >
                       <span className="flex items-center gap-gutter-sm min-w-0">
                         <input
@@ -276,11 +276,11 @@ export function MatrizItemModal({
                           onChange={() => alternarPreRequisito(candidato.id)}
                           className="accent-navy"
                         />
-                        <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                        <span className="font-body text-body-sm text-on-offwhite dark:text-on-charcoal truncate">
                           {candidato.nome}
                         </span>
                       </span>
-                      <span className="font-metric tabular-nums text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                      <span className="font-metric tabular-nums text-label-sm text-offwhite-muted dark:text-on-canvas-muted shrink-0">
                         {candidato.optativa || candidato.periodo === null
                           ? 'Optativa'
                           : `${candidato.periodo}º`}{' '}
@@ -296,7 +296,7 @@ export function MatrizItemModal({
           {erro && (
             <p
               role="alert"
-              className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+              className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
             >
               {erro}
             </p>
@@ -306,14 +306,14 @@ export function MatrizItemModal({
             <button
               type="button"
               onClick={onFechar}
-              className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+              className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={salvando}
-              className="rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change disabled:opacity-50"
+              className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-50"
             >
               {salvando ? 'Salvando...' : 'Salvar matéria'}
             </button>

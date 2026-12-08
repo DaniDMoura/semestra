@@ -108,53 +108,53 @@ export function ImportarMatrizView() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-gutter-xl pb-24">
+    <div className="max-w-2xl mx-auto flex flex-col gap-gutter-md pb-24">
       {/* Cabeçalho contextual do fluxo dedicado */}
-      <header className="flex items-center gap-gutter-md">
+      <header className="flex items-center gap-gutter-sm pb-gutter-xs">
         <Link
           href="/curso"
           aria-label="Voltar para grade curricular"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface shrink-0 hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal text-on-offwhite dark:text-on-charcoal shrink-0 hover:bg-bar-inactive dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
         >
           <MaterialIcon name="close" className="text-[18px]" />
         </Link>
-        <div className="flex flex-col gap-gutter-xs min-w-0">
-          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Grade Curricular · 100% local
+        <div className="flex flex-col gap-0.5 min-w-0">
+          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+            grade curricular · 100% local
           </span>
-          <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-            Importar com IA
+          <h1 className="font-headline text-headline-md text-on-offwhite dark:text-on-canvas tracking-tight">
+            importar com ia
           </h1>
         </div>
       </header>
 
-      {/* Passo 01: Gere o JSON da grade */}
-      <section className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
-        <div className="flex flex-col gap-gutter-xs">
-          <div className="flex items-baseline gap-gutter-sm">
-            <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-dark-primary">
+      {/* Passo 01: Warm Off-White Hero Block */}
+      <section className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline gap-2">
+            <span className="font-metric tabular-nums text-metric-sm text-offwhite-muted">
               01
             </span>
-            <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-              Gere o JSON da grade
+            <h2 className="font-title text-title-lg text-on-offwhite">
+              gere o json da grade
             </h2>
           </div>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <p className="font-body text-body-sm text-offwhite-muted">
             Envie o PDF do seu curso com este prompt em qualquer chatbot de IA.
           </p>
         </div>
 
-        <details className="group rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm">
-          <summary className="flex items-center justify-between gap-gutter-sm cursor-pointer list-none">
-            <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
-              Ver esquema JSON esperado
+        <details className="group rounded-xl bg-offwhite dark:bg-white px-3.5 py-2.5">
+          <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+            <span className="font-label text-label-sm text-on-white">
+              ver esquema json esperado
             </span>
             <MaterialIcon
               name="expand_more"
-              className="text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant transition-transform group-open:rotate-180"
+              className="text-[18px] text-offwhite-muted transition-transform group-open:rotate-180"
             />
           </summary>
-          <pre className="mt-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-metric text-[11px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant overflow-x-auto">
+          <pre className="mt-2.5 pt-2.5 border-t border-outline-light font-metric text-[11px] leading-relaxed text-offwhite-muted overflow-x-auto">
             <code>{ESQUEMA_JSON_MATRIZ_EXEMPLO}</code>
           </pre>
         </details>
@@ -162,28 +162,28 @@ export function ImportarMatrizView() {
         <button
           type="button"
           onClick={handleCopiarPrompt}
-          className="w-full rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary py-gutter-md px-gutter-lg inline-flex items-center justify-center gap-gutter-sm font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
+          className="w-full rounded-xl bg-navy text-on-navy dark:bg-canvas dark:text-on-canvas py-3 px-4 inline-flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
         >
           <MaterialIcon
             name={promptCopiado ? 'check' : 'content_copy'}
             className="text-[18px]"
           />
-          <span>{promptCopiado ? 'Prompt copiado ✓' : 'Copiar prompt'}</span>
+          <span>{promptCopiado ? 'prompt copiado ✓' : 'copiar prompt'}</span>
         </button>
       </section>
 
-      {/* Passo 02: Cole o JSON gerado ou envie .json */}
-      <section className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
-        <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <div className="flex items-baseline gap-gutter-sm">
-            <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-dark-primary">
+      {/* Passo 02: Charcoal Input Block */}
+      <section className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-baseline gap-2">
+            <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light">
               02
             </span>
             <label
               htmlFor="matriz-json-input"
-              className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"
+              className="font-title text-title-md text-on-offwhite dark:text-on-charcoal"
             >
-              Cole o JSON gerado
+              cole o json gerado
             </label>
           </div>
 
@@ -200,10 +200,10 @@ export function ImportarMatrizView() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-xs font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-offwhite text-navy dark:bg-charcoal-elevated dark:text-blue-light px-3 py-1.5 font-label text-label-sm hover:bg-bar-inactive dark:hover:bg-blue-mid dark:hover:text-on-blue-mid transition-colors duration-state-change ease-state-change"
             >
               <MaterialIcon name="upload_file" className="text-[16px]" />
-              <span>Enviar .json</span>
+              <span>enviar .json</span>
             </button>
           </div>
         </div>
@@ -218,7 +218,7 @@ export function ImportarMatrizView() {
             setErroImportacao(null);
           }}
           placeholder='{"curso": "Engenharia de Software", "periodos": [...]}'
-          className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-md font-metric text-[12px] leading-relaxed text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-navy dark:focus:ring-dark-primary"
+          className="w-full rounded-xl bg-offwhite dark:bg-canvas border border-outline-light dark:border-outline-dark p-3.5 font-metric text-[12px] leading-relaxed text-on-offwhite dark:text-blue-tint focus:outline-none focus:ring-1 focus:ring-navy dark:focus:ring-blue-tint"
         />
 
         {erroUpload && (
@@ -231,7 +231,7 @@ export function ImportarMatrizView() {
         )}
       </section>
 
-      {/* Cartão de Validação & Prévia */}
+      {/* Passo 03: Midnight Blue Validation & Summary */}
       {analise && (
         <motion.section
           initial={{ opacity: 0, y: 6 }}
@@ -240,51 +240,51 @@ export function ImportarMatrizView() {
           aria-live="polite"
           className={
             analise.valido
-              ? 'rounded-lg bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-md border border-navy'
-              : 'rounded-lg border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-xl flex flex-col gap-gutter-sm'
+              ? 'rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-md'
+              : 'rounded-2xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-lg flex flex-col gap-gutter-sm'
           }
         >
           {analise.valido && analise.preview ? (
             <>
-              <div className="flex items-center gap-gutter-sm">
+              <div className="flex items-center gap-2 min-w-0">
                 <MaterialIcon
                   name="check_circle"
                   filled
-                  className="text-[20px] text-light-on-primary-container shrink-0"
+                  className="text-[20px] text-blue-tint shrink-0"
                 />
                 <span className="font-title text-title-md text-on-navy">
-                  Pronto para importar
+                  pronto para importar
                 </span>
               </div>
 
-              <div className="rounded bg-on-navy/10 grid grid-cols-3 divide-x divide-on-navy/15 py-gutter-md">
-                <div className="px-gutter-md flex flex-col gap-gutter-xs">
+              <div className="rounded-xl bg-blue-deep grid grid-cols-3 divide-x divide-blue-mid py-3">
+                <div className="px-3 flex flex-col gap-0.5">
                   <span className="font-metric tabular-nums text-metric-lg text-on-navy">
                     {analise.preview.totalMaterias}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-primary-container">
+                  <span className="font-body text-body-sm text-blue-light">
                     matérias
                   </span>
                 </div>
-                <div className="px-gutter-md flex flex-col gap-gutter-xs">
+                <div className="px-3 flex flex-col gap-0.5">
                   <span className="font-metric tabular-nums text-metric-lg text-on-navy">
                     {analise.preview.totalPeriodos}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-primary-container">
+                  <span className="font-body text-body-sm text-blue-light">
                     períodos
                   </span>
                 </div>
-                <div className="px-gutter-md flex flex-col gap-gutter-xs">
+                <div className="px-3 flex flex-col gap-0.5">
                   <span className="font-metric tabular-nums text-metric-lg text-on-navy">
                     {analise.preview.totalPreRequisitos}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-primary-container">
+                  <span className="font-body text-body-sm text-blue-light">
                     pré-reqs
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-gutter-xs font-body text-body-sm text-light-on-primary-container">
+              <div className="flex flex-col gap-1 font-body text-body-sm text-blue-light">
                 {analise.preview.materiasVinculadasHistorico > 0 ? (
                   <p>
                     {analise.preview.materiasVinculadasHistorico}{' '}
@@ -321,7 +321,7 @@ export function ImportarMatrizView() {
             <>
               <div className="flex items-center gap-gutter-sm">
                 <MaterialIcon name="error" filled className="text-[20px] shrink-0" />
-                <span className="font-title text-title-md">JSON inválido · verifique</span>
+                <span className="font-title text-title-md">json inválido · verifique</span>
               </div>
               <ul className="list-disc pl-gutter-xl flex flex-col gap-gutter-xs font-body text-body-sm">
                 {analise.erros.map((erro, index) => (
@@ -336,29 +336,31 @@ export function ImportarMatrizView() {
       {erroImportacao && (
         <p
           role="alert"
-          className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-md font-body text-body-sm"
+          className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container p-gutter-md font-body text-body-sm"
         >
           {erroImportacao}
         </p>
       )}
 
-      {/* CTA principal */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-gutter-sm">
-        <Link
-          href="/curso"
-          className="inline-flex items-center justify-center rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-lg py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
-        >
-          Cancelar
-        </Link>
-        <button
-          type="button"
-          disabled={!analise?.valido || importando}
-          onClick={handleConfirmarImportacao}
-          className="inline-flex items-center justify-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md font-label text-label-lg hover:bg-light-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors duration-state-change"
-        >
-          <MaterialIcon name="check" className="text-[18px]" />
-          <span>{importando ? 'Importando...' : 'Confirmar importação'}</span>
-        </button>
+      {/* Sticky Bottom Primary CTA */}
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-canvas border-t border-outline-light dark:border-outline-dark px-gutter-sm py-3">
+        <div className="max-w-2xl mx-auto flex items-center gap-gutter-sm">
+          <Link
+            href="/curso"
+            className="inline-flex items-center justify-center rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-gutter-lg py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+          >
+            cancelar
+          </Link>
+          <button
+            type="button"
+            disabled={!analise?.valido || importando}
+            onClick={handleConfirmarImportacao}
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-5 py-3.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
+          >
+            <MaterialIcon name="check" className="text-[18px]" />
+            <span>{importando ? 'importando...' : 'confirmar importação'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
