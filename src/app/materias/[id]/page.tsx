@@ -3,8 +3,10 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
+import { AnimatePresence, motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { calcularMediaAtual, calcularResumoFaltas } from '@/domain/calculations';
+import { REGRAS_APROVACAO_PADRAO } from '@/domain/types';
 import {
   classesBadgeSituacao,
   formatarHoras,
@@ -16,6 +18,11 @@ import { MateriaFaltasTab } from '@/components/MateriaFaltasTab';
 import { MateriaTarefasInfoTab } from '@/components/MateriaTarefasInfoTab';
 
 type SubAbaMateria = 'notas' | 'faltas' | 'tarefas';
+
+const TAB_PANEL_TRANSITION = {
+  duration: 0.18,
+  ease: [0.2, 0, 0, 1] as const,
+};
 
 function resolverSubAba(valor: string | null): SubAbaMateria {
   if (valor === 'faltas' || valor === 'tarefas' || valor === 'notas') {
@@ -46,14 +53,16 @@ function DetalheMateriaContent() {
 
   if (!materia) {
     return (
-      <div className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl">
-        <h1 className="font-headline text-headline-md">Matéria não encontrada</h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div className="flex flex-col gap-gutter-md rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] p-gutter-xl">
+        <h1 className="font-headline text-headline-md text-light-on-surface dark:text-[#F2F1EE]">
+          Matéria não encontrada
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-[#A1A1A6]">
           A matéria solicitada não existe ou foi removida.
         </p>
         <Link
           href="/"
-          className="self-start rounded bg-navy text-on-navy px-gutter-lg py-gutter-sm font-label text-label-lg"
+          className="self-start rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-2.5 font-label text-label-lg"
         >
           Voltar ao Início
         </Link>
@@ -61,108 +70,131 @@ function DetalheMateriaContent() {
     );
   }
 
+  const regras = state.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
   const resumoFaltas = calcularResumoFaltas(materia);
-  const mediaAtual = calcularMediaAtual(materia, state.curso?.regrasAprovacao);
+  const mediaAtual = calcularMediaAtual(materia, regras);
+  const percentualBarraFaltas = Math.min(100, Math.max(0, resumoFaltas.percentualConsumido));
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
+    <div className="flex flex-col gap-gutter-lg">
       {/* Contextual Header */}
-      <header className="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
-        <div className="flex items-center gap-gutter-md min-w-0">
+      <header className="flex flex-col gap-gutter-md">
+        <div className="flex items-center justify-between gap-gutter-sm">
           <Link
             href="/"
             aria-label="Voltar ao Início"
-            className="w-9 h-9 shrink-0 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+            className="w-9 h-9 shrink-0 rounded-full bg-[#EEEDE9] dark:bg-[#23252A] text-light-on-surface dark:text-[#F2F1EE] hover:bg-[#D8E2FF] dark:hover:bg-[#22304C] flex items-center justify-center transition-colors duration-state-change"
           >
-            <MaterialIcon name="arrow_back" className="text-[20px]" />
+            <MaterialIcon name="arrow_back" className="text-[18px]" />
           </Link>
-          <div className="flex flex-col min-w-0">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Detalhe da Matéria
-            </span>
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-              {state.curso?.faculdade ?? 'Minha Faculdade'}
-            </span>
-          </div>
-        </div>
-
-        <Link
-          href={`/materias/${materia.id}/editar`}
-          aria-label="Editar matéria"
-          className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
-        >
-          <MaterialIcon name="edit" className="text-[18px]" />
-          <span>Editar</span>
-        </Link>
-      </header>
-
-      {/* Subject Hero Card */}
-      <section className="rounded-md bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-lg">
-        <div className="flex items-start justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md min-w-0">
-            <div className="w-11 h-11 shrink-0 rounded border border-navy-muted bg-on-navy/10 flex items-center justify-center text-on-navy">
-              <MaterialIcon name={materia.icone} className="text-[24px]" />
-            </div>
-            <div className="flex flex-col gap-gutter-xs min-w-0">
-              <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-navy truncate">
-                {materia.nome}
-              </h1>
-              <p className="font-body text-body-sm text-light-on-primary-container flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>{formatarHoras(materia.cargaHoraria)}</span>
-                {materia.professor && <span>· {materia.professor}</span>}
-                {materia.sala && <span>· {materia.sala}</span>}
-                {materia.linkRapido && (
-                  <>
-                    <span>·</span>
-                    <a
-                      href={materia.linkRapido}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline text-on-navy hover:opacity-80"
-                    >
-                      Link rápido
-                    </a>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
 
           <span
-            className={`shrink-0 rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${classesBadgeSituacao(materia.situacao)}`}
+            className={`shrink-0 rounded-full px-3 py-1 font-label text-label-sm ${classesBadgeSituacao(materia.situacao)}`}
           >
             {materia.situacao}
           </span>
+
+          <Link
+            href={`/materias/${materia.id}/editar`}
+            aria-label="Editar matéria"
+            className="w-9 h-9 shrink-0 rounded-full bg-[#EEEDE9] dark:bg-[#23252A] text-light-on-surface dark:text-[#F2F1EE] hover:bg-[#D8E2FF] dark:hover:bg-[#22304C] flex items-center justify-center transition-colors duration-state-change"
+          >
+            <MaterialIcon name="edit" className="text-[18px]" />
+          </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-gutter-md border-t border-navy-muted pt-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
-              Média Atual
-            </span>
-            <span className="font-metric text-metric-lg tabular-nums text-on-navy">
+        <div className="flex items-center gap-gutter-md pt-0.5">
+          <span className="w-11 h-11 shrink-0 rounded-full bg-navy text-[#D8E2FF] flex items-center justify-center">
+            <MaterialIcon name={materia.icone} className="text-[22px]" />
+          </span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <h1 className="font-headline text-headline-md lg:text-headline-lg text-light-on-surface dark:text-[#F2F1EE] truncate">
+              {materia.nome}
+            </h1>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>{formatarHoras(materia.cargaHoraria)}</span>
+              {materia.professor && <span>· {materia.professor}</span>}
+              {materia.sala && <span>· {materia.sala}</span>}
+              {materia.linkRapido && (
+                <>
+                  <span>·</span>
+                  <a
+                    href={materia.linkRapido}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline text-navy dark:text-[#B8C6EA] hover:opacity-80"
+                  >
+                    Link rápido
+                  </a>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* Asymmetric Status Strip (Stitch v1.1 Nocturne Bento) */}
+      <section
+        aria-label="Resumo da Matéria"
+        className="grid grid-cols-12 gap-gutter-sm items-stretch"
+      >
+        <article className="col-span-5 rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] border border-light-outline-variant/40 dark:border-transparent p-gutter-lg flex flex-col justify-between">
+          <span className="font-body text-body-sm text-[#59595E]">média atual</span>
+          <div className="flex flex-col pt-gutter-sm">
+            <span className="font-metric text-[32px] leading-[36px] font-medium tabular-nums text-[#0B0B0D]">
               {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
+            </span>
+            <span className="font-body text-body-sm text-navy mt-1">
+              meta {formatarNotaPtBr(regras.mediaDireta)}
+            </span>
+          </div>
+        </article>
+
+        <article className="col-span-7 rounded-2xl bg-navy text-on-navy dark:bg-[#18191C] dark:text-[#F2F1EE] border border-transparent dark:border-[#2C2E33] p-gutter-lg flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-gutter-xs">
+            <span className="font-body text-body-sm text-[#B8C6EA] dark:text-[#A1A1A6]">
+              faltas
+            </span>
+            <span className="font-label text-label-sm font-metric tabular-nums text-[#D8E2FF] dark:text-[#B8C6EA]">
+              {resumoFaltas.percentualConsumido}% / {materia.limiteFaltasPercentual}%
             </span>
           </div>
 
-          <div className="flex flex-col gap-gutter-xs border-l border-navy-muted pl-gutter-md">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">
-              Saldo de Faltas
+          <div className="flex flex-col gap-2 pt-gutter-sm">
+            <span className="font-metric text-[26px] sm:text-[30px] leading-[34px] font-medium tabular-nums text-on-navy dark:text-[#F2F1EE]">
+              {formatarHoras(resumoFaltas.horasFaltadas)} / {formatarHoras(resumoFaltas.limiteHoras)}
             </span>
-            <span className="font-metric text-metric-sm tabular-nums text-on-navy">
+
+            <div
+              role="progressbar"
+              aria-label="Consumo do limite de faltas"
+              aria-valuenow={resumoFaltas.percentualConsumido}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="w-full h-1.5 rounded-full bg-[#0B1B36] dark:bg-[#0B0B0D] overflow-hidden"
+            >
+              <motion.div
+                initial={false}
+                animate={{ width: `${percentualBarraFaltas}%` }}
+                transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
+                className="h-full rounded-full bg-[#D8E2FF] dark:bg-[#B8C6EA]"
+              />
+            </div>
+
+            <span className="font-body text-body-sm text-[#B8C6EA] dark:text-[#A1A1A6]">
               {resumoFaltas.estourado
-                ? `Limite estourado (${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)})`
+                ? 'Limite estourado'
                 : `Restam ${formatarHoras(resumoFaltas.horasRestantes)} (${resumoFaltas.encontrosRestantes} ${resumoFaltas.encontrosRestantes === 1 ? 'encontro' : 'encontros'})`}
             </span>
           </div>
-        </div>
+        </article>
       </section>
 
-      {/* Sub-abas: Notas | Faltas | Tarefas & Info */}
+      {/* Segmented Pill Sub-tabs: Notas | Faltas | Tarefas & Info */}
       <div
         role="tablist"
         aria-label="Seções da Matéria"
-        className="grid grid-cols-3 p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
+        className="grid grid-cols-3 p-1 rounded-full bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33]"
       >
         {(
           [
@@ -179,26 +211,42 @@ function DetalheMateriaContent() {
               role="tab"
               aria-selected={ativa}
               onClick={() => setAbaAtiva(tab.id)}
-              className={`rounded-sm px-gutter-sm py-gutter-sm font-label text-label-lg transition-colors duration-state-change ${
+              className={`relative rounded-full px-gutter-sm py-2 font-label text-label-lg transition-colors duration-state-change ${
                 ativa
-                  ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'text-on-navy dark:text-[#0B0B0D]'
+                  : 'text-[#59595E] dark:text-[#F2F1EE] hover:text-navy dark:hover:text-[#B8C6EA]'
               }`}
             >
-              {tab.label}
+              {ativa && (
+                <motion.span
+                  layoutId="detalhe-materia-tab-indicator"
+                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                  className="absolute inset-0 rounded-full bg-navy dark:bg-[#EEEDE9]"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
       {/* Conteúdo da sub-aba ativa */}
-      <div role="tabpanel">
-        {abaAtiva === 'notas' && <MateriaNotasTab materia={materia} />}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={abaAtiva}
+          role="tabpanel"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={TAB_PANEL_TRANSITION}
+        >
+          {abaAtiva === 'notas' && <MateriaNotasTab materia={materia} />}
 
-        {abaAtiva === 'faltas' && <MateriaFaltasTab materia={materia} />}
+          {abaAtiva === 'faltas' && <MateriaFaltasTab materia={materia} />}
 
-        {abaAtiva === 'tarefas' && <MateriaTarefasInfoTab materia={materia} />}
-      </div>
+          {abaAtiva === 'tarefas' && <MateriaTarefasInfoTab materia={materia} />}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
