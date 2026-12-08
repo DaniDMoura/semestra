@@ -6,7 +6,14 @@ import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { calcularProgressoCurso } from '@/domain/calculations';
 import { formatarHoras } from '@/domain/formatters';
-import { ItemMatriz, Materia } from '@/domain/types';
+import {
+  FiltroStatusMatriz,
+  ItemMatrizResolvido,
+  filtrarItensMatriz,
+  resolverItensMatriz,
+  resumirPeriodoMatriz,
+} from '@/domain/matriz';
+import { CursoFiltroPills } from './CursoFiltroPills';
 import { CursoPeriodoCard } from './CursoPeriodoCard';
 import { HorasComplementaresPanel } from './HorasComplementaresPanel';
 import { MaterialIcon } from './MaterialIcon';
@@ -21,6 +28,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
   const { state } = useSemestra();
   const [abaAtiva, setAbaAtiva] = useState<AbaCurso>(abaInicial);
   const [avisoManualVisivel, setAvisoManualVisivel] = useState(false);
+  const [filtroStatus, setFiltroStatus] = useState<FiltroStatusMatriz>('todas');
   const [periodosColapsados, setPeriodosColapsados] = useState<Record<string, boolean>>({});
 
   function alternarPeriodo(chave: string) {
@@ -30,47 +38,76 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     }));
   }
 
-  const materiasPorItemId = useMemo(() => {
-    const map = new Map<string, Materia[]>();
-    for (const materia of state.materias) {
-      if (!materia.itemMatrizId) continue;
-      const lista = map.get(materia.itemMatrizId);
-      if (lista) {
-        lista.push(materia);
-      } else {
-        map.set(materia.itemMatrizId, [materia]);
-      }
+  function selecionarFiltro(filtro: FiltroStatusMatriz) {
+    setFiltroStatus(filtro);
+    if (filtro !== 'todas') {
+      setPeriodosColapsados({});
     }
-    return map;
-  }, [state.materias]);
+  }
+
+  const resolvidosPorItemId = useMemo(() => {
+    const matrizAtual = state.matrizCurricular;
+    if (!matrizAtual) return new Map<string, ItemMatrizResolvido>();
+    return resolverItensMatriz(matrizAtual.itens, state.materias);
+  }, [state.matrizCurricular, state.materias]);
 
   const periodosOrdenados = useMemo(() => {
     const matrizAtual = state.matrizCurricular;
     if (!matrizAtual) return [];
-    const itensPorPeriodo = new Map<number, ItemMatriz[]>();
+    const itensPorPeriodo = new Map<number, ItemMatrizResolvido[]>();
     for (const item of matrizAtual.itens) {
       if (item.optativa || item.periodo === null) continue;
+      const resolvido = resolvidosPorItemId.get(item.id);
+      if (!resolvido) continue;
       const lista = itensPorPeriodo.get(item.periodo);
       if (lista) {
-        lista.push(item);
+        lista.push(resolvido);
       } else {
-        itensPorPeriodo.set(item.periodo, [item]);
+        itensPorPeriodo.set(item.periodo, [resolvido]);
       }
     }
     return [...matrizAtual.periodos]
       .sort((a, b) => a.numero - b.numero)
-      .map((periodo) => ({
-        chave: `periodo_${periodo.numero}`,
-        titulo: periodo.nome?.trim() || `${periodo.numero}º período`,
-        itens: itensPorPeriodo.get(periodo.numero) ?? [],
-      }));
-  }, [state.matrizCurricular]);
+      .map((periodo) => {
+        const todos = itensPorPeriodo.get(periodo.numero) ?? [];
+        return {
+          chave: `periodo_${periodo.numero}`,
+          titulo: periodo.nome?.trim() || `${periodo.numero}º período`,
+          resumo: resumirPeriodoMatriz(todos),
+          itensVisiveis: filtrarItensMatriz(todos, filtroStatus),
+        };
+      });
+  }, [state.matrizCurricular, resolvidosPorItemId, filtroStatus]);
 
-  const itensOptativas = useMemo(() => {
+  const optativas = useMemo(() => {
     const matrizAtual = state.matrizCurricular;
-    if (!matrizAtual) return [];
-    return matrizAtual.itens.filter((item) => item.optativa || item.periodo === null);
-  }, [state.matrizCurricular]);
+    if (!matrizAtual) {
+      return {
+        resumo: resumirPeriodoMatriz([]),
+        itensVisiveis: [] as ItemMatrizResolvido[],
+      };
+    }
+    const todas = matrizAtual.itens
+      .filter((item) => item.optativa || item.periodo === null)
+      .map((item) => resolvidosPorItemId.get(item.id))
+      .filter((item): item is ItemMatrizResolvido => Boolean(item));
+    return {
+      resumo: resumirPeriodoMatriz(todas),
+      itensVisiveis: filtrarItensMatriz(todas, filtroStatus),
+    };
+  }, [state.matrizCurricular, resolvidosPorItemId, filtroStatus]);
+
+  const periodosVisiveis = useMemo(
+    () =>
+      filtroStatus === 'todas'
+        ? periodosOrdenados
+        : periodosOrdenados.filter((periodo) => periodo.itensVisiveis.length > 0),
+    [periodosOrdenados, filtroStatus],
+  );
+
+  const exibirOptativas = filtroStatus === 'todas' || optativas.itensVisiveis.length > 0;
+  const filtroSemResultados =
+    filtroStatus !== 'todas' && periodosVisiveis.length === 0 && !exibirOptativas;
 
   const resumoIntegralizacao = useMemo(() => {
     const progresso = calcularProgressoCurso(
@@ -299,28 +336,48 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                 </Link>
               </div>
 
-              {/* Lista/Grid de Períodos colapsáveis + Optativas */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-start">
-                {periodosOrdenados.map((periodo) => (
-                  <CursoPeriodoCard
-                    key={periodo.chave}
-                    titulo={periodo.titulo}
-                    itens={periodo.itens}
-                    materiasPorItemId={materiasPorItemId}
-                    expandido={!periodosColapsados[periodo.chave]}
-                    onAlternar={() => alternarPeriodo(periodo.chave)}
-                  />
-                ))}
+              {/* Pílulas de filtro por status */}
+              <CursoFiltroPills filtroAtivo={filtroStatus} onSelecionar={selecionarFiltro} />
 
-                <CursoPeriodoCard
-                  titulo="Optativas"
-                  itens={itensOptativas}
-                  materiasPorItemId={materiasPorItemId}
-                  expandido={!periodosColapsados.optativas}
-                  onAlternar={() => alternarPeriodo('optativas')}
-                  vazioMensagem="Nenhuma matéria optativa cadastrada."
-                />
-              </div>
+              {/* Lista/Grid de Períodos colapsáveis + Optativas */}
+              {filtroSemResultados ? (
+                <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col items-start gap-gutter-sm">
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Nenhuma matéria encontrada para este filtro.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selecionarFiltro('todas')}
+                    className="font-label text-label-sm text-navy dark:text-dark-primary underline"
+                  >
+                    Mostrar todas as matérias
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-start">
+                  {periodosVisiveis.map((periodo) => (
+                    <CursoPeriodoCard
+                      key={periodo.chave}
+                      titulo={periodo.titulo}
+                      itens={periodo.itensVisiveis}
+                      resumo={periodo.resumo}
+                      expandido={!periodosColapsados[periodo.chave]}
+                      onAlternar={() => alternarPeriodo(periodo.chave)}
+                    />
+                  ))}
+
+                  {exibirOptativas && (
+                    <CursoPeriodoCard
+                      titulo="Optativas"
+                      itens={optativas.itensVisiveis}
+                      resumo={optativas.resumo}
+                      expandido={!periodosColapsados.optativas}
+                      onAlternar={() => alternarPeriodo('optativas')}
+                      vazioMensagem="Nenhuma matéria optativa cadastrada."
+                    />
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>
