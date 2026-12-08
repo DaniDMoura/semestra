@@ -153,7 +153,24 @@ export function AgendaSection({
     }
   }
 
-  function renderItemAgenda(item: ItemAgenda) {
+  function renderItemAgenda(item: ItemAgenda, surface: 'offwhite' | 'charcoal' = 'charcoal') {
+    const isOffwhite = surface === 'offwhite';
+    const titleClass = isOffwhite
+      ? 'text-on-offwhite'
+      : 'text-on-offwhite dark:text-on-charcoal';
+    const mutedClass = isOffwhite
+      ? 'text-offwhite-muted'
+      : 'text-offwhite-muted dark:text-on-canvas-muted';
+    const metricClass = isOffwhite
+      ? 'text-navy'
+      : 'text-navy dark:text-blue-light';
+    const iconBadgeClass = isOffwhite
+      ? 'bg-blue-tint text-navy'
+      : 'bg-blue-tint dark:bg-blue-mid text-navy dark:text-blue-tint';
+    const deleteBtnClass = isOffwhite
+      ? 'border-outline-light text-offwhite-muted hover:text-light-error hover:border-light-error'
+      : 'border-outline-light dark:border-outline-dark text-offwhite-muted dark:text-on-canvas-muted hover:text-light-error dark:hover:text-dark-error hover:border-light-error dark:hover:border-dark-error';
+
     if (item.tipo === 'tarefa') {
       return (
         <li
@@ -171,14 +188,12 @@ export function AgendaSection({
             <span className="flex flex-col min-w-0">
               <span
                 className={`font-body text-body-md truncate ${
-                  item.concluida
-                    ? 'line-through text-light-on-surface-variant dark:text-nocturne-muted'
-                    : 'text-light-on-surface dark:text-nocturne-ink'
+                  item.concluida ? `line-through ${mutedClass}` : titleClass
                 }`}
               >
                 {item.titulo}
               </span>
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
+              <span className={`font-body text-body-sm truncate ${mutedClass}`}>
                 {item.materiaNome}
               </span>
             </span>
@@ -186,7 +201,7 @@ export function AgendaSection({
 
           <div className="flex items-center gap-gutter-xs shrink-0">
             {item.data && (
-              <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-midnight-accent">
+              <span className={`font-metric text-metric-sm tabular-nums ${metricClass}`}>
                 {formatarDataDDMM(item.data)}
               </span>
             )}
@@ -194,7 +209,7 @@ export function AgendaSection({
               type="button"
               onClick={() => void onExcluirTarefa(item.materiaId, item.entidadeId)}
               aria-label={`Excluir tarefa ${item.titulo}`}
-              className="w-7 h-7 rounded-full border border-light-outline-variant dark:border-nocturne-border flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-muted hover:text-light-error hover:border-light-error transition-colors duration-state-change"
+              className={`w-7 h-7 rounded-full border flex items-center justify-center transition-colors duration-state-change ease-state-change ${deleteBtnClass}`}
             >
               <MaterialIcon name="delete" className="text-[15px]" />
             </button>
@@ -207,23 +222,25 @@ export function AgendaSection({
       <li key={item.id} className="py-gutter-sm">
         <Link
           href={`/materias/${item.materiaId}`}
-          className="flex items-center justify-between gap-gutter-sm hover:opacity-80 transition-opacity duration-state-change"
+          className="flex items-center justify-between gap-gutter-sm hover:opacity-80 transition-opacity duration-state-change ease-state-change"
         >
           <div className="flex items-center gap-gutter-sm min-w-0">
-            <div className="w-8 h-8 shrink-0 rounded-full bg-midnight-ice/70 dark:bg-midnight-elevated flex items-center justify-center text-navy dark:text-midnight-ice">
+            <div
+              className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${iconBadgeClass}`}
+            >
               <MaterialIcon name={item.materiaIcone} className="text-[17px]" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink truncate">
+              <span className={`font-title text-title-md truncate ${titleClass}`}>
                 {item.titulo} · {item.materiaNome}
               </span>
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
+              <span className={`font-body text-body-sm truncate ${mutedClass}`}>
                 {item.detalhe}
               </span>
             </div>
           </div>
           {item.data && (
-            <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-midnight-accent shrink-0">
+            <span className={`font-metric text-metric-sm tabular-nums shrink-0 ${metricClass}`}>
               {formatarDataDDMM(item.data)}
             </span>
           )}
@@ -233,24 +250,24 @@ export function AgendaSection({
   }
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
+    <div className="flex flex-col gap-gutter-sm">
       {/* Ação rápida + Nova tarefa / avaliação */}
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
+        <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
           Toque em um dia do calendário para filtrar Encontros, Avaliações, Trabalhos e Tarefas.
         </p>
         <button
           type="button"
           onClick={abrirFormNovaTarefa}
           disabled={materiasAtivas.length === 0}
-          className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 disabled:opacity-50 transition-opacity duration-state-change"
+          className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white disabled:opacity-50 transition-colors duration-state-change ease-state-change"
         >
           <MaterialIcon name="add_task" className="text-[18px]" />
           <span>Nova tarefa / avaliação</span>
         </button>
       </div>
 
-      {/* Formulário rápido (colapsável com motion) */}
+      {/* Formulário rápido Nocturne Bento (colapsável com motion) */}
       <AnimatePresence initial={false}>
         {formTarefaAberto && (
           <motion.form
@@ -263,25 +280,25 @@ export function AgendaSection({
             aria-label={
               tipoNovoItem === 'avaliacao' ? 'Criar nova avaliação' : 'Criar nova tarefa'
             }
-            className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-md"
+            className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-md"
           >
-            <div className="lg:col-span-12 flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-sm">
-              <span className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted">
+            <div className="lg:col-span-12 flex items-center justify-between gap-gutter-sm border-b border-outline-light dark:border-outline-dark pb-gutter-sm">
+              <span className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted">
                 Tipo de registro
               </span>
               <div
                 role="group"
                 aria-label="Escolher tipo de item da Agenda"
-                className="inline-grid grid-cols-2 p-1 rounded-full bg-light-surface-container-lowest dark:bg-nocturne-canvas border border-light-outline-variant/60 dark:border-nocturne-border"
+                className="inline-grid grid-cols-2 p-1 rounded-full bg-offwhite dark:bg-canvas border border-outline-light dark:border-outline-dark"
               >
                 <button
                   type="button"
                   aria-pressed={tipoNovoItem === 'tarefa'}
                   onClick={() => setTipoNovoItem('tarefa')}
-                  className={`rounded-full px-gutter-md py-1 font-label text-label-sm uppercase transition-colors duration-state-change ${
+                  className={`rounded-full px-gutter-md py-1 font-label text-label-sm uppercase transition-colors duration-state-change ease-state-change ${
                     tipoNovoItem === 'tarefa'
-                      ? 'bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink'
-                      : 'text-light-on-surface-variant dark:text-nocturne-muted'
+                      ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                      : 'text-offwhite-muted dark:text-on-canvas-muted'
                   }`}
                 >
                   Tarefa
@@ -290,10 +307,10 @@ export function AgendaSection({
                   type="button"
                   aria-pressed={tipoNovoItem === 'avaliacao'}
                   onClick={() => setTipoNovoItem('avaliacao')}
-                  className={`rounded-full px-gutter-md py-1 font-label text-label-sm uppercase transition-colors duration-state-change ${
+                  className={`rounded-full px-gutter-md py-1 font-label text-label-sm uppercase transition-colors duration-state-change ease-state-change ${
                     tipoNovoItem === 'avaliacao'
-                      ? 'bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink'
-                      : 'text-light-on-surface-variant dark:text-nocturne-muted'
+                      ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+                      : 'text-offwhite-muted dark:text-on-canvas-muted'
                   }`}
                 >
                   Avaliação
@@ -304,7 +321,7 @@ export function AgendaSection({
             <div className="lg:col-span-5 flex flex-col gap-gutter-xs">
               <label
                 htmlFor="agenda-tarefa-titulo"
-                className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted"
+                className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted"
               >
                 {tipoNovoItem === 'avaliacao' ? 'Nome da avaliação' : 'Título da tarefa'}
               </label>
@@ -319,14 +336,14 @@ export function AgendaSection({
                 }
                 value={tituloTarefa}
                 onChange={(e) => setTituloTarefa(e.target.value)}
-                className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-nocturne-ink"
+                className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-body text-body-md text-on-offwhite dark:text-on-charcoal-elevated"
               />
             </div>
 
             <div className="lg:col-span-4 flex flex-col gap-gutter-xs">
               <label
                 htmlFor="agenda-tarefa-materia"
-                className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted"
+                className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Matéria
               </label>
@@ -334,7 +351,7 @@ export function AgendaSection({
                 id="agenda-tarefa-materia"
                 value={materiaTarefaId || materiasAtivas[0]?.id || ''}
                 onChange={(e) => setMateriaTarefaId(e.target.value)}
-                className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-nocturne-ink"
+                className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-body text-body-md text-on-offwhite dark:text-on-charcoal-elevated"
               >
                 {materiasAtivas.map((mat) => (
                   <option key={mat.id} value={mat.id}>
@@ -347,7 +364,7 @@ export function AgendaSection({
             <div className="lg:col-span-3 flex flex-col gap-gutter-xs">
               <label
                 htmlFor="agenda-tarefa-data"
-                className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted"
+                className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted"
               >
                 Data (opcional)
               </label>
@@ -356,7 +373,7 @@ export function AgendaSection({
                 type="date"
                 value={dataTarefa}
                 onChange={(e) => setDataTarefa(e.target.value)}
-                className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-canvas px-gutter-sm py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink"
+                className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-sm py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated"
               />
             </div>
 
@@ -365,7 +382,7 @@ export function AgendaSection({
                 <div className="lg:col-span-6 flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="agenda-avaliacao-peso"
-                    className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted"
+                    className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted"
                   >
                     Peso (opcional)
                   </label>
@@ -376,13 +393,13 @@ export function AgendaSection({
                     placeholder="Ex.: 40 ou 1"
                     value={pesoAvaliacao}
                     onChange={(e) => setPesoAvaliacao(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink"
+                    className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated"
                   />
                 </div>
                 <div className="lg:col-span-6 flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="agenda-avaliacao-notamax"
-                    className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted"
+                    className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted"
                   >
                     Nota máxima
                   </label>
@@ -392,7 +409,7 @@ export function AgendaSection({
                     inputMode="decimal"
                     value={notaMaxAvaliacao}
                     onChange={(e) => setNotaMaxAvaliacao(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink"
+                    className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal-elevated"
                   />
                 </div>
               </>
@@ -402,14 +419,14 @@ export function AgendaSection({
               <button
                 type="button"
                 onClick={() => setFormTarefaAberto(false)}
-                className="rounded-full border border-light-outline-variant dark:border-nocturne-border px-gutter-lg py-gutter-sm font-label text-label-lg text-light-on-surface dark:text-nocturne-ink"
+                className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={salvandoTarefa || !tituloTarefa.trim()}
-                className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 disabled:opacity-50 transition-opacity duration-state-change"
+                className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white disabled:opacity-50 transition-colors duration-state-change ease-state-change"
               >
                 {tipoNovoItem === 'avaliacao' ? 'Salvar avaliação' : 'Salvar tarefa'}
               </button>
@@ -418,13 +435,13 @@ export function AgendaSection({
         )}
       </AnimatePresence>
 
-      {/* Calendário Mensal Interativo */}
+      {/* Calendário Mensal Interativo (Offwhite Bento Card) */}
       <section
         aria-label="Calendário Mensal"
-        className="rounded-2xl border border-light-outline-variant/50 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md text-bento-ink dark:text-nocturne-ink">
+          <h2 className="font-headline text-headline-md text-on-offwhite">
             {NOMES_MESES_PT_BR[mesCalendario]} {anoCalendario}
           </h2>
           <div className="flex items-center gap-gutter-xs">
@@ -432,7 +449,7 @@ export function AgendaSection({
               type="button"
               aria-label="Mês anterior"
               onClick={() => navegarMes(-1)}
-              className="w-9 h-9 rounded-full bg-light-surface-container-lowest dark:bg-nocturne-surface-elevated border border-light-outline-variant/50 dark:border-nocturne-border flex items-center justify-center text-bento-ink dark:text-nocturne-ink hover:opacity-80 transition-opacity duration-state-change"
+              className="w-9 h-9 rounded-full bg-offwhite dark:bg-white border border-outline-light flex items-center justify-center text-on-offwhite hover:bg-bar-inactive transition-colors duration-state-change ease-state-change"
             >
               <MaterialIcon name="chevron_left" className="text-[20px]" />
             </button>
@@ -440,7 +457,7 @@ export function AgendaSection({
               type="button"
               aria-label="Próximo mês"
               onClick={() => navegarMes(1)}
-              className="w-9 h-9 rounded-full bg-light-surface-container-lowest dark:bg-nocturne-surface-elevated border border-light-outline-variant/50 dark:border-nocturne-border flex items-center justify-center text-bento-ink dark:text-nocturne-ink hover:opacity-80 transition-opacity duration-state-change"
+              className="w-9 h-9 rounded-full bg-offwhite dark:bg-white border border-outline-light flex items-center justify-center text-on-offwhite hover:bg-bar-inactive transition-colors duration-state-change ease-state-change"
             >
               <MaterialIcon name="chevron_right" className="text-[20px]" />
             </button>
@@ -459,7 +476,7 @@ export function AgendaSection({
             {CABECALHO_CALENDARIO.map((diaNome) => (
               <span
                 key={diaNome}
-                className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted py-gutter-xs"
+                className="font-label text-label-sm uppercase text-offwhite-muted py-gutter-xs"
               >
                 {diaNome}
               </span>
@@ -478,12 +495,12 @@ export function AgendaSection({
                       atual === celula.dataISO ? null : celula.dataISO,
                     )
                   }
-                  className={`flex flex-col items-center justify-center gap-1 rounded-xl py-gutter-sm border transition-colors duration-state-change ${
+                  className={`flex flex-col items-center justify-center gap-1 rounded-full py-gutter-sm border transition-colors duration-state-change ease-state-change ${
                     selecionada
-                      ? 'bg-navy text-on-navy border-navy dark:bg-midnight-ice dark:text-navy dark:border-midnight-ice'
+                      ? 'bg-navy text-on-navy border-navy'
                       : celula.ehHoje
-                        ? 'border-navy text-navy dark:border-midnight-accent dark:text-midnight-ice bg-light-surface-container-lowest dark:bg-midnight-elevated'
-                        : 'border-transparent text-bento-ink dark:text-nocturne-ink hover:bg-light-surface-container-lowest/70 dark:hover:bg-nocturne-surface-elevated'
+                        ? 'border-navy text-navy bg-blue-ice'
+                        : 'border-transparent text-on-offwhite hover:bg-bar-inactive/60'
                   } ${!celula.pertenceAoMes && !selecionada ? 'opacity-40' : ''}`}
                 >
                   <span className="font-metric text-metric-sm tabular-nums">{celula.dia}</span>
@@ -492,28 +509,26 @@ export function AgendaSection({
                       <span
                         title="Encontro"
                         className={`w-1.5 h-1.5 rounded-full ${
-                          selecionada
-                            ? 'bg-on-navy dark:bg-navy'
-                            : 'bg-navy dark:bg-midnight-ice'
+                          selecionada ? 'bg-blue-tint' : 'bg-navy'
                         }`}
                       />
                     )}
                     {celula.temAvaliacao && (
                       <span
                         title="Avaliação"
-                        className="w-1.5 h-1.5 rounded-full bg-light-error dark:bg-dark-error"
+                        className="w-1.5 h-1.5 rounded-full bg-light-error"
                       />
                     )}
                     {celula.temTrabalho && (
                       <span
                         title="Trabalho"
-                        className="w-1.5 h-1.5 rounded-full bg-light-warning dark:bg-dark-warning"
+                        className="w-1.5 h-1.5 rounded-full bg-light-warning"
                       />
                     )}
                     {celula.temTarefa && (
                       <span
                         title="Tarefa"
-                        className="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success"
+                        className="w-1.5 h-1.5 rounded-full bg-light-success"
                       />
                     )}
                   </span>
@@ -523,21 +538,21 @@ export function AgendaSection({
           </motion.div>
         </AnimatePresence>
 
-        <div className="flex flex-wrap items-center gap-gutter-md border-t border-light-outline-variant/60 dark:border-nocturne-border pt-gutter-sm text-body-sm text-bento-muted dark:text-nocturne-muted">
+        <div className="flex flex-wrap items-center gap-gutter-md border-t border-outline-light pt-gutter-sm text-body-sm text-offwhite-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-navy dark:bg-midnight-ice" />
+            <span className="w-2 h-2 rounded-full bg-navy" />
             Encontro
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-light-error dark:bg-dark-error" />
+            <span className="w-2 h-2 rounded-full bg-light-error" />
             Avaliação
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-light-warning dark:bg-dark-warning" />
+            <span className="w-2 h-2 rounded-full bg-light-warning" />
             Trabalho
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success" />
+            <span className="w-2 h-2 rounded-full bg-light-success" />
             Tarefa
           </span>
         </div>
@@ -553,16 +568,16 @@ export function AgendaSection({
             exit={{ opacity: 0, y: -4 }}
             transition={SURFACE_TRANSITION}
             aria-label={`Itens de ${formatarDataDDMM(dataSelecionada)}`}
-            className="rounded-2xl border border-navy dark:border-midnight-accent bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md"
+            className="rounded-xl border border-navy dark:border-blue-light bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
           >
-            <div className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-sm">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
+            <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-light dark:border-outline-dark pb-gutter-sm">
+              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
                 Itens de {formatarDataDDMM(dataSelecionada)}
               </h2>
               <button
                 type="button"
                 onClick={() => setDataSelecionada(null)}
-                className="inline-flex items-center gap-gutter-xs rounded-full border border-light-outline-variant dark:border-nocturne-border px-gutter-md py-gutter-xs font-label text-label-sm uppercase text-navy dark:text-midnight-ice hover:bg-light-surface-container-low dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change"
+                className="inline-flex items-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark px-gutter-md py-gutter-xs font-label text-label-sm uppercase text-navy dark:text-blue-tint hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
               >
                 <MaterialIcon name="close" className="text-[16px]" />
                 <span>Limpar filtro</span>
@@ -571,7 +586,7 @@ export function AgendaSection({
 
             {celulaSelecionada && celulaSelecionada.encontrosDoDia.length > 0 && (
               <div className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted">
+                <span className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted">
                   Encontros do dia
                 </span>
                 <ul className="flex flex-col gap-gutter-xs">
@@ -579,12 +594,12 @@ export function AgendaSection({
                     <li key={bloco.encontro.id}>
                       <Link
                         href={`/materias/${bloco.materia.id}`}
-                        className="flex items-center justify-between gap-gutter-sm rounded-xl border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface/70 dark:bg-nocturne-canvas px-gutter-md py-gutter-sm hover:opacity-85 transition-opacity duration-state-change"
+                        className="flex items-center justify-between gap-gutter-sm rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas px-gutter-md py-gutter-sm hover:opacity-85 transition-opacity duration-state-change ease-state-change"
                       >
-                        <span className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink truncate">
+                        <span className="font-title text-title-md text-on-offwhite dark:text-on-canvas truncate">
                           {bloco.materia.nome}
                         </span>
-                        <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-midnight-accent shrink-0">
+                        <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-blue-light shrink-0">
                           {bloco.encontro.horarioInicio} · {formatarHoras(bloco.encontro.duracaoHoras)}
                         </span>
                       </Link>
@@ -596,13 +611,13 @@ export function AgendaSection({
 
             {itensDoDiaSelecionado.length === 0 &&
             (!celulaSelecionada || celulaSelecionada.encontrosDoDia.length === 0) ? (
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
+              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                 Nenhum encontro, avaliação, trabalho ou tarefa nesta data.
               </p>
             ) : (
               itensDoDiaSelecionado.length > 0 && (
-                <ul className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-nocturne-border">
-                  {itensDoDiaSelecionado.map(renderItemAgenda)}
+                <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+                  {itensDoDiaSelecionado.map((item) => renderItemAgenda(item, 'charcoal'))}
                 </ul>
               )
             )}
@@ -614,7 +629,7 @@ export function AgendaSection({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={SURFACE_TRANSITION}
-            className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md"
+            className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-xs lg:gap-gutter-md"
           >
             {(
               [
@@ -622,36 +637,69 @@ export function AgendaSection({
                 { titulo: 'Próxima semana', itens: gruposAgenda.proximaSemana },
                 { titulo: 'Depois', itens: gruposAgenda.depois },
               ] as const
-            ).map((grupo, idx) => (
-              <section
-                key={grupo.titulo}
-                aria-label={grupo.titulo}
-                className={`rounded-2xl p-gutter-lg flex flex-col gap-gutter-sm border ${
-                  idx === 0
-                    ? 'bg-bento-surface dark:bg-nocturne-surface border-light-outline-variant/60 dark:border-nocturne-border'
-                    : 'bg-light-surface-container-lowest dark:bg-nocturne-surface border-light-outline-variant/60 dark:border-nocturne-border'
-                }`}
-              >
-                <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-sm">
-                  <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
-                    {grupo.titulo}
-                  </h2>
-                  <span className="font-metric text-metric-sm tabular-nums rounded-full bg-light-surface-container-high dark:bg-nocturne-surface-elevated px-2.5 py-0.5 text-navy dark:text-midnight-accent">
-                    {grupo.itens.length}
-                  </span>
-                </div>
+            ).map((grupo, idx) => {
+              const isOffwhite = idx === 0;
+              return (
+                <section
+                  key={grupo.titulo}
+                  aria-label={grupo.titulo}
+                  className={`rounded-xl p-gutter-lg flex flex-col gap-gutter-sm ${
+                    isOffwhite
+                      ? 'bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite'
+                      : 'bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal'
+                  }`}
+                >
+                  <div
+                    className={`flex items-baseline justify-between gap-gutter-sm border-b pb-gutter-sm ${
+                      isOffwhite
+                        ? 'border-outline-light'
+                        : 'border-outline-light dark:border-outline-dark'
+                    }`}
+                  >
+                    <h2
+                      className={`font-headline text-headline-md ${
+                        isOffwhite ? 'text-on-offwhite' : 'text-on-offwhite dark:text-on-charcoal'
+                      }`}
+                    >
+                      {grupo.titulo}
+                    </h2>
+                    <span
+                      className={`font-metric text-metric-sm tabular-nums rounded-full px-2.5 py-0.5 ${
+                        isOffwhite
+                          ? 'bg-blue-tint text-navy'
+                          : 'bg-offwhite dark:bg-charcoal-elevated text-navy dark:text-blue-light'
+                      }`}
+                    >
+                      {grupo.itens.length}
+                    </span>
+                  </div>
 
-                {grupo.itens.length === 0 ? (
-                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted py-gutter-sm">
-                    Nenhum item previsto.
-                  </p>
-                ) : (
-                  <ul className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-nocturne-border">
-                    {grupo.itens.map(renderItemAgenda)}
-                  </ul>
-                )}
-              </section>
-            ))}
+                  {grupo.itens.length === 0 ? (
+                    <p
+                      className={`font-body text-body-sm py-gutter-sm ${
+                        isOffwhite
+                          ? 'text-offwhite-muted'
+                          : 'text-offwhite-muted dark:text-on-canvas-muted'
+                      }`}
+                    >
+                      Nenhum item previsto.
+                    </p>
+                  ) : (
+                    <ul
+                      className={`flex flex-col divide-y ${
+                        isOffwhite
+                          ? 'divide-outline-light'
+                          : 'divide-outline-light dark:divide-outline-dark'
+                      }`}
+                    >
+                      {grupo.itens.map((item) =>
+                        renderItemAgenda(item, isOffwhite ? 'offwhite' : 'charcoal'),
+                      )}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
           </motion.div>
         )}
       </AnimatePresence>

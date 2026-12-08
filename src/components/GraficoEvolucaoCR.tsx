@@ -47,13 +47,13 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
   const barW = Math.min(64, Math.max(24, slotW * 0.56));
 
   return (
-    <div className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col gap-gutter-sm">
+    <div className="rounded-xl lg:rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
       <div className="flex items-center justify-between gap-gutter-sm">
-        <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-          Evolução por período
+        <span className="font-body text-body-sm text-offwhite-muted">
+          evolução por período
         </span>
         {periodoIntervalo && (
-          <span className="font-metric tabular-nums text-body-sm text-navy dark:text-midnight-accent">
+          <span className="font-metric tabular-nums text-body-sm text-navy">
             {periodoIntervalo}
           </span>
         )}
@@ -63,9 +63,9 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
         <div
           role="img"
           aria-label="Evolução do CR sem semestres concluídos"
-          className="h-24 rounded-xl border border-dashed border-light-outline-variant dark:border-nocturne-border flex items-center justify-center px-gutter-md text-center"
+          className="h-24 rounded-xl border border-dashed border-outline-light flex items-center justify-center px-gutter-md text-center"
         >
-          <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+          <p className="font-body text-body-sm text-offwhite-muted">
             Lance matérias no histórico ou feche seu semestre para ver a curva de evolução do CR.
           </p>
         </div>
@@ -94,9 +94,7 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
                   fontSize="11"
                   fontWeight={isLatest ? '600' : '500'}
                   className={`font-metric tabular-nums ${
-                    isLatest
-                      ? 'fill-navy dark:fill-midnight-ice'
-                      : 'fill-bento-muted dark:fill-nocturne-muted'
+                    isLatest ? 'fill-navy' : 'fill-offwhite-muted'
                   }`}
                 >
                   {formatarNotaPtBr(ponto.crAcumulado, 2)}
@@ -108,7 +106,6 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
                   rx={barW / 2}
                   ry={barW / 2}
                   fill={fill}
-                  className={isLatest ? 'dark:fill-midnight-ice' : 'dark:opacity-90'}
                   initial={{ height: 0, y: padTop + innerH }}
                   animate={{ height: barH, y }}
                   transition={{
@@ -125,9 +122,7 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
                   fontSize="11"
                   fontWeight={isLatest ? '600' : '500'}
                   className={`font-metric tabular-nums ${
-                    isLatest
-                      ? 'fill-navy dark:fill-midnight-ice'
-                      : 'fill-bento-muted dark:fill-nocturne-muted'
+                    isLatest ? 'fill-navy' : 'fill-offwhite-muted'
                   }`}
                 >
                   {ponto.semestreNome}
