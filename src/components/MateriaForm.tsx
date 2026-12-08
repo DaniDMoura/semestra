@@ -7,11 +7,14 @@ import {
   DiaSemana,
   ICONES_MATERIA,
   IconeMateria,
+  ItemMatriz,
   ModoMedia,
 } from '@/domain/types';
 import { DIAS_SEMANA_OPTIONS, nomeDiaSemana } from '@/domain/formatters';
+import { resolverItensMatriz } from '@/domain/matriz';
 import { useSemestra } from '@/context/SemestraProvider';
 import { MaterialIcon } from './MaterialIcon';
+import { MateriaMatrizPicker } from './MateriaMatrizPicker';
 
 interface EncontroDraft {
   draftId: string;
@@ -45,6 +48,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
   const isEdicao = Boolean(materiaId);
 
   const [inicializado, setInicializado] = useState(!isEdicao);
+  const [itemMatrizId, setItemMatrizId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
   const [icone, setIcone] = useState<IconeMateria>('account_tree');
   const [cargaHoraria, setCargaHoraria] = useState('60');
@@ -65,6 +69,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
     if (!isEdicao || inicializado || loading) return;
     if (!materiaExistente) return;
 
+    setItemMatrizId(materiaExistente.itemMatrizId ?? null);
     setNome(materiaExistente.nome);
     setIcone(materiaExistente.icone);
     setCargaHoraria(String(materiaExistente.cargaHoraria));
@@ -85,6 +90,24 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
     );
     setInicializado(true);
   }, [isEdicao, inicializado, loading, materiaExistente]);
+
+  const matrizCurricular = state.matrizCurricular;
+  const possuiItensMatriz = Boolean(matrizCurricular && matrizCurricular.itens.length > 0);
+
+  const itensMatrizResolvidos = useMemo(() => {
+    if (!matrizCurricular) return new Map();
+    return resolverItensMatriz(matrizCurricular.itens, state.materias);
+  }, [matrizCurricular, state.materias]);
+
+  function handleSelecionarItemMatriz(item: ItemMatriz | null) {
+    if (!item) {
+      setItemMatrizId(null);
+      return;
+    }
+    setItemMatrizId(item.id);
+    setNome(item.nome);
+    setCargaHoraria(String(item.cargaHoraria));
+  }
 
   const diasSelecionados = useMemo(
     () => new Set<DiaSemana>(encontros.map((e) => e.diaSemana)),
@@ -188,6 +211,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
     try {
       if (isEdicao && materiaExistente) {
         await atualizarMateria(materiaExistente.id, {
+          itemMatrizId,
           nome: nome.trim(),
           icone,
           cargaHoraria: cargaNum,
@@ -206,6 +230,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
         }
         await criarMateria({
           semestreId: semestreAtivo.id,
+          ...(itemMatrizId ? { itemMatrizId } : {}),
           nome: nome.trim(),
           icone,
           cargaHoraria: cargaNum,
@@ -294,6 +319,15 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
       </header>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-lg">
+        {possuiItensMatriz && matrizCurricular && (
+          <MateriaMatrizPicker
+            matriz={matrizCurricular}
+            itensResolvidos={itensMatrizResolvidos}
+            selectedItemId={itemMatrizId}
+            onSelect={handleSelecionarItemMatriz}
+          />
+        )}
+
         {/* Card 1: Nome & Ícone identificador */}
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
