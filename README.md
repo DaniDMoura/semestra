@@ -1,81 +1,51 @@
-<br />
-<img src="public/icons/icon.svg" alt="Semestra" width="72" />
-
-### Semestra — A 100% local-first university academic planner.
+# Semestra
 
 [![GitHub Release](https://img.shields.io/github/v/release/DaniDMoura/semestra?color=071732)](https://github.com/DaniDMoura/semestra/releases)
 [![CI](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml)
-[![Live App](https://img.shields.io/badge/App-Open%20Semestra-071732)](https://semestra-alpha.vercel.app)
+[![Live App](https://img.shields.io/badge/App-semestra.danilomoura.me-071732)](https://semestra.danilomoura.me)
 [![License: MIT](https://img.shields.io/badge/License-MIT-071732)](LICENSE)
 
 **English** | [Português (BR)](README.pt-BR.md)
 
-Semestra is a mobile-first academic planner built for university students who want full control over their degree — without accounts, subscriptions, or cloud lock-in.
+Semestra is a local-first, mobile-first academic planner for university students, available at [semestra.danilomoura.me](https://semestra.danilomoura.me). Track grades, weighted averages, hour-based attendance limits, weekly schedules, and cumulative GPA (CR) across your entire degree — with no accounts, no backend, and no cloud lock-in.
 
-All of your academic data lives directly on your device in your browser. You can export or restore everything anytime as a single JSON backup.
-
-Semestra works completely offline as an installable Progressive Web App (PWA). Your grades, attendance limits, and schedule stay private on your device.
-
-[Open Semestra](https://semestra-alpha.vercel.app)
+Built as an installable Progressive Web App (PWA), Semestra works completely offline. All academic records stay in your browser's IndexedDB and can be exported or restored anytime as a single JSON backup.
 
 <br />
 
-<table>
-  <tr>
-    <td align="center" valign="top">
-      <img src="assets/dashboard.png" alt="Semestra Dashboard showing course progress, current and projected CR, today's classes, and active subjects" width="250" /><br />
-      <strong>Dashboard</strong><br />
-      <sub>Course progress, CR and Projected CR, today's classes, and active subjects</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="assets/agenda.png" alt="Semestra Schedule and Agenda showing interactive monthly calendar and weekly upcoming items" width="250" /><br />
-      <strong>Schedule &amp; Agenda</strong><br />
-      <sub>Interactive monthly calendar and chronological list of classes, exams, assignments, and tasks</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="assets/history.png" alt="Semestra Academic History and CR showing cumulative CR, semester evolution chart, and archived semesters" width="250" /><br />
-      <strong>History &amp; CR</strong><br />
-      <sub>Cumulative CR evolution, guided semester closing, and archived semesters</sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/dashboard.png" width="32%" alt="Semestra Dashboard showing course progress, current and projected CR, today's classes, and active subjects" />
+  <img src="assets/agenda.png" width="32%" alt="Semestra Weekly Schedule and Agenda showing monthly calendar and upcoming classes, exams, assignments, and tasks" />
+  <img src="assets/history.png" width="32%" alt="Semestra Academic History showing cumulative CR evolution chart and archived semesters" />
+</p>
 
 <br />
 
 ## Table of Contents
 
-- [Use & Install](#use--install)
 - [Features](#features)
-- [Releases & Changelog](#releases--changelog)
-- [Contribute & Local Development](#contribute--local-development)
+- [Use & Install](#use--install)
+- [Architecture & Privacy](#architecture--privacy)
+- [Local Development](#local-development)
+- [Documentation & Releases](#documentation--releases)
 - [License](#license)
-
-## Use & Install
-
-Semestra runs directly in your browser at [semestra-alpha.vercel.app](https://semestra-alpha.vercel.app) with a built-in **Demo Mode** so you can explore the app immediately.
-
-To install it on your phone or computer like a native app (offline-ready):
-
-- **Android (Chrome / Edge)**: Open [semestra-alpha.vercel.app](https://semestra-alpha.vercel.app), tap the browser menu, and choose **Install app** or **Add to Home screen**.
-- **iOS (Safari)**: Open [semestra-alpha.vercel.app](https://semestra-alpha.vercel.app), tap **Share**, and select **Add to Home Screen**.
-- **Desktop (Chrome / Edge / Brave)**: Click the install icon in the address bar.
 
 ## Features
 
 ### Dashboard & GPA (CR) Tracking
 
-Track completed course hours, **Current CR** (GPA on a 0–10 scale), **Projected CR** combining completed subjects with in-progress averages, active semester progress, and automatic academic risk alerts.
+Monitor completed course hours, **Current CR** (0–10 scale), **Projected CR** (combining completed subjects with in-progress averages), active semester progress, and automatic academic risk alerts.
 
 ### Today's Classes & Quick Attendance Logging
 
-View today's scheduled class blocks at a glance and log an individual absence (`+ Falta`) or a full-day absence (`Faltei o dia todo`) in one tap.
+View scheduled class blocks for the day and log an individual absence (`+ Falta`) or a full-day absence (`Faltei o dia todo`) in one tap.
 
-### Complete Subject Management
+### Subject Management
 
 - **Assessments & Assignments**: Simple or weighted averages, with assignments that add points to a main exam or act as independent grade components.
-- **VR & VS Rules**: Configurable support for makeup exams (**VR — Verificação de Reposição**) and supplementary finals (**VS — Verificação Suplementar**) tailored to your university's grading thresholds.
-- **Hour-Based Attendance Limits**: Track absences in hours against each subject's percentage limit (default 25%), automatically updating subject status when exceeded.
-- **Per-Subject Tasks**: Lightweight checklists with optional due dates linked to each subject.
+- **VR & VS Rules**: Configurable support for makeup exams (**VR — Verificação de Reposição**) and supplementary finals (**VS — Verificação Suplementar**) aligned with your institution's grading thresholds.
+- **Hour-Based Attendance Limits**: Track absences in hours against each subject's percentage cap (default 25%), automatically updating subject status when exceeded.
+- **Per-Subject Tasks**: Lightweight checklists with optional due dates linked to each subject, decoupled from CR calculations.
 
 ### Weekly Schedule & Interactive Agenda
 
@@ -83,19 +53,49 @@ Switch between a recurring Monday–Saturday class grid and an interactive month
 
 ### Academic History & Semester Closing
 
-Follow your semester-by-semester CR evolution chart, close and archive finished semesters via a guided flow, or quickly backfill past semesters.
+Track semester-by-semester CR evolution, close and archive completed semesters through a guided workflow, or backfill past semesters directly into your academic record.
 
-### Local-First & Portable
+## Use & Install
 
-Zero accounts, zero backend, full offline support, and one-click JSON backup export and import to migrate between devices anytime.
+Open [semestra.danilomoura.me](https://semestra.danilomoura.me) in any modern browser. A built-in **Demo Mode** lets you explore the application with sample data before entering your own records.
 
-## Releases & Changelog
+To install Semestra as an offline-ready PWA:
 
-New versions are published automatically on [GitHub Releases](https://github.com/DaniDMoura/semestra/releases) and documented in [CHANGELOG.md](CHANGELOG.md). Inside Semestra, you can also view what changed in each release under **Ajustes → Ver novidades**.
+- **Android (Chrome / Edge)**: Open [semestra.danilomoura.me](https://semestra.danilomoura.me), open the browser menu, and select **Install app** or **Add to Home screen**.
+- **iOS (Safari)**: Open [semestra.danilomoura.me](https://semestra.danilomoura.me), tap **Share**, and select **Add to Home Screen**.
+- **Desktop (Chrome / Edge / Brave)**: Click the install icon in the address bar.
 
-## Contribute & Local Development
+## Architecture & Privacy
 
-Bug reports, feature requests, and pull requests are welcome. If you want to run Semestra locally:
+### Local-First Data Ownership
+
+Semestra has no remote database, no authentication layer, and no telemetry. All data is persisted locally in IndexedDB, served offline via a Service Worker (`public/sw.js`), and remains portable through one-click JSON backup export and import.
+
+### Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15 (App Router), React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| Persistence | Browser IndexedDB + JSON backup/restore |
+| Testing | Vitest, Testing Library, `fake-indexeddb` |
+
+### Codebase Overview
+
+- `src/domain/` — Pure domain logic and invariants (CR, projected CR, VR/VS grading rules, hour-based attendance limits)
+- `src/storage/` — IndexedDB persistence layer and JSON backup export/import
+- `src/context/` — Client-side application state management
+- `src/components/` & `src/app/` — Next.js App Router views and UI components
+
+## Local Development
+
+### Prerequisites
+
+- Node.js 22+
+- pnpm 12+
+
+### Setup
 
 ```sh
 git clone https://github.com/DaniDMoura/semestra.git
@@ -106,12 +106,28 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-For contributors, see the project documentation:
+### Verification
+
+The CI pipeline validates every pull request with the following checks:
+
+```sh
+pnpm lint       # ESLint
+pnpm typecheck  # TypeScript (tsc --noEmit)
+pnpm test       # Vitest unit and integration tests
+pnpm build      # Production build
+```
+
+## Documentation & Releases
+
+Bug reports, feature proposals, and pull requests are welcome. Before contributing, review the project documentation:
 
 - [GLOSSARY.md](GLOSSARY.md) — Canonical academic domain vocabulary
-- [ADR 0001](docs/adr/0001-local-first-indexeddb-storage.md) — Local-first storage decision
+- [Architecture Decision Records](docs/adr/) — Recorded technical and product architecture decisions
 - [Design System](docs/design-system.md) — Visual conventions and layout reference
 - [Coding Standards](CODING_STANDARDS.md) — Domain invariants and testing conventions
+- [CHANGELOG.md](CHANGELOG.md) — Version history
+
+Releases are published automatically on [GitHub Releases](https://github.com/DaniDMoura/semestra/releases) and can also be viewed inside the app under **Ajustes → Ver novidades**.
 
 ## License
 

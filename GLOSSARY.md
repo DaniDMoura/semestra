@@ -7,15 +7,31 @@ Planejador acadêmico local-first para acompanhar progresso do curso, grade sema
 ### Estrutura Acadêmica
 
 **Curso**:
-Programa acadêmico do aluno (ex.: Engenharia de Software), definindo faculdade, carga horária total, datas de início e previsão de término, além das regras padrão de aprovação e faltas.
+Programa acadêmico do aluno (ex.: Engenharia de Software), definindo faculdade, carga horária total, meta de **Atividades Complementares**, datas de início e previsão de término, além das regras padrão de aprovação e faltas.
 _Avoid_: Graduação, programa
+
+**Atividade Complementar**:
+Registro extracurricular com carga horária (ex.: extensão, monitoria, iniciação científica, evento ou curso livre) que conta imediatamente para a meta de horas complementares e, até esse teto, para o progresso total do **Curso**.
+_Avoid_: Hora complementar avulsa, certificado, atividade extracurricular
 
 **Semestre**:
 Ciclo letivo com identificador (ex.: `2026.2`), data de início e data de término, que agrupa as **Matérias** cursadas naquele intervalo. Um **Semestre** pode estar ativo ou arquivado.
-_Avoid_: Período, termo, ciclo
+_Avoid_: Termo, ciclo
+
+**Matriz Curricular**:
+Mapa estrutural do **Curso** dividido em **Períodos** e optativas, contendo os **Itens da Matriz** com carga horária e pré-requisitos. É opcional e independe das matrículas em **Semestres**.
+_Avoid_: Fluxograma, ementa, grade de curso
+
+**Período**:
+Etapa sequencial da **Matriz Curricular** (ex.: `1º período` a `10º período`) que agrupa **Itens da Matriz** recomendados para aquela fase do **Curso**. Não confundir com **Semestre** (ciclo letivo no calendário).
+_Avoid_: Semestre curricular, fase, etapa
+
+**Item da Matriz**:
+Entrada do catálogo da **Matriz Curricular** (obrigatória em um **Período** ou optativa) com carga horária, pré-requisitos e estado de planejamento. Pode se vincular a zero, uma ou mais **Matérias** cursadas em **Semestres** (por exemplo, em caso de reprovação e nova matrícula).
+_Avoid_: Template de matéria, disciplina base
 
 **Matéria**:
-Unidade curricular cursada em um **Semestre**, com carga horária em horas, limite percentual de faltas, **Encontros**, **Avaliações**, **Faltas** e **Tarefas**.
+Unidade curricular cursada em um **Semestre**, opcionalmente vinculada a um **Item da Matriz**, com carga horária em horas, limite percentual de faltas, **Encontros**, **Avaliações**, **Faltas** e **Tarefas**.
 _Avoid_: Disciplina, cadeira
 
 **Situação da Matéria**:
