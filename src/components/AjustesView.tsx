@@ -2,11 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { useReleases } from '@/context/ReleasesProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup, TemaPreferencia } from '@/domain/types';
+import { calcularProgressoSemestre } from '@/domain/calculations';
 import { calcularResumoArmazenamento, validarBackupJson } from '@/domain/backup';
-import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import { formatarDataDDMMYYYY, formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 import {
   baixarArquivoBackupJson,
@@ -19,6 +21,12 @@ const OPCOES_TEMA: { id: TemaPreferencia; label: string; icon: string }[] = [
   { id: 'dark', label: 'Escuro', icon: 'dark_mode' },
   { id: 'system', label: 'Sistema', icon: 'contrast' },
 ];
+
+const CARD_CLASS =
+  'rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33]';
+
+const SECTION_LABEL_CLASS =
+  'font-label text-label-sm uppercase tracking-wider text-navy dark:text-[#B8C6EA]';
 
 function formatarTamanhoBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -120,6 +128,30 @@ export function AjustesView() {
   }
 
   const resumoArmazenamento = useMemo(() => calcularResumoArmazenamento(state), [state]);
+
+  const materiasSemestreAtivo = useMemo(
+    () =>
+      semestreAtivo ? state.materias.filter((m) => m.semestreId === semestreAtivo.id) : [],
+    [state.materias, semestreAtivo],
+  );
+
+  const horasSemestreAtivo = useMemo(
+    () => materiasSemestreAtivo.reduce((acc, m) => acc + m.cargaHoraria, 0),
+    [materiasSemestreAtivo],
+  );
+
+  const progressoSemestre = useMemo(
+    () => calcularProgressoSemestre(semestreAtivo),
+    [semestreAtivo],
+  );
+
+  const subtituloHeader = [
+    semestreAtivo?.nome,
+    state.curso?.faculdade,
+    state.curso?.nome,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const previewMediaDireta = Number(mediaDireta.replace(',', '.'));
   const previewFaixaVsMin = Number(faixaVsMin.replace(',', '.'));
@@ -281,67 +313,80 @@ export function AjustesView() {
   }
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
-      <header className="flex flex-wrap items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
-        <h1 className="font-display text-display-lg-mobile lg:text-display-lg">Ajustes</h1>
-        <span className="font-metric text-metric-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Page Header */}
+      <header className="flex flex-wrap items-end justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-[#2C2E33] pb-gutter-md">
+        <div className="flex flex-col gap-0.5">
+          {subtituloHeader && (
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+              semestra · {subtituloHeader}
+            </span>
+          )}
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg tracking-tight text-light-on-surface dark:text-[#F2F1EE]">
+            Ajustes
+          </h1>
+        </div>
+        <span className="font-metric text-metric-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
           v{currentVersion} PWA · Armazenamento local
         </span>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-        {/* Coluna Esquerda (7 cols desktop): Meu Curso */}
-        <section className="lg:col-span-7 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-md">Meu Curso</h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Defina os dados institucionais, carga horária total e regras de aprovação usadas nos
-              cálculos do Semestra.
-            </p>
-          </div>
-
-          <form onSubmit={handleSalvarCurso} className="flex flex-col gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="ajustes-faculdade"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
-                Nome da faculdade
-              </label>
-              <input
-                id="ajustes-faculdade"
-                type="text"
-                required
-                value={faculdade}
-                onChange={(e) => setFaculdade(e.target.value)}
-                placeholder="Ex.: Universidade Federal Fluminense"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
-              />
+        {/* Coluna Esquerda (7 cols desktop): Meu Curso + Regras de Aprovação */}
+        <form
+          onSubmit={handleSalvarCurso}
+          className="lg:col-span-7 flex flex-col gap-gutter-lg"
+        >
+          {/* Grupo 1: Meu Curso */}
+          <section className="flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between px-1">
+              <h2 className={SECTION_LABEL_CLASS}>Meu Curso</h2>
+              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                v{currentVersion} PWA
+              </span>
             </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label
-                htmlFor="ajustes-curso"
-                className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
-                Nome do curso
-              </label>
-              <input
-                id="ajustes-curso"
-                type="text"
-                required
-                value={nomeCurso}
-                onChange={(e) => setNomeCurso(e.target.value)}
-                placeholder="Ex.: Engenharia de Software"
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
-              />
-            </div>
+            <div className={`${CARD_CLASS} px-gutter-lg py-1 flex flex-col divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33]`}>
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-gutter-md">
+                <label
+                  htmlFor="ajustes-faculdade"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
+                >
+                  Nome da faculdade
+                </label>
+                <input
+                  id="ajustes-faculdade"
+                  type="text"
+                  required
+                  value={faculdade}
+                  onChange={(e) => setFaculdade(e.target.value)}
+                  placeholder="Ex.: Universidade Federal Fluminense"
+                  className="bg-transparent border-0 p-0 sm:text-right font-body text-body-md text-[#0B0B0D] dark:text-[#F2F1EE] focus:outline-none focus:ring-0 w-full"
+                />
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-gutter-md">
+                <label
+                  htmlFor="ajustes-curso"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
+                >
+                  Nome do curso
+                </label>
+                <input
+                  id="ajustes-curso"
+                  type="text"
+                  required
+                  value={nomeCurso}
+                  onChange={(e) => setNomeCurso(e.target.value)}
+                  placeholder="Ex.: Engenharia de Software"
+                  className="bg-transparent border-0 p-0 sm:text-right font-body text-body-md text-[#0B0B0D] dark:text-[#F2F1EE] focus:outline-none focus:ring-0 w-full"
+                />
+              </div>
+
+              <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-inicio-curso"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
                 >
                   Início do curso
                 </label>
@@ -350,14 +395,14 @@ export function AjustesView() {
                   type="date"
                   value={inicioCurso}
                   onChange={(e) => setInicioCurso(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-[#D8E2FF] focus:outline-none focus:ring-0"
                 />
               </div>
 
-              <div className="flex flex-col gap-gutter-xs">
+              <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-previsao-termino"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
                 >
                   Previsão de término
                 </label>
@@ -366,16 +411,14 @@ export function AjustesView() {
                   type="date"
                   value={previsaoTermino}
                   onChange={(e) => setPrevisaoTermino(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-[#D8E2FF] focus:outline-none focus:ring-0"
                 />
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
+              <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-carga-horaria"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
                 >
                   Carga horária total (h)
                 </label>
@@ -386,14 +429,14 @@ export function AjustesView() {
                   required
                   value={cargaHorariaTotal}
                   onChange={(e) => setCargaHorariaTotal(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-[#D8E2FF] focus:outline-none focus:ring-0 w-24"
                 />
               </div>
 
-              <div className="flex flex-col gap-gutter-xs">
+              <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-meta-complementares"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
                 >
                   Meta de horas complementares (h)
                 </label>
@@ -404,14 +447,14 @@ export function AjustesView() {
                   required
                   value={metaHorasComplementares}
                   onChange={(e) => setMetaHorasComplementares(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-[#D8E2FF] focus:outline-none focus:ring-0 w-24"
                 />
               </div>
 
-              <div className="flex flex-col gap-gutter-xs">
+              <div className="py-3 flex items-center justify-between gap-gutter-md">
                 <label
                   htmlFor="ajustes-limite-faltas"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] shrink-0"
                 >
                   Limite de faltas (%)
                 </label>
@@ -423,165 +466,162 @@ export function AjustesView() {
                   required
                   value={limiteFaltas}
                   onChange={(e) => setLimiteFaltas(e.target.value)}
-                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-[#D8E2FF] focus:outline-none focus:ring-0 w-24"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Grupo 2: Regras de Aprovação (v1.0 rules only) */}
+          <section className="flex flex-col gap-gutter-sm">
+            <h2 className={`${SECTION_LABEL_CLASS} px-1`}>Regras de aprovação</h2>
+
+            <div className="grid grid-cols-3 gap-gutter-xs sm:gap-gutter-sm">
+              <div className="rounded-xl bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33] p-3 flex flex-col gap-1 items-center">
+                <label
+                  htmlFor="ajustes-media-direta"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] text-center"
+                >
+                  Média direta
+                </label>
+                <input
+                  id="ajustes-media-direta"
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  max={10}
+                  required
+                  value={mediaDireta}
+                  onChange={(e) => setMediaDireta(e.target.value)}
+                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-[#0B0B0D] dark:text-[#F2F1EE] focus:outline-none focus:ring-0 w-full"
+                />
+              </div>
+
+              <div className="rounded-xl bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33] p-3 flex flex-col gap-1 items-center">
+                <label
+                  htmlFor="ajustes-faixa-vs-min"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] text-center"
+                >
+                  Mínimo para VS
+                </label>
+                <input
+                  id="ajustes-faixa-vs-min"
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  max={10}
+                  required
+                  value={faixaVsMin}
+                  onChange={(e) => setFaixaVsMin(e.target.value)}
+                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-[#0B0B0D] dark:text-[#F2F1EE] focus:outline-none focus:ring-0 w-full"
+                />
+              </div>
+
+              <div className="rounded-xl bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33] p-3 flex flex-col gap-1 items-center">
+                <label
+                  htmlFor="ajustes-nota-minima-vs"
+                  className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] text-center"
+                >
+                  Nota mínima na VS
+                </label>
+                <input
+                  id="ajustes-nota-minima-vs"
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  max={10}
+                  required
+                  value={notaMinimaVs}
+                  onChange={(e) => setNotaMinimaVs(e.target.value)}
+                  className="bg-transparent border-0 p-0 text-center font-metric tabular-nums text-metric-lg text-[#0B0B0D] dark:text-[#F2F1EE] focus:outline-none focus:ring-0 w-full"
                 />
               </div>
             </div>
 
-            <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                  Regras de aprovação
-                </h3>
-                {Number.isFinite(previewMediaDireta) &&
-                  Number.isFinite(previewFaixaVsMin) &&
-                  Number.isFinite(previewNotaMinimaVs) && (
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Aprovado direto ≥ {formatarNotaPtBr(previewMediaDireta)} · Faixa de VS:{' '}
-                      {formatarNotaPtBr(previewFaixaVsMin)} a{' '}
-                      {formatarNotaPtBr(Math.max(0, previewMediaDireta - 0.1))} · Reprovação direta{' '}
-                      {'<'} {formatarNotaPtBr(previewFaixaVsMin)} · VS ≥{' '}
-                      {formatarNotaPtBr(previewNotaMinimaVs)} aprova.
-                    </p>
-                  )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-                <div className="flex flex-col gap-gutter-xs">
-                  <label
-                    htmlFor="ajustes-media-direta"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                  >
-                    Média direta
-                  </label>
-                  <input
-                    id="ajustes-media-direta"
-                    type="number"
-                    step="0.1"
-                    min={0}
-                    max={10}
-                    required
-                    value={mediaDireta}
-                    onChange={(e) => setMediaDireta(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-gutter-xs">
-                  <label
-                    htmlFor="ajustes-faixa-vs-min"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                  >
-                    Mínimo para VS
-                  </label>
-                  <input
-                    id="ajustes-faixa-vs-min"
-                    type="number"
-                    step="0.1"
-                    min={0}
-                    max={10}
-                    required
-                    value={faixaVsMin}
-                    onChange={(e) => setFaixaVsMin(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-gutter-xs">
-                  <label
-                    htmlFor="ajustes-nota-minima-vs"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                  >
-                    Nota mínima na VS
-                  </label>
-                  <input
-                    id="ajustes-nota-minima-vs"
-                    type="number"
-                    step="0.1"
-                    min={0}
-                    max={10}
-                    required
-                    value={notaMinimaVs}
-                    onChange={(e) => setNotaMinimaVs(e.target.value)}
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {erroCurso && (
-              <p
-                role="alert"
-                className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
-              >
-                {erroCurso}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={salvandoCurso}
-              className="w-full rounded bg-navy text-on-navy px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change disabled:opacity-60"
-            >
-              {salvandoCurso ? 'Salvando...' : 'Salvar configurações'}
-            </button>
-          </form>
-        </section>
-
-        {/* Coluna Direita (5 cols desktop): Aparência, Semestre Ativo e Dados & Backup */}
-        <div className="lg:col-span-5 flex flex-col gap-gutter-xl">
-          {/* Aparência */}
-          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-headline text-headline-md">Aparência</h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Escolha o tema da interface. A alteração é aplicada imediatamente e salva
-                localmente.
-              </p>
-            </div>
-            <div
-              role="radiogroup"
-              aria-label="Tema da interface"
-              className="grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-            >
-              {OPCOES_TEMA.map((opcao) => {
-                const ativo = state.preferencias.tema === opcao.id;
-                return (
-                  <button
-                    key={opcao.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={ativo}
-                    onClick={() => void handleAlterarTema(opcao.id)}
-                    className={`flex items-center justify-center gap-gutter-xs rounded-sm py-gutter-sm font-label text-label-sm transition-colors duration-state-change ${
-                      ativo
-                        ? 'bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary'
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                    }`}
-                  >
-                    <MaterialIcon name={opcao.icon} className="text-[18px]" />
-                    <span>{opcao.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {Number.isFinite(previewMediaDireta) &&
+              Number.isFinite(previewFaixaVsMin) &&
+              Number.isFinite(previewNotaMinimaVs) && (
+                <p className="px-1 font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                  Aprovado direto ≥ {formatarNotaPtBr(previewMediaDireta)} · Faixa de VS:{' '}
+                  {formatarNotaPtBr(previewFaixaVsMin)} a{' '}
+                  {formatarNotaPtBr(Math.max(0, previewMediaDireta - 0.1))} · Reprovação direta{' '}
+                  {'<'} {formatarNotaPtBr(previewFaixaVsMin)} · VS ≥{' '}
+                  {formatarNotaPtBr(previewNotaMinimaVs)} aprova.
+                </p>
+              )}
           </section>
 
-          {/* Semestre Ativo (mobile & desktop parity) */}
+          <AnimatePresence initial={false}>
+            {erroCurso && (
+              <motion.p
+                key="erro-curso"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+              >
+                {erroCurso}
+              </motion.p>
+            )}
+          </AnimatePresence>
+
+          <button
+            type="submit"
+            disabled={salvandoCurso}
+            className="w-full rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] py-3.5 px-6 font-label text-label-lg hover:bg-light-primary dark:hover:bg-white transition-colors duration-state-change disabled:opacity-60"
+          >
+            {salvandoCurso ? 'Salvando...' : 'Salvar configurações'}
+          </button>
+        </form>
+
+        {/* Coluna Direita (5 cols desktop): Semestre Ativo, Aparência, Dados & Backup e Sobre */}
+        <div className="lg:col-span-5 flex flex-col gap-gutter-md">
+          {/* Semestre Ativo (Featured Navy Bento Card) */}
           {semestreAtivo && (
-            <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
-              <div className="flex items-baseline justify-between gap-gutter-sm">
-                <h2 className="font-headline text-headline-md">Semestre Ativo</h2>
-                <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-dark-primary">
+            <section className="rounded-2xl bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 className="font-title text-title-md text-on-navy">Semestre Ativo</h2>
+                <span className="font-metric tabular-nums text-metric-sm text-[#D8E2FF]">
                   {semestreAtivo.nome}
                 </span>
               </div>
 
-              <form onSubmit={handleSalvarSemestre} className="flex flex-col gap-gutter-md">
-                <div className="flex flex-col gap-gutter-xs">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-[#B8C6EA]">
+                  <span className="font-body text-body-sm font-metric tabular-nums">
+                    {formatarDataDDMMYYYY(semestreAtivo.dataInicio)} a{' '}
+                    {formatarDataDDMMYYYY(semestreAtivo.dataFim)}
+                  </span>
+                  <span className="font-label text-label-sm font-metric tabular-nums text-[#D8E2FF]">
+                    {progressoSemestre}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#0B1B36] overflow-hidden">
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0, Math.min(100, progressoSemestre)) / 100 }}
+                    transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
+                    style={{ transformOrigin: 'left' }}
+                    className="h-full w-full rounded-full bg-[#D8E2FF]"
+                  />
+                </div>
+                <span className="font-body text-body-sm text-[#B8C6EA]">
+                  {materiasSemestreAtivo.length}{' '}
+                  {materiasSemestreAtivo.length === 1 ? 'matéria' : 'matérias'} ·{' '}
+                  {formatarHoras(horasSemestreAtivo)} em andamento
+                </span>
+              </div>
+
+              <form
+                onSubmit={handleSalvarSemestre}
+                className="border-t border-[#22304C] pt-gutter-md flex flex-col gap-gutter-sm"
+              >
+                <div className="flex flex-col gap-1">
                   <label
                     htmlFor="ajustes-semestre-nome"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    className="font-label text-label-sm text-[#B8C6EA]"
                   >
                     Nome do semestre
                   </label>
@@ -592,15 +632,15 @@ export function AjustesView() {
                     value={semestreNome}
                     onChange={(e) => setSemestreNome(e.target.value)}
                     placeholder="Ex.: 2026.2"
-                    className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                    className="rounded-xl border border-[#22304C] bg-[#0B1B36] px-3 py-2 font-metric tabular-nums text-body-md text-on-navy placeholder:text-[#9DABCD]/60 focus:outline-none focus:border-[#D8E2FF]"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-gutter-md">
-                  <div className="flex flex-col gap-gutter-xs">
+                <div className="grid grid-cols-2 gap-gutter-xs">
+                  <div className="flex flex-col gap-1">
                     <label
                       htmlFor="ajustes-semestre-inicio"
-                      className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      className="font-label text-label-sm text-[#B8C6EA]"
                     >
                       Início do semestre
                     </label>
@@ -610,14 +650,14 @@ export function AjustesView() {
                       required
                       value={semestreInicio}
                       onChange={(e) => setSemestreInicio(e.target.value)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                      className="rounded-xl border border-[#22304C] bg-[#0B1B36] px-3 py-2 font-metric tabular-nums text-body-sm text-on-navy focus:outline-none focus:border-[#D8E2FF]"
                     />
                   </div>
 
-                  <div className="flex flex-col gap-gutter-xs">
+                  <div className="flex flex-col gap-1">
                     <label
                       htmlFor="ajustes-semestre-fim"
-                      className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      className="font-label text-label-sm text-[#B8C6EA]"
                     >
                       Término do semestre
                     </label>
@@ -627,71 +667,119 @@ export function AjustesView() {
                       required
                       value={semestreFim}
                       onChange={(e) => setSemestreFim(e.target.value)}
-                      className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                      className="rounded-xl border border-[#22304C] bg-[#0B1B36] px-3 py-2 font-metric tabular-nums text-body-sm text-on-navy focus:outline-none focus:border-[#D8E2FF]"
                     />
                   </div>
                 </div>
 
-                {erroSemestre && (
-                  <p
-                    role="alert"
-                    className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
-                  >
-                    {erroSemestre}
-                  </p>
-                )}
+                <AnimatePresence initial={false}>
+                  {erroSemestre && (
+                    <motion.p
+                      key="erro-semestre"
+                      role="alert"
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                      className="rounded-xl border border-dark-error bg-dark-error-container px-3 py-2 text-body-sm text-dark-on-error-container"
+                    >
+                      {erroSemestre}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
 
                 <button
                   type="submit"
                   disabled={salvandoSemestre}
-                  className="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-lg py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change disabled:opacity-60"
+                  className="w-full rounded-full border border-[#394764] bg-[#22304C] px-gutter-lg py-2.5 font-label text-label-lg text-on-navy hover:bg-[#394764] transition-colors duration-state-change disabled:opacity-60"
                 >
                   {salvandoSemestre ? 'Salvando...' : 'Salvar semestre'}
                 </button>
               </form>
 
-              <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md">
-                <Link
-                  href="/semestres/fechar"
-                  className="w-full inline-flex items-center justify-center gap-gutter-xs rounded bg-navy text-on-navy px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change"
-                >
-                  <MaterialIcon name="task_alt" className="text-[20px]" />
-                  <span>Fechar Semestre / Iniciar Novo</span>
-                </Link>
-              </div>
+              <Link
+                href="/semestres/fechar"
+                className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-[#EEEDE9] text-[#0B0B0D] px-gutter-lg py-3 font-label text-label-lg hover:bg-white transition-colors duration-state-change"
+              >
+                <MaterialIcon name="task_alt" className="text-[18px]" />
+                <span>Fechar Semestre / Iniciar Novo</span>
+              </Link>
             </section>
           )}
 
+          {/* Aparência */}
+          <section className={`${CARD_CLASS} p-gutter-lg flex flex-col gap-gutter-md`}>
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE]">
+                Aparência
+              </h2>
+              <p className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+                Escolha o tema da interface. A alteração é aplicada imediatamente e salva
+                localmente.
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Tema da interface"
+              className="grid grid-cols-3 p-1 rounded-full bg-white/80 dark:bg-[#0B0B0D] border border-light-outline-variant/50 dark:border-[#2C2E33]"
+            >
+              {OPCOES_TEMA.map((opcao) => {
+                const ativo = state.preferencias.tema === opcao.id;
+                return (
+                  <button
+                    key={opcao.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    onClick={() => void handleAlterarTema(opcao.id)}
+                    className={`relative flex items-center justify-center gap-gutter-xs rounded-full py-2 font-label text-label-sm transition-colors duration-state-change ${
+                      ativo
+                        ? 'text-on-navy dark:text-[#0B0B0D]'
+                        : 'text-[#59595E] dark:text-[#A1A1A6] hover:text-[#0B0B0D] dark:hover:text-[#F2F1EE]'
+                    }`}
+                  >
+                    {ativo && (
+                      <motion.span
+                        layoutId="ajustes-tema-indicator"
+                        transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                        className="absolute inset-0 rounded-full bg-navy dark:bg-[#EEEDE9]"
+                      />
+                    )}
+                    <MaterialIcon name={opcao.icon} className="relative z-10 text-[16px]" />
+                    <span className="relative z-10">{opcao.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Dados & Backup */}
-          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
+          <section className={`${CARD_CLASS} p-gutter-lg flex flex-col gap-gutter-md`}>
             <div className="flex items-baseline justify-between gap-gutter-sm">
-              <h2 className="font-headline text-headline-md">Dados & Backup</h2>
-              <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <h2 className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE]">
+                Dados &amp; Backup
+              </h2>
+              <span className="font-metric tabular-nums text-metric-sm text-[#59595E] dark:text-[#A1A1A6]">
                 {formatarTamanhoBytes(resumoArmazenamento.tamanhoEstimadoBytes)}
               </span>
             </div>
 
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Armazenamento local no navegador (IndexedDB). Exporte seu backup JSON regularmente
-              para migrar de dispositivo ou manter uma cópia segura.
-            </p>
-
             {/* Resumo de Armazenamento Local */}
-            <div className="grid grid-cols-2 gap-gutter-sm">
-              <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-xs">
-                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-dark-primary">
+            <div className="grid grid-cols-2 gap-gutter-xs">
+              <div className="rounded-xl border border-light-outline-variant/50 dark:border-[#2C2E33] bg-white/80 dark:bg-[#0B0B0D] p-gutter-md flex flex-col gap-0.5">
+                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-[#D8E2FF]">
                   {resumoArmazenamento.totalMaterias}
                 </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
                   Matérias salvas · {resumoArmazenamento.totalSemestres} semestres
                 </span>
               </div>
 
-              <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-xs">
-                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-dark-primary">
+              <div className="rounded-xl border border-light-outline-variant/50 dark:border-[#2C2E33] bg-white/80 dark:bg-[#0B0B0D] p-gutter-md flex flex-col gap-0.5">
+                <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-[#D8E2FF]">
                   {formatarHoras(resumoArmazenamento.horasConcluidas)}
                 </span>
-                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
                   Histórico registrado
                 </span>
               </div>
@@ -706,64 +794,77 @@ export function AjustesView() {
               aria-label="Selecionar arquivo de backup JSON"
             />
 
-            <div className="grid grid-cols-2 gap-gutter-sm">
+            <div className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33] border-t border-light-outline-variant/50 dark:border-[#2C2E33]">
               <button
                 type="button"
                 onClick={() => void handleExportarJson()}
-                className="flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change"
+                className="py-3 flex items-center justify-between text-left font-body text-body-md text-[#0B0B0D] dark:text-[#F2F1EE] hover:text-navy dark:hover:text-[#D8E2FF] transition-colors duration-state-change"
               >
-                <MaterialIcon name="upload_file" className="text-[20px]" />
                 <span>Exportar JSON</span>
+                <MaterialIcon
+                  name="upload_file"
+                  className="text-[18px] text-navy dark:text-[#B8C6EA]"
+                />
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change"
+                className="py-3 flex items-center justify-between text-left font-body text-body-md text-[#0B0B0D] dark:text-[#F2F1EE] hover:text-navy dark:hover:text-[#D8E2FF] transition-colors duration-state-change"
               >
-                <MaterialIcon name="download" className="text-[20px]" />
                 <span>Importar JSON</span>
+                <MaterialIcon
+                  name="download"
+                  className="text-[18px] text-navy dark:text-[#B8C6EA]"
+                />
               </button>
             </div>
 
-            {erroBackup && (
-              <p
-                role="alert"
-                className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
-              >
-                {erroBackup}
-              </p>
-            )}
+            <AnimatePresence initial={false}>
+              {erroBackup && (
+                <motion.p
+                  key="erro-backup"
+                  role="alert"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                  className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+                >
+                  {erroBackup}
+                </motion.p>
+              )}
+            </AnimatePresence>
 
-            <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setResetModalAberto(true)}
-                className="w-full flex items-center justify-center gap-gutter-xs rounded border border-light-error dark:border-dark-error bg-light-surface-container-lowest dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors duration-state-change"
-              >
-                <MaterialIcon name="delete_forever" className="text-[20px]" />
-                <span>Apagar todos os dados</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setResetModalAberto(true)}
+              className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-error/70 dark:border-dark-error/70 bg-white/70 dark:bg-[#0B0B0D] px-gutter-md py-2.5 font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors duration-state-change"
+            >
+              <MaterialIcon name="delete_forever" className="text-[18px]" />
+              <span>Apagar todos os dados</span>
+            </button>
           </section>
 
           {/* Sobre & Novidades */}
-          <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-md">
+          <section className={`${CARD_CLASS} p-gutter-lg flex flex-col gap-gutter-md`}>
             <div className="flex items-baseline justify-between gap-gutter-sm">
-              <h2 className="font-headline text-headline-md">Sobre o Semestra</h2>
-              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-dark-primary">
+              <h2 className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE]">
+                Sobre o Semestra
+              </h2>
+              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-[#B8C6EA]">
                 v{currentVersion}
               </span>
             </div>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
               Consulte as melhorias e correções lançadas em cada versão do aplicativo.
             </p>
             <button
               type="button"
               onClick={abrirHistorico}
-              className="w-full flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change"
+              className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-outline-variant/60 dark:border-[#2C2E33] bg-white/80 dark:bg-[#23252A] px-gutter-md py-2.5 font-label text-label-lg text-navy dark:text-[#D8E2FF] hover:bg-white dark:hover:bg-[#2C2E33] transition-colors duration-state-change"
             >
-              <MaterialIcon name="new_releases" className="text-[20px]" />
+              <MaterialIcon name="new_releases" className="text-[18px]" />
               <span>Ver novidades</span>
             </button>
           </section>
@@ -771,75 +872,97 @@ export function AjustesView() {
       </div>
 
       {/* Modal de confirmação de importação de backup */}
-      {backupPendente && (
-        <ImportarBackupModal
-          backup={backupPendente}
-          estadoAtual={state}
-          mostrarOpcaoBackupAtual={true}
-          onExportarAtual={exportarBackupJson}
-          onConfirmar={handleConfirmarImportacao}
-          onCancelar={() => setBackupPendente(null)}
-        />
-      )}
+      <AnimatePresence>
+        {backupPendente && (
+          <ImportarBackupModal
+            key="ajustes-import-modal"
+            backup={backupPendente}
+            estadoAtual={state}
+            mostrarOpcaoBackupAtual={true}
+            onExportarAtual={exportarBackupJson}
+            onConfirmar={handleConfirmarImportacao}
+            onCancelar={() => setBackupPendente(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Modal de confirmação explícita para apagar todos os dados */}
-      {resetModalAberto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Apagar todos os dados locais"
-          className="fixed inset-0 z-40 bg-light-primary/40 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
-          onClick={() => {
-            if (!limpandoDados) setResetModalAberto(false);
-          }}
-        >
-          <div
-            className="w-full max-w-md rounded-t-xl sm:rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t sm:border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {resetModalAberto && (
+          <motion.div
+            key="ajustes-reset-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Apagar todos os dados locais"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="fixed inset-0 z-40 bg-[#0B0B0D]/60 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
+            onClick={() => {
+              if (!limpandoDados) setResetModalAberto(false);
+            }}
           >
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-headline text-headline-md text-light-error dark:text-dark-error">
-                Apagar todos os dados locais
-              </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Esta ação remove permanentemente seu Curso, todos os Semestres ({resumoArmazenamento.totalSemestres}),
-                Matérias ({resumoArmazenamento.totalMaterias}), Avaliações, Faltas e Tarefas deste
-                dispositivo. Recomendamos exportar um backup JSON antes de continuar.
-              </p>
-            </div>
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+              className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border-t sm:border border-light-outline-variant/60 dark:border-[#2C2E33] p-gutter-xl flex flex-col gap-gutter-lg"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-col gap-gutter-xs">
+                <h2 className="font-headline text-headline-md text-light-error dark:text-dark-error">
+                  Apagar todos os dados locais
+                </h2>
+                <p className="font-body text-body-md text-[#59595E] dark:text-[#A1A1A6]">
+                  Esta ação remove permanentemente seu Curso, todos os Semestres (
+                  {resumoArmazenamento.totalSemestres}), Matérias (
+                  {resumoArmazenamento.totalMaterias}), Avaliações, Faltas e Tarefas deste
+                  dispositivo. Recomendamos exportar um backup JSON antes de continuar.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-2 gap-gutter-sm">
-              <button
-                type="button"
-                disabled={limpandoDados}
-                onClick={() => setResetModalAberto(false)}
-                className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={limpandoDados}
-                onClick={() => void handleConfirmarReset()}
-                className="rounded bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error px-gutter-md py-gutter-md font-label text-label-lg disabled:opacity-60"
-              >
-                {limpandoDados ? 'Apagando...' : 'Confirmar exclusão'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <button
+                  type="button"
+                  disabled={limpandoDados}
+                  onClick={() => setResetModalAberto(false)}
+                  className="rounded-full border border-light-outline-variant/60 dark:border-[#2C2E33] bg-white/80 dark:bg-[#23252A] px-gutter-md py-3 font-label text-label-lg text-[#0B0B0D] dark:text-[#F2F1EE] hover:bg-white dark:hover:bg-[#2C2E33] transition-colors duration-state-change"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={limpandoDados}
+                  onClick={() => void handleConfirmarReset()}
+                  className="rounded-full bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error px-gutter-md py-3 font-label text-label-lg disabled:opacity-60"
+                >
+                  {limpandoDados ? 'Apagando...' : 'Confirmar exclusão'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Toast */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 rounded bg-light-primary text-light-on-primary dark:bg-dark-inverse-surface dark:text-dark-inverse-on-surface px-gutter-lg py-gutter-md font-body text-body-md"
-        >
-          {toast}
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="ajustes-toast"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-2.5 font-body text-body-md"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
