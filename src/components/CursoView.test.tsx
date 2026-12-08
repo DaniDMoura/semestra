@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
 import { CursoView } from './CursoView';
 
 async function renderCursoComOnboarding(dbName: string) {
@@ -102,5 +103,261 @@ describe('CursoView — Casca da Aba Curso', () => {
     await user.click(btnPeriodo2);
     expect(btnPeriodo2).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByText('Estruturas de Dados II')).toBeInTheDocument();
+
+    // Filtro sem resultados exibe mensagem amigável e permite limpar
+    const grupoFiltros = screen.getByRole('group', { name: /Filtrar matérias por status/i });
+    await user.click(within(grupoFiltros).getByRole('button', { name: 'Planejadas' }));
+    expect(
+      screen.getByText(/Nenhuma matéria encontrada para este filtro/i),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Mostrar todas as matérias/i }));
+    expect(screen.getByRole('button', { name: /1º período/i })).toBeInTheDocument();
+  });
+
+  it('deriva pré-requisitos (incluindo recursadas), exibe badges agregados por período e filtra com as 6 pílulas de status', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-curso-prereq-filtros' });
+
+    const snapshot: SemestraBackup = {
+      schemaVersion: 2,
+      exportedAt: '2026-08-20T12:00:00.000Z',
+      data: {
+        curso: {
+          faculdade: 'UFF',
+          nome: 'Engenharia de Software',
+          cargaHorariaTotal: 3200,
+          metaHorasComplementares: 200,
+          limiteFaltasPercentual: 25,
+          regrasAprovacao: REGRAS_APROVACAO_PADRAO,
+        },
+        preferencias: { tema: 'light', onboardingConcluido: true },
+        semestres: [
+          {
+            id: 'sem_1',
+            nome: '2026.1',
+            dataInicio: '2026-03-01',
+            dataFim: '2026-07-10',
+            ativo: false,
+            arquivado: true,
+            criadoEm: '2026-03-01T00:00:00.000Z',
+          },
+          {
+            id: 'sem_2',
+            nome: '2026.2',
+            dataInicio: '2026-08-10',
+            dataFim: '2026-12-18',
+            ativo: true,
+            arquivado: false,
+            criadoEm: '2026-08-10T00:00:00.000Z',
+          },
+        ],
+        materias: [
+          // Programação I: reprovou em 2026.1, aprovou via VS em 2026.2 → Concluída
+          {
+            id: 'm_prog1_rep',
+            semestreId: 'sem_1',
+            itemMatrizId: 'item_prog1',
+            nome: 'Programação I',
+            icone: 'code',
+            cargaHoraria: 60,
+            limiteFaltasPercentual: 25,
+            modoMedia: 'simples',
+            situacao: 'Reprovado por nota',
+            notaFinal: 3.5,
+            encontros: [],
+            avaliacoes: [],
+            trabalhos: [],
+            faltas: [],
+            tarefas: [],
+          },
+          {
+            id: 'm_prog1_aprov',
+            semestreId: 'sem_2',
+            itemMatrizId: 'item_prog1',
+            nome: 'Programação I',
+            icone: 'code',
+            cargaHoraria: 60,
+            limiteFaltasPercentual: 25,
+            modoMedia: 'simples',
+            situacao: 'Aprovado via VS',
+            notaFinal: 6.0,
+            encontros: [],
+            avaliacoes: [],
+            trabalhos: [],
+            faltas: [],
+            tarefas: [],
+          },
+          // Cálculo I: reprovou em 2026.1, cursando novamente em 2026.2 → Em curso (NÃO libera Cálculo II)
+          {
+            id: 'm_calc1_rep',
+            semestreId: 'sem_1',
+            itemMatrizId: 'item_calc1',
+            nome: 'Cálculo I',
+            icone: 'functions',
+            cargaHoraria: 60,
+            limiteFaltasPercentual: 25,
+            modoMedia: 'simples',
+            situacao: 'Reprovado por falta',
+            notaFinal: 5.0,
+            encontros: [],
+            avaliacoes: [],
+            trabalhos: [],
+            faltas: [],
+            tarefas: [],
+          },
+          {
+            id: 'm_calc1_atual',
+            semestreId: 'sem_2',
+            itemMatrizId: 'item_calc1',
+            nome: 'Cálculo I',
+            icone: 'functions',
+            cargaHoraria: 60,
+            limiteFaltasPercentual: 25,
+            modoMedia: 'simples',
+            situacao: 'Em curso',
+            notaFinal: null,
+            encontros: [],
+            avaliacoes: [],
+            trabalhos: [],
+            faltas: [],
+            tarefas: [],
+          },
+        ],
+        matrizCurricular: {
+          origem: 'importada',
+          atualizadaEm: '2026-08-20T12:00:00.000Z',
+          periodos: [{ numero: 1 }, { numero: 2 }, { numero: 3 }, { numero: 4 }],
+          itens: [
+            // 1º período: 1 concluída → concluído (60h)
+            {
+              id: 'item_prog1',
+              nome: 'Programação I',
+              cargaHoraria: 60,
+              periodo: 1,
+              optativa: false,
+              preRequisitos: [],
+              planejada: false,
+            },
+            // 2º período: 1 em curso + 1 disponível (com pré-req satisfeito: Programação I) → em curso (120h)
+            {
+              id: 'item_calc1',
+              nome: 'Cálculo I',
+              cargaHoraria: 60,
+              periodo: 2,
+              optativa: false,
+              preRequisitos: [],
+              planejada: false,
+            },
+            {
+              id: 'item_ed',
+              nome: 'Estrutura de Dados',
+              cargaHoraria: 60,
+              periodo: 2,
+              optativa: false,
+              preRequisitos: ['item_prog1'],
+              planejada: false,
+            },
+            // 3º período: 1 planejada → 1 planejada (60h)
+            {
+              id: 'item_bd',
+              nome: 'Banco de Dados',
+              cargaHoraria: 60,
+              periodo: 3,
+              optativa: false,
+              preRequisitos: ['item_prog1'],
+              planejada: true,
+              semestrePlanejado: '2027.1',
+            },
+            // 4º período: 1 bloqueada (falta Cálculo I) → bloqueado (60h)
+            {
+              id: 'item_calc2',
+              nome: 'Cálculo II',
+              cargaHoraria: 60,
+              periodo: 4,
+              optativa: false,
+              preRequisitos: ['item_calc1'],
+              planejada: false,
+            },
+          ],
+        },
+        atividadesComplementares: [],
+      },
+    };
+
+    await repository.importarSnapshot(snapshot);
+
+    render(
+      <SemestraProvider repository={repository}>
+        <CursoView />
+      </SemestraProvider>,
+    );
+
+    // Verifica os badges agregados e horas nos cabeçalhos dos períodos
+    const btnP1 = await screen.findByRole('button', { name: /1º período/i });
+    const btnP2 = screen.getByRole('button', { name: /2º período/i });
+    const btnP3 = screen.getByRole('button', { name: /3º período/i });
+    const btnP4 = screen.getByRole('button', { name: /4º período/i });
+
+    expect(btnP1).toHaveTextContent(/60h/i);
+    expect(btnP1).toHaveTextContent(/concluído/i);
+
+    expect(btnP2).toHaveTextContent(/120h/i);
+    expect(btnP2).toHaveTextContent(/em curso/i);
+
+    expect(btnP3).toHaveTextContent(/60h/i);
+    expect(btnP3).toHaveTextContent(/1 planejada/i);
+
+    expect(btnP4).toHaveTextContent(/60h/i);
+    expect(btnP4).toHaveTextContent(/bloqueado/i);
+
+    // Verifica pré-requisitos cumpridos na matéria Disponível e pendentes na Bloqueada
+    expect(screen.getByText(/Pré-req: Programação I/i)).toBeInTheDocument();
+    expect(screen.getByText(/Falta: Cálculo I/i)).toBeInTheDocument();
+
+    // Verifica todas as 6 pílulas de filtro
+    const grupoFiltros = screen.getByRole('group', { name: /Filtrar matérias por status/i });
+    const pillTodas = within(grupoFiltros).getByRole('button', { name: 'Todas' });
+    const pillDisponiveis = within(grupoFiltros).getByRole('button', { name: 'Disponíveis' });
+    const pillEmCurso = within(grupoFiltros).getByRole('button', { name: 'Em curso' });
+    const pillPlanejadas = within(grupoFiltros).getByRole('button', { name: 'Planejadas' });
+    const pillBloqueadas = within(grupoFiltros).getByRole('button', { name: 'Bloqueadas' });
+    const pillConcluidas = within(grupoFiltros).getByRole('button', { name: 'Concluídas' });
+
+    expect(pillTodas).toHaveAttribute('aria-pressed', 'true');
+
+    // Filtra por Bloqueadas → apenas 4º período (Cálculo II) fica visível
+    await user.click(pillBloqueadas);
+    expect(pillBloqueadas).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
+    expect(screen.queryByText('Programação I')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /1º período/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /4º período/i })).toBeInTheDocument();
+
+    // Filtra por Disponíveis → apenas 2º período (Estrutura de Dados) fica visível
+    await user.click(pillDisponiveis);
+    expect(screen.getByText('Estrutura de Dados')).toBeInTheDocument();
+    expect(screen.queryByText('Cálculo I')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cálculo II')).not.toBeInTheDocument();
+
+    // Filtra por Em curso → apenas Cálculo I
+    await user.click(pillEmCurso);
+    expect(screen.getByText('Cálculo I')).toBeInTheDocument();
+    expect(screen.queryByText('Estrutura de Dados')).not.toBeInTheDocument();
+
+    // Filtra por Planejadas → apenas Banco de Dados
+    await user.click(pillPlanejadas);
+    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
+    expect(screen.queryByText('Cálculo I')).not.toBeInTheDocument();
+
+    // Filtra por Concluídas → apenas Programação I
+    await user.click(pillConcluidas);
+    expect(screen.getByText('Programação I')).toBeInTheDocument();
+    expect(screen.queryByText('Banco de Dados')).not.toBeInTheDocument();
+
+    // Volta para Todas → todos os períodos retornam
+    await user.click(pillTodas);
+    expect(screen.getByRole('button', { name: /1º período/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /4º período/i })).toBeInTheDocument();
   });
 });
