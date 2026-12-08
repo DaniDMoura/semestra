@@ -92,9 +92,9 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     expect(screen.getAllByRole('link', { name: /Curso/i }).length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByRole('link', { name: /Histórico/i }).length).toBeGreaterThanOrEqual(2);
 
-    // Ajustes acessível pelo ícone de engrenagem no cabeçalho (mobile e desktop)
+    // Ajustes acessível pelo ícone de engrenagem no cabeçalho
     const ajustesLinks = screen.getAllByRole('link', { name: /Ajustes/i });
-    expect(ajustesLinks.length).toBeGreaterThanOrEqual(2);
+    expect(ajustesLinks.length).toBeGreaterThanOrEqual(1);
     for (const link of ajustesLinks) {
       expect(link).toHaveAttribute('href', '/ajustes');
     }

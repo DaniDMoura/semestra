@@ -432,6 +432,6 @@ export const REGRAS_APROVACAO_PADRAO: RegrasAprovacao = {
 };
 
 export const PREFERENCIAS_PADRAO: Preferencias = {
-  tema: 'system',
+  tema: 'dark',
   onboardingConcluido: false,
 };

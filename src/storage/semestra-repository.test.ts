@@ -13,7 +13,7 @@ describe('SemestraRepository (IndexedDB local-first)', () => {
 
     expect(state.curso).toBeNull();
     expect(state.preferencias).toEqual({
-      tema: 'system',
+      tema: 'dark',
       onboardingConcluido: false,
     });
     expect(state.semestres).toEqual([]);

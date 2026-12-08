@@ -3,22 +3,22 @@
 @tailwind utilities;
 
 :root {
-  --font-crimson-pro: 'Crimson Pro', Georgia, serif;
-  --font-lato: 'Lato', system-ui, -apple-system, sans-serif;
+  --font-mulish: 'Mulish', system-ui, -apple-system, sans-serif;
+  --font-radio-canada-big: 'Radio Canada Big', system-ui, -apple-system, sans-serif;
   --font-spline-sans-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
-    font-family: var(--font-lato);
-    background-color: #fbf8fb;
-    color: #1b1b1e;
+    font-family: var(--font-radio-canada-big);
+    background-color: #f4f3ef;
+    color: #0b0b0d;
     -webkit-font-smoothing: antialiased;
   }
 
   html.dark {
-    background-color: #131315;
-    color: #e4e2e4;
+    background-color: #0b0b0d;
+    color: #f2f1ee;
   }
 }
 
@@ -28,17 +28,22 @@
   font-style: normal;
   font-size: 24px;
   display: inline-block;
-  line-height: 1;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
   text-transform: none;
   letter-spacing: normal;
   word-wrap: normal;
   white-space: nowrap;
   direction: ltr;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 250, 'GRAD' 0, 'opsz' 24;
 }
 
 .material-symbols-outlined.icon-filled {
-  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 1, 'wght' 300, 'GRAD' 0, 'opsz' 24;
 }
 
 .font-metric {

@@ -217,7 +217,7 @@ export function criarEstadoDemonstracao(): SemestraState {
       regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
     },
     preferencias: {
-      tema: 'system',
+      tema: 'dark',
       onboardingConcluido: true,
     },
     semestres,

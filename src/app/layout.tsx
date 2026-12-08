@@ -27,13 +27,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#071732',
+  themeColor: '#0B0B0D',
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var tema = window.localStorage.getItem('semestra:tema') || 'system';
+    var tema = window.localStorage.getItem('semestra:tema') || 'dark';
     var root = document.documentElement;
     if (tema === 'dark') {
       root.classList.add('dark');
@@ -52,21 +52,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const { currentVersion, releases } = loadReleasesData();
 
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=Lato:wght@400;700&family=Spline+Sans+Mono:wght@500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700&family=Radio+Canada+Big:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap"
         />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
         />
       </head>
-      <body className="font-body bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface min-h-screen">
+      <body className="font-body antialiased bg-canvas-light text-on-offwhite dark:bg-canvas dark:text-on-canvas min-h-screen">
         <PwaRegistrar />
         <MotionProvider>
           <SemestraProvider>
