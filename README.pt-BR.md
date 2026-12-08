@@ -7,16 +7,16 @@
 
 [English](README.md) | **Português (BR)**
 
-O Semestra é um planejador acadêmico *local-first* e *mobile-first* para estudantes universitários, disponível em [semestra.danilomoura.me](https://semestra.danilomoura.me). Acompanhe notas, médias ponderadas, limite de faltas em horas, grade horária e evolução do CR ao longo de todo o Curso — sem cadastro, sem backend e sem dependência de nuvem.
+O Semestra é um planejador acadêmico *local-first* e *mobile-first* para estudantes universitários, disponível em [semestra.danilomoura.me](https://semestra.danilomoura.me). Acompanhe notas, médias ponderadas, limite de faltas em horas, Grade Semanal e evolução do CR ao longo de todo o Curso — sem cadastro, sem backend e sem dependência de nuvem.
 
 Construído como um Progressive Web App (PWA) instalável, o Semestra funciona totalmente offline. Todos os registros acadêmicos permanecem no IndexedDB do navegador e podem ser exportados ou restaurados a qualquer momento em um único arquivo de backup JSON.
 
 <br />
 
 <p align="center">
-  <img src="assets/dashboard.png" width="32%" alt="Painel Inicial" />
-  <img src="assets/agenda.png" width="32%" alt="Grade Semanal e Agenda" />
-  <img src="assets/history.png" width="32%" alt="Histórico Acadêmico e CR" />
+  <img src="assets/dashboard.png" width="32%" alt="Painel Inicial do Semestra mostrando progresso do Curso, CR atual, CR Projetado, Aulas de Hoje e Matérias ativas" />
+  <img src="assets/agenda.png" width="32%" alt="Grade Semanal e Agenda do Semestra com calendário mensal interativo e lista cronológica de Encontros, Avaliações, Trabalhos e Tarefas" />
+  <img src="assets/history.png" width="32%" alt="Histórico Acadêmico do Semestra com gráfico de evolução do CR e Semestres arquivados" />
 </p>
 
 <br />
@@ -57,7 +57,7 @@ Acompanhe o gráfico de evolução do CR semestre a semestre, feche e arquive o 
 
 ## Como Usar e Instalar
 
-Acesse [semestra.danilomoura.me](https://semestra.danilomoura.me) em qualquer navegador moderno. O aplicativo inclui um **Modo Demo** integrado para você explorar todas as telas com dados de exemplo antes de cadastrar seu curso.
+Acesse [semestra.danilomoura.me](https://semestra.danilomoura.me) em qualquer navegador moderno. O aplicativo inclui um **Modo Demo** integrado para você explorar todas as telas com dados de exemplo antes de cadastrar seu Curso.
 
 Para instalar o Semestra como um PWA com suporte offline:
 

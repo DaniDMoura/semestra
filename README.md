@@ -14,9 +14,9 @@ Built as an installable Progressive Web App (PWA), Semestra works completely off
 <br />
 
 <p align="center">
-  <img src="assets/dashboard.png" width="32%" alt="Dashboard" />
-  <img src="assets/agenda.png" width="32%" alt="Schedule & Agenda" />
-  <img src="assets/history.png" width="32%" alt="History & CR" />
+  <img src="assets/dashboard.png" width="32%" alt="Semestra Dashboard showing course progress, current and projected CR, today's classes, and active subjects" />
+  <img src="assets/agenda.png" width="32%" alt="Semestra Weekly Schedule and Agenda showing monthly calendar and upcoming classes, exams, assignments, and tasks" />
+  <img src="assets/history.png" width="32%" alt="Semestra Academic History showing cumulative CR evolution chart and archived semesters" />
 </p>
 
 <br />
