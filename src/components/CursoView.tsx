@@ -366,7 +366,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                   Importe sua matriz em segundos
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Envie o PDF da ementa ou do histórico no seu chatbot de IA favorito com nosso
+                  Envie o PDF da matriz curricular ou do histórico no seu chatbot de IA favorito com nosso
                   prompt pronto e organize todos os períodos e pré-requisitos localmente.
                 </p>
               </div>

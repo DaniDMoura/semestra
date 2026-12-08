@@ -40,8 +40,8 @@ export function DashboardFocusCard({
       {/* Aulas de Hoje */}
       <section aria-label="Aulas de Hoje" className="flex flex-col gap-gutter-md">
         <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#22304C] text-on-navy px-3.5 py-1.5">
-            <MaterialIcon name="flare" className="text-[15px] text-[#D8E2FF]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-midnight-elevated text-on-navy px-3.5 py-1.5">
+            <MaterialIcon name="flare" className="text-[15px] text-midnight-ice" />
             <h2 className="font-label text-label-sm">
               Aulas de Hoje ·{' '}
               <span className="font-metric tabular-nums">
@@ -55,7 +55,7 @@ export function DashboardFocusCard({
               type="button"
               disabled={ocupado || encontrosPendentesHoje.length === 0}
               onClick={onFalteiDiaTodo}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1B36] text-[#B8C6EA] px-3 py-1.5 font-label text-label-sm hover:bg-[#22304C] hover:text-on-navy disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change"
+              className="inline-flex items-center gap-1.5 rounded-full bg-midnight-surface text-midnight-accent px-3 py-1.5 font-label text-label-sm hover:bg-midnight-elevated hover:text-on-navy disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change"
             >
               <MaterialIcon name="event_busy" className="text-[15px]" />
               <span>
@@ -66,17 +66,17 @@ export function DashboardFocusCard({
         </header>
 
         {aulasDeHoje.length === 0 ? (
-          <div className="rounded-xl bg-[#0B1B36] p-gutter-lg flex flex-col items-center text-center gap-gutter-xs">
-            <MaterialIcon name="event_available" className="text-[26px] text-[#B8C6EA]" />
+          <div className="rounded-xl bg-midnight-surface p-gutter-lg flex flex-col items-center text-center gap-gutter-xs">
+            <MaterialIcon name="event_available" className="text-[26px] text-midnight-accent" />
             <p className="font-title text-title-md text-on-navy">
               Nenhuma aula agendada para hoje.
             </p>
-            <p className="font-body text-body-sm text-[#B8C6EA]">
+            <p className="font-body text-body-sm text-midnight-accent">
               Aproveite para revisar conteúdos, adiantar trabalhos ou organizar sua agenda.
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y divide-[#22304C]">
+          <ul className="flex flex-col divide-y divide-midnight-elevated">
             {aulasDeHoje.map((aula) => {
               const faltaRegistrada = encontroJaRegistradoNaData(
                 aula.materia,
@@ -94,14 +94,14 @@ export function DashboardFocusCard({
                     href={`/materias/${aula.materia.id}`}
                     className="flex items-center gap-gutter-md min-w-0 flex-1 hover:opacity-85 transition-opacity duration-state-change"
                   >
-                    <div className="w-10 h-10 shrink-0 rounded-full bg-[#0B1B36] flex items-center justify-center text-[#D8E2FF]">
+                    <div className="w-10 h-10 shrink-0 rounded-full bg-midnight-surface flex items-center justify-center text-midnight-ice">
                       <MaterialIcon name={aula.materia.icone} className="text-[20px]" />
                     </div>
                     <div className="flex flex-col min-w-0">
                       <span className="font-title text-title-md text-on-navy truncate">
                         {aula.materia.nome}
                       </span>
-                      <span className="font-body text-body-sm text-[#B8C6EA] truncate">
+                      <span className="font-body text-body-sm text-midnight-accent truncate">
                         <span className="font-metric tabular-nums">
                           {aula.encontro.horarioInicio}
                         </span>{' '}
@@ -117,7 +117,7 @@ export function DashboardFocusCard({
                     <button
                       type="button"
                       disabled
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#D8E2FF] text-navy px-3 py-1.5 font-label text-label-sm"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full bg-midnight-ice text-navy px-3 py-1.5 font-label text-label-sm"
                     >
                       <MaterialIcon name="check" className="text-[15px]" />
                       <span>Registrada</span>
@@ -127,7 +127,7 @@ export function DashboardFocusCard({
                       type="button"
                       disabled={ocupado}
                       onClick={() => onRegistrarFalta(aula)}
-                      className="shrink-0 rounded-full bg-[#22304C] hover:bg-[#394764] text-on-navy px-3.5 py-1.5 font-label text-label-sm disabled:opacity-50 transition-colors duration-state-change"
+                      className="shrink-0 rounded-full bg-midnight-elevated hover:bg-navy-muted text-on-navy px-3.5 py-1.5 font-label text-label-sm disabled:opacity-50 transition-colors duration-state-change"
                     >
                       + Falta
                     </button>
@@ -142,18 +142,18 @@ export function DashboardFocusCard({
       {/* Onde focar agora — Blue-Toned Focus Radar Strip */}
       <section
         aria-label="Onde focar agora"
-        className="rounded-xl bg-[#0B1B36] p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm"
+        className="rounded-xl bg-midnight-surface p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-label text-label-sm text-[#9DABCD]">Onde focar agora</h2>
+          <h2 className="font-label text-label-sm text-midnight-subtle">Onde focar agora</h2>
           {alertasFoco.length === 0 ? (
-            <span className="font-label text-label-sm text-[#D8E2FF] shrink-0">Tudo em dia</span>
+            <span className="font-label text-label-sm text-midnight-ice shrink-0">Tudo em dia</span>
           ) : (
             <span
               className={`font-metric tabular-nums text-label-sm shrink-0 rounded-full px-2.5 py-0.5 ${
                 possuiAlertaErro
                   ? 'bg-dark-error-container text-dark-on-error-container'
-                  : 'bg-[#22304C] text-[#D8E2FF]'
+                  : 'bg-midnight-elevated text-midnight-ice'
               }`}
             >
               {alertasFoco.length} {alertasFoco.length === 1 ? 'alerta' : 'alertas'}
@@ -163,17 +163,17 @@ export function DashboardFocusCard({
 
         {alertasFoco.length === 0 ? (
           <div className="flex items-start gap-gutter-sm pt-1">
-            <MaterialIcon name="check_circle" className="text-[18px] text-[#D8E2FF] shrink-0 mt-0.5" />
+            <MaterialIcon name="check_circle" className="text-[18px] text-midnight-ice shrink-0 mt-0.5" />
             <div className="flex flex-col gap-0.5 min-w-0">
               <p className="font-title text-title-md text-on-navy">Tudo sob controle por aqui.</p>
-              <p className="font-body text-body-sm text-[#B8C6EA]">
+              <p className="font-body text-body-sm text-midnight-accent">
                 Nenhuma matéria com faltas críticas, média em risco ou avaliação nos próximos 7
                 dias.
               </p>
             </div>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y divide-[#22304C]/70">
+          <ul className="flex flex-col divide-y divide-midnight-elevated/70">
             {alertasFoco.map((alerta) => {
               const ehErro = alerta.severidade === 'error';
               return (
@@ -188,7 +188,7 @@ export function DashboardFocusCard({
                         className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center mt-0.5 ${
                           ehErro
                             ? 'bg-dark-error-container text-dark-error'
-                            : 'bg-[#22304C] text-[#D8E2FF]'
+                            : 'bg-midnight-elevated text-midnight-ice'
                         }`}
                       >
                         <MaterialIcon
@@ -197,12 +197,12 @@ export function DashboardFocusCard({
                         />
                       </span>
                       <div className="flex flex-col min-w-0">
-                        <span className="font-title text-title-md text-on-navy group-hover:text-[#D8E2FF] truncate transition-colors duration-state-change">
+                        <span className="font-title text-title-md text-on-navy group-hover:text-midnight-ice truncate transition-colors duration-state-change">
                           {alerta.materiaNome}
                         </span>
                         <span
                           className={`font-body text-body-sm ${
-                            ehErro ? 'text-dark-error font-semibold' : 'text-[#B8C6EA]'
+                            ehErro ? 'text-dark-error font-semibold' : 'text-midnight-accent'
                           }`}
                         >
                           {alerta.descricao}
@@ -211,7 +211,7 @@ export function DashboardFocusCard({
                     </div>
                     <MaterialIcon
                       name="arrow_forward"
-                      className="text-[18px] text-[#B8C6EA] group-hover:text-[#D8E2FF] shrink-0 transition-colors duration-state-change"
+                      className="text-[18px] text-midnight-accent group-hover:text-midnight-ice shrink-0 transition-colors duration-state-change"
                     />
                   </Link>
                 </li>

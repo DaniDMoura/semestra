@@ -405,4 +405,134 @@ describe('SemestraRepository — Migração IndexedDB v1→v2, Persistência v2 
     expect(recarregado.matrizCurricular?.itens).toHaveLength(2);
     expect(recarregado.materias.every((m) => Boolean(m.itemMatrizId))).toBe(true);
   });
+
+  it('auto-gera e vincula Matriz Curricular quando usuário v1.1 cria primeira matéria sem ter importado matriz', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'semestra-v11-auto-matriz-criar-materia';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    const inicial = await repo.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+    expect(inicial.matrizCurricular).toBeNull();
+
+    const materia = await repo.criarMateria({
+      semestreId: inicial.semestres[0].id,
+      nome: 'Algoritmos e Programação',
+      icone: 'code',
+      cargaHoraria: 60,
+      limiteFaltasPercentual: 25,
+      modoMedia: 'simples',
+      encontros: [],
+    });
+
+    expect(materia.itemMatrizId).toBeTruthy();
+
+    const estado = await repo.carregarEstado();
+    expect(estado.matrizCurricular).not.toBeNull();
+    expect(estado.matrizCurricular?.origem).toBe('auto');
+    expect(estado.matrizCurricular?.periodos).toEqual([{ numero: 1 }]);
+    expect(estado.matrizCurricular?.itens).toHaveLength(1);
+    expect(estado.matrizCurricular?.itens[0]).toMatchObject({
+      id: materia.itemMatrizId,
+      nome: 'Algoritmos e Programação',
+      cargaHoraria: 60,
+      periodo: 1,
+      optativa: false,
+    });
+  });
+
+  it('auto-gera e vincula Matriz Curricular ao lançar histórico rápido quando matrizCurricular é null', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'semestra-v11-auto-matriz-historico';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    await repo.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    const { materia } = await repo.lancarHistoricoRapido({
+      semestreNome: '2026.1',
+      nome: 'Cálculo I',
+      cargaHoraria: 60,
+      situacao: 'Aprovado',
+      notaFinal: 8.0,
+    });
+
+    expect(materia.itemMatrizId).toBeTruthy();
+
+    const estado = await repo.carregarEstado();
+    expect(estado.matrizCurricular).not.toBeNull();
+    expect(estado.matrizCurricular?.origem).toBe('auto');
+    expect(estado.matrizCurricular?.itens).toHaveLength(1);
+    expect(estado.matrizCurricular?.itens[0].id).toBe(materia.itemMatrizId);
+  });
+
+  it('auto-gera e persiste Matriz Curricular ao carregar estado v2 com matérias e matrizCurricular null', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'semestra-v11-auto-matriz-on-load';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    const backupSemMatriz: SemestraBackup = {
+      schemaVersion: 2,
+      exportedAt: '2026-12-08T12:00:00.000Z',
+      data: {
+        curso: {
+          faculdade: 'UFF',
+          nome: 'Engenharia de Software',
+          cargaHorariaTotal: 3200,
+          metaHorasComplementares: 0,
+          limiteFaltasPercentual: 25,
+          regrasAprovacao: { mediaDireta: 6, faixaVsMin: 4, notaMinimaVs: 6 },
+        },
+        preferencias: { tema: 'light', onboardingConcluido: true },
+        semestres: [
+          {
+            id: 'sem_1',
+            nome: '2026.2',
+            dataInicio: '2026-08-10',
+            dataFim: '2026-12-18',
+            ativo: true,
+            arquivado: false,
+            criadoEm: '2026-08-01T00:00:00.000Z',
+          },
+        ],
+        materias: [
+          {
+            id: 'mat_1',
+            semestreId: 'sem_1',
+            nome: 'Sistemas Operacionais',
+            icone: 'code',
+            cargaHoraria: 60,
+            limiteFaltasPercentual: 25,
+            modoMedia: 'simples',
+            situacao: 'Em curso',
+            encontros: [],
+            avaliacoes: [],
+            trabalhos: [],
+            faltas: [],
+            tarefas: [],
+          },
+        ],
+        matrizCurricular: null,
+        atividadesComplementares: [],
+      },
+    };
+
+    const carregado = await repo.importarSnapshot(backupSemMatriz);
+    expect(carregado.matrizCurricular).not.toBeNull();
+    expect(carregado.matrizCurricular?.origem).toBe('auto');
+    expect(carregado.matrizCurricular?.itens).toHaveLength(1);
+    expect(carregado.materias[0].itemMatrizId).toBe(carregado.matrizCurricular?.itens[0].id);
+  });
 });

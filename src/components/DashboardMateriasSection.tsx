@@ -16,8 +16,8 @@ interface DashboardMateriasSectionProps {
 
 const ICON_BADGE_TONES = [
   'bg-navy text-on-navy',
-  'bg-[#22304C] text-on-navy',
-  'bg-[#394764] text-on-navy',
+  'bg-midnight-elevated text-on-navy',
+  'bg-navy-muted text-on-navy',
 ];
 
 export function DashboardMateriasSection({
@@ -29,18 +29,18 @@ export function DashboardMateriasSection({
   if (materiasAtivas.length === 0) {
     return (
       <section aria-label="Minhas Matérias" className="flex flex-col gap-gutter-sm">
-        <div className="rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
-            <p className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE]">
+            <p className="font-title text-title-md text-bento-ink dark:text-nocturne-ink">
               Nenhuma matéria neste semestre
             </p>
-            <p className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+            <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
               Cadastre suas matérias para acompanhar encontros, faltas e notas em um só lugar.
             </p>
           </div>
           <Link
             href="/materias/nova"
-            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
           >
             <MaterialIcon name="add" className="text-[18px]" />
             <span>Cadastrar primeira matéria</span>
@@ -54,10 +54,10 @@ export function DashboardMateriasSection({
     return (
       <section aria-label="Minhas Matérias" className="flex flex-col gap-gutter-md">
         <div className="flex items-baseline justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-[#F2F1EE]">
+          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
             Minhas Matérias
           </h2>
-          <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+          <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-nocturne-muted">
             {materiasAtivas.length} {materiasAtivas.length === 1 ? 'ativa' : 'ativas'}
           </span>
         </div>
@@ -75,7 +75,7 @@ export function DashboardMateriasSection({
               <li key={materia.id}>
                 <Link
                   href={`/materias/${materia.id}`}
-                  className="flex flex-col gap-gutter-sm rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg hover:bg-white dark:hover:bg-[#23252A] transition-colors duration-state-change h-full justify-between"
+                  className="flex flex-col gap-gutter-sm rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg hover:bg-white dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change h-full justify-between"
                 >
                   <div className="flex items-center justify-between gap-gutter-md">
                     <div className="flex items-center gap-gutter-md min-w-0">
@@ -87,29 +87,29 @@ export function DashboardMateriasSection({
                         <MaterialIcon name={materia.icone} className="text-[20px]" />
                       </span>
                       <div className="flex flex-col min-w-0">
-                        <span className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE] truncate">
+                        <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
                           {materia.nome}
                         </span>
-                        <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] truncate">
+                        <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted truncate">
                           {formatarHoras(materia.cargaHoraria)}
                           {materia.professor ? ` · ${materia.professor}` : ''}
                         </span>
                       </div>
                     </div>
 
-                    <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-[#D8E2FF] shrink-0">
+                    <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-midnight-ice shrink-0">
                       {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant/50 dark:border-[#2C2E33] pt-gutter-sm">
+                  <div className="flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant/50 dark:border-nocturne-border pt-gutter-sm">
                     <span
                       className={`font-body text-body-sm ${
                         resumoFaltas.estourado
                           ? 'text-light-error dark:text-dark-error font-bold'
                           : faltasCriticas
                             ? 'text-light-warning dark:text-dark-warning font-bold'
-                            : 'text-[#59595E] dark:text-[#A1A1A6]'
+                            : 'text-bento-muted dark:text-nocturne-muted'
                       }`}
                     >
                       {resumoFaltas.estourado
@@ -136,14 +136,14 @@ export function DashboardMateriasSection({
   return (
     <section
       aria-label="Minhas Matérias"
-      className="rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg flex flex-col gap-gutter-sm"
+      className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col gap-gutter-sm"
     >
       <header className="flex items-center justify-between gap-gutter-sm">
         <div className="flex items-baseline gap-2">
-          <h2 className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+          <h2 className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
             Minhas Matérias
           </h2>
-          <span className="font-metric tabular-nums text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+          <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
             · {materiasAtivas.length} {materiasAtivas.length === 1 ? 'ativa' : 'ativas'}
           </span>
         </div>
@@ -152,14 +152,14 @@ export function DashboardMateriasSection({
           <button
             type="button"
             onClick={onExpandir}
-            className="font-label text-label-sm text-navy dark:text-[#B8C6EA] hover:underline shrink-0"
+            className="font-label text-label-sm text-navy dark:text-midnight-accent hover:underline shrink-0"
           >
             Expandir
           </button>
         )}
       </header>
 
-      <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33]">
+      <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
         {materiasAtivas.map((materia, index) => {
           const resumoFaltas = calcularResumoFaltas(materia);
           const mediaAtual = calcularMediaAtual(materia, regrasAprovacao);
@@ -184,10 +184,10 @@ export function DashboardMateriasSection({
                       <MaterialIcon name={materia.icone} className="text-[18px]" />
                     </span>
                     <div className="flex flex-col min-w-0">
-                      <span className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE] truncate">
+                      <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
                         {materia.nome}
                       </span>
-                      <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] truncate">
+                      <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted truncate">
                         {formatarHoras(materia.cargaHoraria)}
                         {materia.professor ? ` · ${materia.professor}` : ''}
                       </span>
@@ -200,7 +200,7 @@ export function DashboardMateriasSection({
                     >
                       {materia.situacao}
                     </span>
-                    <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-[#D8E2FF]">
+                    <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice">
                       {mediaAtual !== null ? `Média ${formatarNotaPtBr(mediaAtual)}` : 'Sem notas'}
                     </span>
                   </div>
@@ -213,7 +213,7 @@ export function DashboardMateriasSection({
                         ? 'text-light-error dark:text-dark-error font-bold'
                         : faltasCriticas
                           ? 'text-light-warning dark:text-dark-warning font-bold'
-                          : 'text-[#59595E] dark:text-[#A1A1A6]'
+                          : 'text-bento-muted dark:text-nocturne-muted'
                     }`}
                   >
                     {resumoFaltas.estourado

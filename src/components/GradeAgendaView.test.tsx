@@ -181,7 +181,7 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
     });
   });
 
-  it('expõe tabpanel acessível ao alternar Grade Semanal e Agenda e exibe painel lateral Próximas entregas na Grade', async () => {
+  it('expõe tabpanel acessível ao alternar Grade Semanal e Agenda e exibe painel lateral Próximos trabalhos na Grade', async () => {
     const user = userEvent.setup();
     await renderGradeDemo('ui-test-grade-stitch-v11', new Date(2026, 11, 2, 9, 0), 'grade');
 
@@ -192,8 +192,8 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
     expect(tabAgenda).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('tabpanel', { name: /Grade Semanal/i })).toBeInTheDocument();
 
-    // Painel lateral Próximas entregas (desktop Stitch) exibe próximas avaliações/entregas
-    const entregasAside = screen.getByRole('complementary', { name: /Próximas entregas/i });
+    // Painel lateral Próximos trabalhos (desktop Stitch) exibe próximas avaliações/trabalhos
+    const entregasAside = screen.getByRole('complementary', { name: /Próximos trabalhos/i });
     expect(within(entregasAside).getByText(/Modelagem ER & SQL/i)).toBeInTheDocument();
 
     // Alternar para Agenda atualiza aria-selected e exibe tabpanel Agenda

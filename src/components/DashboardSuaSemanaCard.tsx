@@ -24,13 +24,13 @@ export function DashboardSuaSemanaCard({ gradeSemanal }: DashboardSuaSemanaCardP
   return (
     <section
       aria-label="Sua semana"
-      className="rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg flex flex-col justify-between gap-gutter-md h-full"
+      className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-md h-full"
     >
       <header className="flex items-center justify-between gap-2">
-        <h2 className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+        <h2 className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
           Sua semana
         </h2>
-        <span className="font-metric tabular-nums text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+        <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
           {totalEncontros} {totalEncontros === 1 ? 'encontro' : 'encontros'}
         </span>
       </header>
@@ -45,12 +45,12 @@ export function DashboardSuaSemanaCard({ gradeSemanal }: DashboardSuaSemanaCardP
             horasDia === 0 ? 12 : Math.max(20, Math.round((horasDia / maxHorasDia) * 60));
 
           const barTone = dia.ehHoje
-            ? 'bg-navy dark:bg-[#D8E2FF]'
+            ? 'bg-navy dark:bg-midnight-ice'
             : horasDia === 0
-              ? 'bg-[#D5D4D0] dark:bg-[#2C2E33]'
+              ? 'bg-bento-surface-alt dark:bg-nocturne-border'
               : horasDia >= maxHorasDia * 0.7
-                ? 'bg-[#22304C] dark:bg-[#9DABCD]'
-                : 'bg-[#9DABCD] dark:bg-[#505E7D]';
+                ? 'bg-midnight-elevated dark:bg-midnight-subtle'
+                : 'bg-midnight-subtle dark:bg-midnight-muted';
 
           return (
             <div
@@ -75,8 +75,8 @@ export function DashboardSuaSemanaCard({ gradeSemanal }: DashboardSuaSemanaCardP
               <span
                 className={`font-label text-label-sm ${
                   dia.ehHoje
-                    ? 'text-navy dark:text-[#D8E2FF] font-bold'
-                    : 'text-[#59595E] dark:text-[#A1A1A6]'
+                    ? 'text-navy dark:text-midnight-ice font-bold'
+                    : 'text-bento-muted dark:text-nocturne-muted'
                 }`}
               >
                 {INICIAIS_DIAS[dia.diaSemana] ?? dia.nomeDia.charAt(0)}

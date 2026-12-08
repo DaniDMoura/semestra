@@ -72,15 +72,15 @@ export function GradeSemanalSection({
                   className={`rounded-2xl p-gutter-lg flex flex-col lg:flex-row lg:items-center gap-gutter-md transition-colors duration-state-change ${
                     ehHoje
                       ? 'bg-navy text-on-navy'
-                      : 'bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33]'
+                      : 'bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border'
                   }`}
                 >
                   {/* Day header / left timeline column */}
                   <div className="flex items-center justify-between lg:flex-col lg:items-start lg:justify-center lg:w-32 shrink-0 gap-gutter-xs">
                     <div className="flex items-center gap-gutter-sm lg:flex-col lg:items-start lg:gap-1">
                       {ehHoje && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#22304C] text-on-navy px-2.5 py-0.5 font-label text-label-sm uppercase">
-                          <MaterialIcon name="flare" className="text-[13px] text-[#D8E2FF]" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-midnight-elevated text-on-navy px-2.5 py-0.5 font-label text-label-sm uppercase">
+                          <MaterialIcon name="flare" className="text-[13px] text-midnight-ice" />
                           <span>HOJE</span>
                         </span>
                       )}
@@ -88,7 +88,7 @@ export function GradeSemanalSection({
                         className={`font-title text-title-md ${
                           ehHoje
                             ? 'text-on-navy'
-                            : 'text-[#0B0B0D] dark:text-[#F2F1EE]'
+                            : 'text-bento-ink dark:text-nocturne-ink'
                         }`}
                       >
                         {dia.nomeDia}
@@ -97,8 +97,8 @@ export function GradeSemanalSection({
                     <span
                       className={`font-metric text-metric-sm tabular-nums ${
                         ehHoje
-                          ? 'text-[#B8C6EA]'
-                          : 'text-[#59595E] dark:text-[#A1A1A6]'
+                          ? 'text-midnight-accent'
+                          : 'text-bento-muted dark:text-nocturne-muted'
                       }`}
                     >
                       {dia.totalHoras > 0 ? formatarHoras(dia.totalHoras) : 'Livre'}
@@ -111,8 +111,8 @@ export function GradeSemanalSection({
                       <p
                         className={`font-body text-body-sm py-1 ${
                           ehHoje
-                            ? 'text-[#B8C6EA]'
-                            : 'text-[#59595E] dark:text-[#A1A1A6]'
+                            ? 'text-midnight-accent'
+                            : 'text-bento-muted dark:text-nocturne-muted'
                         }`}
                       >
                         Sem encontros neste dia.
@@ -131,16 +131,16 @@ export function GradeSemanalSection({
                               onClick={() => onSelecionarBloco({ dia, bloco })}
                               className={`w-full text-left flex items-center justify-between gap-gutter-sm rounded-xl p-gutter-md transition-colors duration-state-change ${
                                 ehHoje
-                                  ? 'bg-[#0B1B36] hover:bg-[#22304C] text-on-navy'
-                                  : 'bg-light-surface-container-lowest dark:bg-[#0B0B0D] hover:bg-white dark:hover:bg-[#23252A] border border-light-outline-variant/40 dark:border-[#2C2E33]'
+                                  ? 'bg-midnight-surface hover:bg-midnight-elevated text-on-navy'
+                                  : 'bg-light-surface-container-lowest dark:bg-nocturne-canvas hover:bg-white dark:hover:bg-nocturne-surface-elevated border border-light-outline-variant/40 dark:border-nocturne-border'
                               }`}
                             >
                               <div className="flex items-center gap-gutter-sm min-w-0">
                                 <span
                                   className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${
                                     ehHoje
-                                      ? 'bg-[#22304C] text-[#D8E2FF]'
-                                      : 'bg-[#D8E2FF]/60 dark:bg-[#22304C] text-navy dark:text-[#B8C6EA]'
+                                      ? 'bg-midnight-elevated text-midnight-ice'
+                                      : 'bg-midnight-ice/60 dark:bg-midnight-elevated text-navy dark:text-midnight-accent'
                                   }`}
                                 >
                                   <MaterialIcon name={bloco.materia.icone} className="text-[18px]" />
@@ -150,7 +150,7 @@ export function GradeSemanalSection({
                                     className={`font-title text-title-md truncate ${
                                       ehHoje
                                         ? 'text-on-navy'
-                                        : 'text-[#0B0B0D] dark:text-[#F2F1EE]'
+                                        : 'text-bento-ink dark:text-nocturne-ink'
                                     }`}
                                   >
                                     {bloco.materia.nome}
@@ -158,8 +158,8 @@ export function GradeSemanalSection({
                                   <span
                                     className={`font-body text-body-sm truncate ${
                                       ehHoje
-                                        ? 'text-[#B8C6EA]'
-                                        : 'text-[#59595E] dark:text-[#A1A1A6]'
+                                        ? 'text-midnight-accent'
+                                        : 'text-bento-muted dark:text-nocturne-muted'
                                     }`}
                                   >
                                     {bloco.localExibicao}
@@ -170,8 +170,8 @@ export function GradeSemanalSection({
                                 <span
                                   className={`font-metric text-metric-sm tabular-nums ${
                                     ehHoje
-                                      ? 'text-[#D8E2FF]'
-                                      : 'text-navy dark:text-[#B8C6EA]'
+                                      ? 'text-midnight-ice'
+                                      : 'text-navy dark:text-midnight-accent'
                                   }`}
                                 >
                                   {bloco.encontro.horarioInicio}
@@ -179,8 +179,8 @@ export function GradeSemanalSection({
                                 <span
                                   className={`font-metric text-body-sm tabular-nums ${
                                     ehHoje
-                                      ? 'text-[#B8C6EA]'
-                                      : 'text-[#59595E] dark:text-[#A1A1A6]'
+                                      ? 'text-midnight-accent'
+                                      : 'text-bento-muted dark:text-nocturne-muted'
                                   }`}
                                 >
                                   {formatarHoras(bloco.encontro.duracaoHoras)}
@@ -198,24 +198,24 @@ export function GradeSemanalSection({
           </div>
         </section>
 
-        {/* Right 4 cols on desktop: Próximas entregas feed (Stitch desktop layout) */}
+        {/* Right 4 cols on desktop: Próximos trabalhos feed (Stitch desktop layout) */}
         <aside
-          aria-label="Próximas entregas"
+          aria-label="Próximos trabalhos"
           className="hidden lg:flex lg:col-span-4 flex-col gap-gutter-sm"
         >
           <div className="flex items-center justify-between px-1">
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-              Próximas entregas
+              Próximos trabalhos
             </h2>
-            <span className="font-metric tabular-nums text-body-sm text-navy dark:text-[#B8C6EA]">
+            <span className="font-metric tabular-nums text-body-sm text-navy dark:text-midnight-accent">
               {proximasEntregas.length}{' '}
               {proximasEntregas.length === 1 ? 'evento' : 'eventos'}
             </span>
           </div>
 
           {!destaqueEntrega ? (
-            <div className="rounded-2xl bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg">
-              <p className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+            <div className="rounded-2xl bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg">
+              <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                 Nenhuma avaliação, trabalho ou tarefa futura prevista.
               </p>
             </div>
@@ -223,18 +223,18 @@ export function GradeSemanalSection({
             <div className="flex flex-col gap-gutter-sm">
               <Link
                 href={`/materias/${destaqueEntrega.materiaId}`}
-                className="rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#EEEDE9] dark:text-[#0B0B0D] p-gutter-lg flex items-start justify-between gap-gutter-md hover:bg-white transition-colors duration-state-change border border-light-outline-variant/40"
+                className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-bento-surface dark:text-bento-ink p-gutter-lg flex items-start justify-between gap-gutter-md hover:bg-white transition-colors duration-state-change border border-light-outline-variant/40"
               >
                 <div className="flex flex-col gap-1 min-w-0">
                   {destaqueEntrega.data && (
-                    <span className="font-label text-label-sm bg-[#D8E2FF] text-navy px-2.5 py-0.5 rounded-full self-start font-metric tabular-nums">
+                    <span className="font-label text-label-sm bg-midnight-ice text-navy px-2.5 py-0.5 rounded-full self-start font-metric tabular-nums">
                       {formatarDataDDMM(destaqueEntrega.data)}
                     </span>
                   )}
-                  <span className="font-title text-title-md text-[#0B0B0D] pt-1 truncate">
+                  <span className="font-title text-title-md text-bento-ink pt-1 truncate">
                     {destaqueEntrega.titulo}
                   </span>
-                  <span className="font-body text-body-sm text-[#59595E] truncate">
+                  <span className="font-body text-body-sm text-bento-muted truncate">
                     {destaqueEntrega.materiaNome} · {destaqueEntrega.detalhe}
                   </span>
                 </div>
@@ -242,7 +242,7 @@ export function GradeSemanalSection({
               </Link>
 
               {demaisEntregas.length > 0 && (
-                <div className="rounded-2xl bg-light-surface-container-lowest dark:bg-[#18191C] border border-light-outline-variant/60 dark:border-[#2C2E33] px-gutter-lg py-1 flex flex-col divide-y divide-light-outline-variant/60 dark:divide-[#2C2E33]">
+                <div className="rounded-2xl bg-light-surface-container-lowest dark:bg-nocturne-surface border border-light-outline-variant/60 dark:border-nocturne-border px-gutter-lg py-1 flex flex-col divide-y divide-light-outline-variant/60 dark:divide-nocturne-border">
                   {demaisEntregas.map((item) => (
                     <Link
                       key={item.id}
@@ -250,15 +250,15 @@ export function GradeSemanalSection({
                       className="py-3 flex items-center justify-between gap-gutter-sm hover:opacity-80 transition-opacity duration-state-change"
                     >
                       <div className="flex flex-col min-w-0">
-                        <span className="font-body text-body-md text-light-on-surface dark:text-[#F2F1EE] truncate">
+                        <span className="font-body text-body-md text-light-on-surface dark:text-nocturne-ink truncate">
                           {item.titulo}
                         </span>
-                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6] truncate">
+                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
                           {item.materiaNome}
                         </span>
                       </div>
                       {item.data && (
-                        <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-[#B8C6EA] shrink-0">
+                        <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-accent shrink-0">
                           {formatarDataDDMM(item.data)}
                         </span>
                       )}
@@ -283,7 +283,7 @@ export function GradeSemanalSection({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-30 bg-[#0B0B0D]/60 flex items-end lg:items-center justify-center"
+            className="fixed inset-0 z-30 bg-bento-ink/60 flex items-end lg:items-center justify-center"
             onClick={() => onSelecionarBloco(null)}
           >
             <motion.div
@@ -291,19 +291,19 @@ export function GradeSemanalSection({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={SURFACE_TRANSITION}
-              className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-light-surface-container-lowest dark:bg-[#18191C] border-t lg:border border-light-outline-variant dark:border-[#2C2E33] p-gutter-xl flex flex-col gap-gutter-lg"
+              className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-light-surface-container-lowest dark:bg-nocturne-surface border-t lg:border border-light-outline-variant dark:border-nocturne-border p-gutter-xl flex flex-col gap-gutter-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-gutter-md">
                 <div className="flex items-center gap-gutter-md min-w-0">
-                  <div className="w-10 h-10 shrink-0 rounded-full bg-[#D8E2FF]/70 dark:bg-[#22304C] flex items-center justify-center text-navy dark:text-[#D8E2FF]">
+                  <div className="w-10 h-10 shrink-0 rounded-full bg-midnight-ice/70 dark:bg-midnight-elevated flex items-center justify-center text-navy dark:text-midnight-ice">
                     <MaterialIcon name={blocoSelecionado.bloco.materia.icone} className="text-[20px]" />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <h2 className="font-headline text-headline-md text-light-on-surface dark:text-[#F2F1EE] truncate">
+                    <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink truncate">
                       {blocoSelecionado.bloco.materia.nome}
                     </h2>
-                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                       {blocoSelecionado.dia.nomeDia} ({formatarDataDDMM(blocoSelecionado.dia.dataISO)}) ·{' '}
                       <span className="font-metric tabular-nums">
                         {blocoSelecionado.bloco.encontro.horarioInicio}
@@ -313,7 +313,7 @@ export function GradeSemanalSection({
                         {formatarHoras(blocoSelecionado.bloco.encontro.duracaoHoras)}
                       </span>
                     </span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                       {blocoSelecionado.bloco.localExibicao}
                     </span>
                   </div>
@@ -323,7 +323,7 @@ export function GradeSemanalSection({
                   type="button"
                   aria-label="Fechar painel do encontro"
                   onClick={() => onSelecionarBloco(null)}
-                  className="w-9 h-9 shrink-0 rounded-full bg-light-surface-container-high dark:bg-[#23252A] flex items-center justify-center text-light-on-surface-variant dark:text-[#F2F1EE] hover:opacity-80 transition-opacity duration-state-change"
+                  className="w-9 h-9 shrink-0 rounded-full bg-light-surface-container-high dark:bg-nocturne-surface-elevated flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-ink hover:opacity-80 transition-opacity duration-state-change"
                 >
                   <MaterialIcon name="close" className="text-[20px]" />
                 </button>
@@ -333,7 +333,7 @@ export function GradeSemanalSection({
                 <Link
                   href={`/materias/${blocoSelecionado.bloco.materia.id}`}
                   onClick={() => onSelecionarBloco(null)}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-gutter-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
                 >
                   <MaterialIcon name="menu_book" className="text-[20px]" />
                   <span>Abrir matéria</span>
@@ -342,7 +342,7 @@ export function GradeSemanalSection({
                 <button
                   type="button"
                   onClick={() => void onMarcarFaltaNoBloco()}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-gutter-lg py-gutter-md font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container/30 dark:hover:bg-dark-error-container/30 transition-colors duration-state-change"
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-gutter-lg py-gutter-md font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container/30 dark:hover:bg-dark-error-container/30 transition-colors duration-state-change"
                 >
                   <MaterialIcon name="event_busy" className="text-[20px]" />
                   <span>Marcar falta neste dia</span>
@@ -363,7 +363,7 @@ export function GradeSemanalSection({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={SURFACE_TRANSITION}
-            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2.5rem)] max-w-md rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
+            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2.5rem)] max-w-md rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
           >
             <span className="font-body text-body-sm">{toastFalta.mensagem}</span>
             <button

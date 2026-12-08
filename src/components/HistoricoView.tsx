@@ -44,9 +44,9 @@ function corNotaHistorico(materia: Materia): string {
     return 'text-light-error dark:text-dark-error';
   }
   if (materia.situacao === 'Aprovado' || materia.situacao === 'Aprovado via VS') {
-    return 'text-navy dark:text-[#D8E2FF]';
+    return 'text-navy dark:text-midnight-ice';
   }
-  return 'text-light-on-surface-variant dark:text-[#A1A1A6]';
+  return 'text-light-on-surface-variant dark:text-nocturne-muted';
 }
 
 export function HistoricoView() {
@@ -59,8 +59,15 @@ export function HistoricoView() {
   } = useSemestra();
 
   const resumo = useMemo(
-    () => calcularResumoHistorico(state.curso, state.semestres, state.materias),
-    [state.curso, state.semestres, state.materias],
+    () =>
+      calcularResumoHistorico(
+        state.curso,
+        state.semestres,
+        state.materias,
+        undefined,
+        state.atividadesComplementares,
+      ),
+    [state.curso, state.semestres, state.materias, state.atividadesComplementares],
   );
 
   const materiasSemestreAtivo = useMemo(
@@ -205,17 +212,17 @@ export function HistoricoView() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Page Header */}
-      <header className="flex items-end justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-[#2C2E33] pb-gutter-md">
+      <header className="flex items-end justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
         <div className="flex flex-col gap-0.5">
           {subtituloHeader && (
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
               {subtituloHeader}
             </span>
           )}
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-[#F2F1EE]">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-nocturne-ink">
             Histórico &amp; CR
           </h1>
-          <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+          <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-nocturne-muted">
             {formatarHoras(resumo.progressoCurso.horasConcluidas)} /{' '}
             {formatarHoras(resumo.progressoCurso.cargaHorariaTotal)} (
             {resumo.progressoCurso.percentualConcluido}%)
@@ -225,7 +232,7 @@ export function HistoricoView() {
         <button
           type="button"
           onClick={abrirRapido}
-          className="hidden lg:inline-flex items-center gap-gutter-xs rounded-full bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/60 dark:border-[#2C2E33] px-gutter-lg py-gutter-sm font-label text-label-lg text-navy dark:text-[#D8E2FF] hover:bg-white dark:hover:bg-[#23252A] transition-colors duration-state-change"
+          className="hidden lg:inline-flex items-center gap-gutter-xs rounded-full bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/60 dark:border-nocturne-border px-gutter-lg py-gutter-sm font-label text-label-lg text-navy dark:text-midnight-ice hover:bg-white dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change"
         >
           <MaterialIcon name="history_edu" className="text-[18px]" />
           <span>Lançar histórico rápido</span>
@@ -240,13 +247,13 @@ export function HistoricoView() {
           className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm items-stretch"
         >
           {/* Bento Metric 1: CR Acumulado */}
-          <article className="sm:col-span-5 rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <article className="sm:col-span-5 rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-xs">
-              <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                 CR acumulado
               </span>
               {resumo.variacaoCrAnterior !== null && resumo.semestreAnteriorNome && (
-                <span className="inline-flex items-center rounded-full bg-[#D8E2FF] text-navy dark:bg-[#22304C] dark:text-[#D8E2FF] px-2.5 py-0.5 font-metric tabular-nums text-label-sm">
+                <span className="inline-flex items-center rounded-full bg-midnight-ice text-navy dark:bg-midnight-elevated dark:text-midnight-ice px-2.5 py-0.5 font-metric tabular-nums text-label-sm">
                   {formatarVariacaoCr(resumo.variacaoCrAnterior)} vs {resumo.semestreAnteriorNome}
                 </span>
               )}
@@ -255,11 +262,11 @@ export function HistoricoView() {
             <div className="flex flex-col gap-1 py-gutter-xs">
               <span
                 data-testid="cr-geral-valor"
-                className="font-metric tabular-nums text-[38px] leading-[42px] font-medium text-[#0B0B0D] dark:text-[#F2F1EE]"
+                className="font-metric tabular-nums text-[38px] leading-[42px] font-medium text-bento-ink dark:text-nocturne-ink"
               >
                 {resumo.crGeral !== null ? formatarNotaPtBr(resumo.crGeral, 2) : '—'}
               </span>
-              <span className="font-metric tabular-nums text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+              <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
                 {resumo.totalMateriasConcluidas}{' '}
                 {resumo.totalMateriasConcluidas === 1 ? 'matéria concluída' : 'matérias concluídas'}{' '}
                 · {resumo.progressoCurso.percentualConcluido}% do curso
@@ -280,8 +287,8 @@ export function HistoricoView() {
         >
           <div className="flex items-start justify-between gap-gutter-sm">
             <div className="flex flex-col gap-gutter-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22304C] text-on-navy px-3 py-1 self-start">
-                <MaterialIcon name="flare" className="text-[14px] text-[#D8E2FF]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-midnight-elevated text-on-navy px-3 py-1 self-start">
+                <MaterialIcon name="flare" className="text-[14px] text-midnight-ice" />
                 <span className="font-label text-label-sm">Semestre Ativo</span>
               </span>
               <h2 className="font-metric tabular-nums text-metric-lg text-on-navy pt-1">
@@ -289,7 +296,7 @@ export function HistoricoView() {
               </h2>
             </div>
             {semestreAtivo && (
-              <span className="rounded-full px-3 py-1 font-label text-label-sm bg-[#0B1B36] text-[#D8E2FF]">
+              <span className="rounded-full px-3 py-1 font-label text-label-sm bg-midnight-surface text-midnight-ice">
                 Em andamento
               </span>
             )}
@@ -297,7 +304,7 @@ export function HistoricoView() {
 
           {semestreAtivo ? (
             <>
-              <p className="font-body text-body-sm text-[#B8C6EA]">
+              <p className="font-body text-body-sm text-midnight-accent">
                 {materiasSemestreAtivo.length}{' '}
                 {materiasSemestreAtivo.length === 1 ? 'matéria' : 'matérias'} ·{' '}
                 {formatarHoras(horasSemestreAtivo)} · Termina em{' '}
@@ -306,14 +313,14 @@ export function HistoricoView() {
 
               <Link
                 href="/semestres/fechar"
-                className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-[#EEEDE9] text-[#0B0B0D] px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-white transition-colors duration-state-change"
+                className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-bento-surface text-bento-ink px-gutter-lg py-gutter-md font-label text-label-lg hover:bg-white transition-colors duration-state-change"
               >
                 <MaterialIcon name="task_alt" className="text-[18px]" />
                 <span>Fechar Semestre / Iniciar Novo</span>
               </Link>
             </>
           ) : (
-            <p className="font-body text-body-sm text-[#B8C6EA]">
+            <p className="font-body text-body-sm text-midnight-accent">
               Nenhum semestre ativo encontrado.
             </p>
           )}
@@ -325,7 +332,7 @@ export function HistoricoView() {
         <button
           type="button"
           onClick={abrirRapido}
-          className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-outline-variant/60 dark:border-[#2C2E33] bg-[#EEEDE9] dark:bg-[#18191C] px-gutter-lg py-gutter-md font-label text-label-lg text-navy dark:text-[#D8E2FF] hover:bg-white dark:hover:bg-[#23252A] transition-colors duration-state-change"
+          className="w-full flex items-center justify-center gap-gutter-xs rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface px-gutter-lg py-gutter-md font-label text-label-lg text-navy dark:text-midnight-ice hover:bg-white dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change"
         >
           <MaterialIcon name="history_edu" className="text-[20px]" />
           <span>+ Lançar histórico rápido</span>
@@ -340,22 +347,22 @@ export function HistoricoView() {
           className="lg:col-span-8 flex flex-col gap-gutter-md"
         >
           <div className="flex items-baseline justify-between px-1">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-[#F2F1EE]">
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
               Semestres Anteriores
             </h2>
-            <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+            <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-nocturne-muted">
               {resumo.semestresArquivados.length}{' '}
               {resumo.semestresArquivados.length === 1 ? 'arquivado' : 'arquivados'}
             </span>
           </div>
 
           {resumo.semestresArquivados.length === 0 ? (
-            <div className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-[#EEEDE9] dark:bg-[#18191C] p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <div className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
               <MaterialIcon
                 name="school"
-                className="text-[32px] text-light-on-surface-variant dark:text-[#A1A1A6]"
+                className="text-[32px] text-light-on-surface-variant dark:text-nocturne-muted"
               />
-              <p className="font-body text-body-md text-light-on-surface-variant dark:text-[#A1A1A6]">
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-nocturne-muted">
                 Nenhum semestre arquivado ainda. Use <strong>Lançar histórico rápido</strong> para
                 registrar matérias cursadas anteriormente.
               </p>
@@ -367,19 +374,19 @@ export function HistoricoView() {
                 return (
                   <article
                     key={item.semestre.id}
-                    className="rounded-2xl border border-light-outline-variant/50 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] overflow-hidden"
+                    className="rounded-2xl border border-light-outline-variant/50 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface overflow-hidden"
                   >
                     <button
                       type="button"
                       aria-expanded={aberto}
                       onClick={() => alternarAcordeao(item.semestre.id)}
-                      className="w-full flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md bg-[#EEEDE9]/70 dark:bg-[#18191C] text-left hover:bg-[#EEEDE9] dark:hover:bg-[#23252A] transition-colors duration-state-change"
+                      className="w-full flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md bg-bento-surface/70 dark:bg-nocturne-surface text-left hover:bg-bento-surface dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-baseline gap-gutter-xs sm:gap-gutter-md min-w-0">
-                        <span className="font-metric tabular-nums text-title-lg text-navy dark:text-[#F2F1EE]">
+                        <span className="font-metric tabular-nums text-title-lg text-navy dark:text-nocturne-ink">
                           {item.semestre.nome}
                         </span>
-                        <span className="font-metric tabular-nums text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+                        <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
                           {item.totalMaterias}{' '}
                           {item.totalMaterias === 1 ? 'matéria' : 'matérias'} ·{' '}
                           {formatarHoras(item.horasConcluidas)} · CR{' '}
@@ -389,7 +396,7 @@ export function HistoricoView() {
                       <motion.span
                         animate={{ rotate: aberto ? 180 : 0 }}
                         transition={{ duration: 0.16, ease: 'easeOut' }}
-                        className="shrink-0 flex items-center text-[#59595E] dark:text-[#A1A1A6]"
+                        className="shrink-0 flex items-center text-bento-muted dark:text-nocturne-muted"
                       >
                         <MaterialIcon name="expand_more" className="text-[22px]" />
                       </motion.span>
@@ -403,11 +410,11 @@ export function HistoricoView() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-                          className="overflow-hidden border-t border-light-outline-variant/50 dark:border-[#2C2E33]"
+                          className="overflow-hidden border-t border-light-outline-variant/50 dark:border-nocturne-border"
                         >
-                          <div className="divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33]">
+                          <div className="divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
                             {item.materias.length === 0 ? (
-                              <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                              <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                                 Nenhuma matéria registrada neste semestre.
                               </p>
                             ) : (
@@ -417,11 +424,11 @@ export function HistoricoView() {
                                   className="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
                                 >
                                   <div className="flex flex-col gap-gutter-xs min-w-0">
-                                    <span className="font-title text-title-md text-light-on-surface dark:text-[#F2F1EE] truncate">
+                                    <span className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink truncate">
                                       {materia.nome}
                                     </span>
                                     <div className="flex items-center gap-gutter-sm flex-wrap">
-                                      <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+                                      <span className="font-metric tabular-nums text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
                                         {formatarHoras(materia.cargaHoraria)}
                                       </span>
                                       <span
@@ -448,7 +455,7 @@ export function HistoricoView() {
                                       type="button"
                                       aria-label={`Editar ${materia.nome}`}
                                       onClick={() => abrirEdicao(materia)}
-                                      className="w-8 h-8 rounded-full border border-light-outline-variant dark:border-[#2C2E33] flex items-center justify-center text-light-on-surface-variant dark:text-[#A1A1A6] hover:text-navy dark:hover:text-[#D8E2FF] transition-colors duration-state-change"
+                                      className="w-8 h-8 rounded-full border border-light-outline-variant dark:border-nocturne-border flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-muted hover:text-navy dark:hover:text-midnight-ice transition-colors duration-state-change"
                                     >
                                       <MaterialIcon name="edit" className="text-[16px]" />
                                     </button>
@@ -456,7 +463,7 @@ export function HistoricoView() {
                                       type="button"
                                       aria-label={`Excluir ${materia.nome}`}
                                       onClick={() => void excluirMateria(materia.id)}
-                                      className="w-8 h-8 rounded-full border border-light-outline-variant dark:border-[#2C2E33] flex items-center justify-center text-light-on-surface-variant dark:text-[#A1A1A6] hover:text-light-error dark:hover:text-dark-error transition-colors duration-state-change"
+                                      className="w-8 h-8 rounded-full border border-light-outline-variant dark:border-nocturne-border flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-muted hover:text-light-error dark:hover:text-dark-error transition-colors duration-state-change"
                                     >
                                       <MaterialIcon name="delete" className="text-[16px]" />
                                     </button>
@@ -478,29 +485,29 @@ export function HistoricoView() {
         {/* Right 4 cols: Integralização Breakdown (Stitch v1.1 Bento Card) */}
         <section
           aria-label="Integralização"
-          className="lg:col-span-4 rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg flex flex-col gap-gutter-md"
+          className="lg:col-span-4 rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col gap-gutter-md"
         >
           <div className="flex items-center justify-between gap-gutter-sm">
-            <h2 className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE]">
+            <h2 className="font-title text-title-md text-bento-ink dark:text-nocturne-ink">
               Integralização
             </h2>
-            <span className="font-label text-label-sm font-metric tabular-nums bg-[#D8E2FF] text-navy dark:bg-[#22304C] dark:text-[#D8E2FF] px-2.5 py-0.5 rounded-full">
+            <span className="font-label text-label-sm font-metric tabular-nums bg-midnight-ice text-navy dark:bg-midnight-elevated dark:text-midnight-ice px-2.5 py-0.5 rounded-full">
               {resumo.progressoCurso.percentualConcluido}%
             </span>
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-metric tabular-nums text-metric-lg text-[#0B0B0D] dark:text-[#F2F1EE]">
+              <span className="font-metric tabular-nums text-metric-lg text-bento-ink dark:text-nocturne-ink">
                 {formatarHoras(resumo.progressoCurso.horasConcluidas)}
               </span>
-              <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                 de {formatarHoras(resumo.progressoCurso.cargaHorariaTotal)}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-[#D5D4D0] dark:bg-[#0B0B0D] overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-bento-surface-alt dark:bg-nocturne-canvas overflow-hidden">
               <motion.div
-                className="h-full rounded-full bg-navy dark:bg-[#B8C6EA]"
+                className="h-full rounded-full bg-navy dark:bg-midnight-accent"
                 initial={{ width: 0 }}
                 animate={{ width: `${percentualBarra}%` }}
                 transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
@@ -508,28 +515,28 @@ export function HistoricoView() {
             </div>
           </div>
 
-          <div className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-[#2C2E33] pt-1">
+          <div className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-nocturne-border pt-1">
             <div className="py-2.5 flex items-center justify-between">
-              <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                 Matérias concluídas
               </span>
-              <span className="font-metric tabular-nums text-metric-sm text-[#0B0B0D] dark:text-[#F2F1EE]">
+              <span className="font-metric tabular-nums text-metric-sm text-bento-ink dark:text-nocturne-ink">
                 {resumo.totalMateriasConcluidas}
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                 Horas faltantes
               </span>
-              <span className="font-metric tabular-nums text-metric-sm text-[#0B0B0D] dark:text-[#F2F1EE]">
+              <span className="font-metric tabular-nums text-metric-sm text-bento-ink dark:text-nocturne-ink">
                 {formatarHoras(resumo.progressoCurso.horasFaltantes)}
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                 Carga horária total
               </span>
-              <span className="font-metric tabular-nums text-metric-sm text-[#0B0B0D] dark:text-[#F2F1EE]">
+              <span className="font-metric tabular-nums text-metric-sm text-bento-ink dark:text-nocturne-ink">
                 {formatarHoras(resumo.progressoCurso.cargaHorariaTotal)}
               </span>
             </div>

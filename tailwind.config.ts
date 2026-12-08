@@ -21,6 +21,26 @@ const config: Config = {
         'subject-teal': '#0F766E',
         'subject-crimson': '#B91C1C',
 
+        // Stitch v1.1 — Bento (Light) & Nocturne (Dark) Neutrals
+        'bento-surface': '#EEEDE9',
+        'bento-surface-alt': '#D5D4D0',
+        'bento-ink': '#0B0B0D',
+        'bento-muted': '#59595E',
+        'nocturne-canvas': '#0B0B0D',
+        'nocturne-surface': '#18191C',
+        'nocturne-surface-elevated': '#23252A',
+        'nocturne-border': '#2C2E33',
+        'nocturne-ink': '#F2F1EE',
+        'nocturne-muted': '#A1A1A6',
+
+        // Stitch v1.1 — Midnight Blue Hero & Accent Scale
+        'midnight-surface': '#0B1B36',
+        'midnight-elevated': '#22304C',
+        'midnight-muted': '#505E7D',
+        'midnight-subtle': '#9DABCD',
+        'midnight-accent': '#B8C6EA',
+        'midnight-ice': '#D8E2FF',
+
         // Light Mode Tokens
         'light-background': '#FBF8FB',
         'light-surface': '#FBF8FB',

@@ -234,7 +234,7 @@ describe('Backup JSON — Validação v2, Normalização v1→v2, Resumo e Armaz
       nomeCurso: 'Engenharia de Software',
       totalSemestres: 2,
       totalMaterias: 2,
-      horasConcluidas: 60,
+      horasConcluidas: 80,
       exportedAt: '2026-12-08T12:00:00.000Z',
     });
   });
@@ -364,7 +364,7 @@ describe('Backup JSON — Validação v2, Normalização v1→v2, Resumo e Armaz
 
     expect(resumo.totalSemestres).toBe(2);
     expect(resumo.totalMaterias).toBe(2);
-    expect(resumo.horasConcluidas).toBe(60);
+    expect(resumo.horasConcluidas).toBe(80);
     expect(resumo.totalAvaliacoes).toBe(1);
     expect(resumo.totalFaltas).toBe(1);
     expect(resumo.totalTarefas).toBe(1);

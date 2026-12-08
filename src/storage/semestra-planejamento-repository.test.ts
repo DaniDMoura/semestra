@@ -213,4 +213,47 @@ describe('Repositório — Planejamento da Matriz e Matrícula em 1 Clique', () 
     expect(itemBd?.planejada).toBe(false);
     expect(itemBd?.semestrePlanejado).toBeUndefined();
   });
+
+  it('limpa planejada e semestrePlanejado atomicamente ao matricular item planejado via criarMateria, sem reverter para Planejada se depois for Trancado ou Reprovado', async () => {
+    const idb = new IDBFactory();
+    const repo = createSemestraRepository({ indexedDB: idb, dbName: 'repo-plan-criar-mat' });
+    await repo.importarSnapshot(criarSnapshotComMatriz());
+
+    await repo.atualizarPlanejamentoItemMatriz('item_bd', {
+      planejada: true,
+      semestrePlanejado: '2026.2',
+    });
+
+    const materia = await repo.criarMateria({
+      semestreId: 'sem_1',
+      itemMatrizId: 'item_bd',
+      nome: 'Banco de Dados',
+      icone: 'database',
+      cargaHoraria: 60,
+      limiteFaltasPercentual: 25,
+      modoMedia: 'simples',
+      encontros: [],
+    });
+
+    const estadoAposCriar = await repo.carregarEstado();
+    const itemBd = estadoAposCriar.matrizCurricular?.itens.find((i) => i.id === 'item_bd');
+    expect(itemBd?.planejada).toBe(false);
+    expect(itemBd?.semestrePlanejado).toBeUndefined();
+
+    // Se a matéria depois for Trancada ou Reprovada, o item NÃO deve voltar para Planejada
+    await repo.atualizarRegistroHistorico(materia.id, { situacao: 'Trancado', notaFinal: null });
+    const estadoAposTrancar = await repo.carregarEstado();
+    const itemAposTrancar = estadoAposTrancar.matrizCurricular?.itens.find(
+      (i) => i.id === 'item_bd',
+    );
+    expect(itemAposTrancar?.planejada).toBe(false);
+    expect(itemAposTrancar?.semestrePlanejado).toBeUndefined();
+
+    const { resolverItensMatriz } = await import('@/domain/matriz');
+    const resolvido = resolverItensMatriz(
+      estadoAposTrancar.matrizCurricular!.itens,
+      estadoAposTrancar.materias,
+    ).get('item_bd');
+    expect(resolvido?.status).toBe('disponivel');
+  });
 });

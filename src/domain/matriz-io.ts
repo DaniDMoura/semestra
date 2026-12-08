@@ -1,3 +1,4 @@
+import { analisarCiclosPreRequisitos } from './matriz';
 import { normalizarNomeMateria } from './matriz-migration';
 import { Curso, ItemMatriz, Materia, MatrizCurricular, PeriodoMatriz } from './types';
 
@@ -184,51 +185,12 @@ function validarListaMaterias(
 }
 
 function detectarCiclosPreRequisitos(itens: ItemMatriz[]): string[] {
-  const itemPorId = new Map<string, ItemMatriz>();
-  for (const item of itens) {
-    itemPorId.set(item.id, item);
-  }
-
-  // 0 = não visitado, 1 = visitando (na pilha), 2 = concluído
-  const estado = new Map<string, 0 | 1 | 2>();
-  const caminho: string[] = [];
-  const errosCiclo: string[] = [];
-  const ciclosRegistrados = new Set<string>();
-
-  function dfs(id: string) {
-    estado.set(id, 1);
-    caminho.push(id);
-
-    const item = itemPorId.get(id);
-    if (item) {
-      for (const prereqId of item.preRequisitos) {
-        const est = estado.get(prereqId) ?? 0;
-        if (est === 1) {
-          const inicio = caminho.indexOf(prereqId);
-          const cicloIds = [...caminho.slice(inicio), prereqId];
-          const chaveCanon = [...cicloIds].sort().join('|');
-          if (!ciclosRegistrados.has(chaveCanon)) {
-            ciclosRegistrados.add(chaveCanon);
-            const nomes = cicloIds.map((cid) => itemPorId.get(cid)?.nome ?? cid);
-            errosCiclo.push(`Ciclo de pré-requisitos detectado envolvendo: ${nomes.join(' → ')}.`);
-          }
-        } else if (est === 0) {
-          dfs(prereqId);
-        }
-      }
-    }
-
-    caminho.pop();
-    estado.set(id, 2);
-  }
-
-  for (const item of itens) {
-    if ((estado.get(item.id) ?? 0) === 0) {
-      dfs(item.id);
-    }
-  }
-
-  return errosCiclo;
+  const itemPorId = new Map<string, ItemMatriz>(itens.map((item) => [item.id, item]));
+  const { ciclos } = analisarCiclosPreRequisitos(itens);
+  return ciclos.map((cicloIds) => {
+    const nomes = cicloIds.map((cid) => itemPorId.get(cid)?.nome ?? cid);
+    return `Ciclo de pré-requisitos detectado envolvendo: ${nomes.join(' → ')}.`;
+  });
 }
 
 export function analisarJsonMatrizCurricular(

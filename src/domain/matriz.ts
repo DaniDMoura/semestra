@@ -16,13 +16,24 @@ export type StatusItemMatriz =
 
 export type FiltroStatusMatriz = 'todas' | StatusItemMatriz;
 
+export const ROTULO_STATUS_ITEM_MATRIZ: Record<
+  StatusItemMatriz,
+  { singular: string; plural: string }
+> = {
+  concluida: { singular: 'Concluída', plural: 'Concluídas' },
+  em_curso: { singular: 'Em curso', plural: 'Em curso' },
+  planejada: { singular: 'Planejada', plural: 'Planejadas' },
+  disponivel: { singular: 'Disponível', plural: 'Disponíveis' },
+  bloqueada: { singular: 'Bloqueada', plural: 'Bloqueadas' },
+};
+
 export const FILTROS_STATUS_MATRIZ: readonly { id: FiltroStatusMatriz; label: string }[] = [
   { id: 'todas', label: 'Todas' },
-  { id: 'disponivel', label: 'Disponíveis' },
-  { id: 'em_curso', label: 'Em curso' },
-  { id: 'planejada', label: 'Planejadas' },
-  { id: 'bloqueada', label: 'Bloqueadas' },
-  { id: 'concluida', label: 'Concluídas' },
+  { id: 'disponivel', label: ROTULO_STATUS_ITEM_MATRIZ.disponivel.plural },
+  { id: 'em_curso', label: ROTULO_STATUS_ITEM_MATRIZ.em_curso.plural },
+  { id: 'planejada', label: ROTULO_STATUS_ITEM_MATRIZ.planejada.plural },
+  { id: 'bloqueada', label: ROTULO_STATUS_ITEM_MATRIZ.bloqueada.plural },
+  { id: 'concluida', label: ROTULO_STATUS_ITEM_MATRIZ.concluida.plural },
 ];
 
 export type TipoResumoPeriodo =
@@ -69,8 +80,20 @@ function selecionarMateriaAtiva(materias: Materia[]): Materia | undefined {
   return materias.find((m) => m.situacao === 'Em curso' || m.situacao === 'Em VS');
 }
 
-function detectarNosEmCiclo(itemPorId: Map<string, ItemMatriz>): Set<string> {
-  const emCiclo = new Set<string>();
+export interface AnaliseCiclosPreRequisitos {
+  nosEmCiclo: Set<string>;
+  ciclos: string[][];
+}
+
+export function analisarCiclosPreRequisitos(itens: ItemMatriz[]): AnaliseCiclosPreRequisitos {
+  const itemPorId = new Map<string, ItemMatriz>();
+  for (const item of itens) {
+    itemPorId.set(item.id, item);
+  }
+
+  const nosEmCiclo = new Set<string>();
+  const ciclos: string[][] = [];
+  const ciclosRegistrados = new Set<string>();
   const estado = new Map<string, 'visitando' | 'visitado'>();
   const caminho: string[] = [];
 
@@ -85,8 +108,14 @@ function detectarNosEmCiclo(itemPorId: Map<string, ItemMatriz>): Set<string> {
         const estadoVizinho = estado.get(prereqId);
         if (estadoVizinho === 'visitando') {
           const inicioCiclo = caminho.indexOf(prereqId);
+          const cicloIds = [...caminho.slice(inicioCiclo), prereqId];
           for (let i = inicioCiclo; i < caminho.length; i++) {
-            emCiclo.add(caminho[i]);
+            nosEmCiclo.add(caminho[i]);
+          }
+          const chaveCanon = [...cicloIds].sort().join('|');
+          if (!ciclosRegistrados.has(chaveCanon)) {
+            ciclosRegistrados.add(chaveCanon);
+            ciclos.push(cicloIds);
           }
         } else if (!estadoVizinho) {
           dfs(prereqId);
@@ -98,13 +127,13 @@ function detectarNosEmCiclo(itemPorId: Map<string, ItemMatriz>): Set<string> {
     estado.set(id, 'visitado');
   }
 
-  for (const id of itemPorId.keys()) {
-    if (!estado.has(id)) {
-      dfs(id);
+  for (const item of itens) {
+    if (!estado.has(item.id)) {
+      dfs(item.id);
     }
   }
 
-  return emCiclo;
+  return { nosEmCiclo, ciclos };
 }
 
 export function resolverItensMatriz(
@@ -144,7 +173,7 @@ export function resolverItensMatriz(
     }
   }
 
-  const nosEmCiclo = detectarNosEmCiclo(itemPorId);
+  const { nosEmCiclo } = analisarCiclosPreRequisitos(itens);
   const resultado = new Map<string, ItemMatrizResolvido>();
 
   for (const item of itens) {
@@ -284,44 +313,30 @@ export function validarPreRequisitosSemCiclo(
   const itemPorId = new Map<string, ItemMatriz>(itens.map((i) => [i.id, i]));
   const nomeItem = (id: string) => itemPorId.get(id)?.nome ?? id;
 
-  for (const prereqId of novosPreRequisitos) {
-    if (prereqId === itemId) {
-      return {
-        valido: false,
-        cicloNomes: [nomeItem(itemId), nomeItem(itemId)],
-        mensagem: `Dependência circular: "${nomeItem(itemId)}" não pode ser pré-requisito de si mesma.`,
-      };
-    }
+  if (novosPreRequisitos.includes(itemId)) {
+    return {
+      valido: false,
+      cicloNomes: [nomeItem(itemId), nomeItem(itemId)],
+      mensagem: `Dependência circular: "${nomeItem(itemId)}" não pode ser pré-requisito de si mesma.`,
+    };
+  }
 
-    // BFS/DFS a partir de prereqId seguindo arestas de pré-requisitos:
-    // se conseguirmos alcançar `itemId`, adicionar `itemId -> prereqId` fecha um ciclo.
-    const visitados = new Set<string>();
-    const pilha: { id: string; caminho: string[] }[] = [
-      { id: prereqId, caminho: [itemId, prereqId] },
-    ];
+  const itensSimulados = itens.map((item) =>
+    item.id === itemId ? { ...item, preRequisitos: novosPreRequisitos } : item,
+  );
+  const { ciclos } = analisarCiclosPreRequisitos(itensSimulados);
+  const cicloComItem = ciclos.find((ciclo) => ciclo.includes(itemId));
 
-    while (pilha.length > 0) {
-      const atual = pilha.pop()!;
-      if (visitados.has(atual.id)) continue;
-      visitados.add(atual.id);
-
-      const alvo = itemPorId.get(atual.id);
-      if (!alvo) continue;
-
-      for (const proxId of alvo.preRequisitos) {
-        if (proxId === itemId) {
-          const cicloNomes = [...atual.caminho, itemId].map(nomeItem);
-          return {
-            valido: false,
-            cicloNomes,
-            mensagem: `Dependência circular detectada: ${cicloNomes.join(' → ')}.`,
-          };
-        }
-        if (!visitados.has(proxId) && itemPorId.has(proxId)) {
-          pilha.push({ id: proxId, caminho: [...atual.caminho, proxId] });
-        }
-      }
-    }
+  if (cicloComItem) {
+    const corpo = cicloComItem.slice(0, -1);
+    const idx = corpo.indexOf(itemId);
+    const rotacionado = [...corpo.slice(idx), ...corpo.slice(0, idx), itemId];
+    const cicloNomes = rotacionado.map(nomeItem);
+    return {
+      valido: false,
+      cicloNomes,
+      mensagem: `Dependência circular detectada: ${cicloNomes.join(' → ')}.`,
+    };
   }
 
   return { valido: true };

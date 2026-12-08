@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { ItemMatriz, MatrizCurricular } from '@/domain/types';
-import { ItemMatrizResolvido, StatusItemMatriz } from '@/domain/matriz';
+import { ItemMatrizResolvido, ROTULO_STATUS_ITEM_MATRIZ } from '@/domain/matriz';
 import { formatarHoras } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
@@ -13,14 +13,6 @@ interface MateriaMatrizPickerProps {
   selectedItemId: string | null;
   onSelect: (item: ItemMatriz | null) => void;
 }
-
-const ROTULO_STATUS: Record<StatusItemMatriz, string> = {
-  concluida: 'Concluída',
-  em_curso: 'Em curso',
-  planejada: 'Planejada',
-  disponivel: 'Disponível',
-  bloqueada: 'Bloqueada',
-};
 
 export function MateriaMatrizPicker({
   matriz,
@@ -56,7 +48,7 @@ export function MateriaMatrizPicker({
 
   function formatarOpcao(item: ItemMatriz): string {
     const resolvido = itensResolvidos.get(item.id);
-    const statusLabel = resolvido ? ROTULO_STATUS[resolvido.status] : '';
+    const statusLabel = resolvido ? ROTULO_STATUS_ITEM_MATRIZ[resolvido.status].singular : '';
     return statusLabel
       ? `${item.nome} (${formatarHoras(item.cargaHoraria)}) · ${statusLabel}`
       : `${item.nome} (${formatarHoras(item.cargaHoraria)})`;
@@ -81,11 +73,11 @@ export function MateriaMatrizPicker({
       : [];
 
   return (
-    <section className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] p-gutter-lg flex flex-col gap-gutter-md">
+    <section className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="materia-item-matriz"
-          className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+          className="font-label text-label-sm text-navy dark:text-midnight-accent"
         >
           Item da Matriz Curricular (opcional)
         </label>
@@ -93,7 +85,7 @@ export function MateriaMatrizPicker({
           id="materia-item-matriz"
           value={selectedItemId ?? ''}
           onChange={handleChange}
-          className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-4 py-3 font-body text-body-md text-light-on-surface dark:text-[#F2F1EE] focus:border-navy dark:focus:border-[#B8C6EA] focus:outline-none transition-colors duration-state-change"
+          className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-4 py-3 font-body text-body-md text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none transition-colors duration-state-change"
         >
           <option value="">Matéria avulsa (não vinculada à matriz)</option>
           {gruposPeriodos.map((grupo) => (
@@ -115,7 +107,7 @@ export function MateriaMatrizPicker({
             </optgroup>
           )}
         </select>
-        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
           Selecione um item da matriz para preencher nome e carga horária automaticamente, ou deixe
           como matéria avulsa para cadastrar livremente.
         </p>
@@ -127,19 +119,19 @@ export function MateriaMatrizPicker({
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-          className="rounded-xl border border-light-warning/40 border-l-4 border-l-light-warning bg-light-warning-container/60 dark:border-[#22304C] dark:border-l-[#D8E2FF] dark:bg-[#0B1B36] px-gutter-md py-gutter-sm flex items-start gap-gutter-sm"
+          className="rounded-xl border border-light-warning/40 border-l-4 border-l-light-warning bg-light-warning-container/60 dark:border-midnight-elevated dark:border-l-midnight-ice dark:bg-midnight-surface px-gutter-md py-gutter-sm flex items-start gap-gutter-sm"
         >
           <MaterialIcon
             name="warning"
-            className="text-[20px] text-light-warning dark:text-[#D8E2FF] shrink-0 mt-0.5"
+            className="text-[20px] text-light-warning dark:text-midnight-ice shrink-0 mt-0.5"
           />
           <div className="flex flex-col gap-0.5">
-            <span className="font-label text-label-lg text-light-on-warning-container dark:text-[#F2F1EE]">
+            <span className="font-label text-label-lg text-light-on-warning-container dark:text-nocturne-ink">
               Pré-requisitos pendentes
             </span>
-            <p className="font-body text-body-sm text-light-on-warning-container dark:text-[#B8C6EA]">
+            <p className="font-body text-body-sm text-light-on-warning-container dark:text-midnight-accent">
               Esta matéria está bloqueada na matriz porque ainda falta concluir:{' '}
-              <strong className="text-light-on-warning-container dark:text-[#F2F1EE]">
+              <strong className="text-light-on-warning-container dark:text-nocturne-ink">
                 {preRequisitosPendentes.map((p) => p.nome).join(', ')}
               </strong>
               . Você ainda pode confirmar a matrícula normalmente (ex.: co-requisito ou dispensa).
