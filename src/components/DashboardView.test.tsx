@@ -162,4 +162,11 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     await user.click(within(materiasOverview).getByRole('button', { name: /Expandir/i }));
     expect(tabMaterias).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('não renderiza heading h1 duplicado porque o AppShell já renderiza o título resumo', async () => {
+    await renderDashboardDemo('ui-test-dashboard-sem-h1-duplicado', new Date(2026, 11, 2, 9, 0));
+
+    await screen.findByRole('tablist', { name: /Visões do painel/i });
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
 });
