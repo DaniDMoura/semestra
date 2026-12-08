@@ -1,15 +1,23 @@
 import { calcularProgressoCurso } from './calculations';
+import { gerarMatrizCurricularAutomatica } from './matriz-migration';
 import {
+  AtividadeComplementar,
   Avaliacao,
+  CATEGORIAS_ATIVIDADE_COMPLEMENTAR,
+  CategoriaAtividadeComplementar,
   Curso,
   DiaSemana,
   Encontro,
   Falta,
   ICONES_MATERIA,
   IconeMateria,
+  ItemMatriz,
   Materia,
+  MatrizCurricular,
   ModoMedia,
+  OrigemMatrizCurricular,
   PREFERENCIAS_PADRAO,
+  PeriodoMatriz,
   REGRAS_APROVACAO_PADRAO,
   RegistroVR,
   RegistroVS,
@@ -59,6 +67,16 @@ const MODOS_MEDIA_VALIDOS: ReadonlySet<string> = new Set<ModoMedia>(['simples', 
 const ICONES_VALIDOS: ReadonlySet<string> = new Set<IconeMateria>(
   ICONES_MATERIA.map((item) => item.id),
 );
+
+const CATEGORIAS_ATIVIDADE_VALIDAS: ReadonlySet<string> = new Set<CategoriaAtividadeComplementar>(
+  CATEGORIAS_ATIVIDADE_COMPLEMENTAR,
+);
+
+const ORIGENS_MATRIZ_VALIDAS: ReadonlySet<string> = new Set<OrigemMatrizCurricular>([
+  'auto',
+  'importada',
+  'manual',
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -273,6 +291,19 @@ function validarCurso(curso: unknown): Curso | null {
   if (typeof curso.cargaHorariaTotal !== 'number' || !Number.isFinite(curso.cargaHorariaTotal) || curso.cargaHorariaTotal <= 0) {
     throw new Error('Curso inválido: carga horária total deve ser maior que zero.');
   }
+  let metaHorasComplementares = 0;
+  if (curso.metaHorasComplementares !== undefined) {
+    if (
+      typeof curso.metaHorasComplementares !== 'number' ||
+      !Number.isFinite(curso.metaHorasComplementares) ||
+      curso.metaHorasComplementares < 0
+    ) {
+      throw new Error(
+        'Curso inválido: meta de horas complementares deve ser maior ou igual a zero.',
+      );
+    }
+    metaHorasComplementares = curso.metaHorasComplementares;
+  }
   const limiteFaltas =
     typeof curso.limiteFaltasPercentual === 'number' &&
     Number.isFinite(curso.limiteFaltasPercentual) &&
@@ -299,6 +330,7 @@ function validarCurso(curso: unknown): Curso | null {
     faculdade: curso.faculdade.trim(),
     nome: curso.nome.trim(),
     cargaHorariaTotal: curso.cargaHorariaTotal,
+    metaHorasComplementares,
     ...(typeof curso.inicioCurso === 'string' && curso.inicioCurso.trim()
       ? { inicioCurso: curso.inicioCurso.trim() }
       : {}),
@@ -389,9 +421,24 @@ function validarMateria(item: unknown, index: number): Materia {
       ? item.linkRapido.trim()
       : undefined;
 
+  if (
+    item.itemMatrizId !== undefined &&
+    item.itemMatrizId !== null &&
+    typeof item.itemMatrizId !== 'string'
+  ) {
+    throw new Error(`Matéria inválida (${nome}): vínculo com Item da Matriz inválido.`);
+  }
+  const itemMatrizId =
+    typeof item.itemMatrizId === 'string' && item.itemMatrizId.trim()
+      ? item.itemMatrizId.trim()
+      : item.itemMatrizId === null
+        ? null
+        : undefined;
+
   return {
     id: item.id,
     semestreId: item.semestreId,
+    ...(itemMatrizId !== undefined ? { itemMatrizId } : {}),
     nome,
     icone: item.icone as IconeMateria,
     cargaHoraria: item.cargaHoraria,
@@ -412,14 +459,152 @@ function validarMateria(item: unknown, index: number): Materia {
   };
 }
 
+function validarMatrizCurricular(raw: unknown): MatrizCurricular | null {
+  if (raw === null || raw === undefined) return null;
+  if (!isRecord(raw)) {
+    throw new Error('Matriz Curricular inválida no arquivo de backup.');
+  }
+  if (typeof raw.origem !== 'string' || !ORIGENS_MATRIZ_VALIDAS.has(raw.origem)) {
+    throw new Error('Matriz Curricular inválida: origem desconhecida.');
+  }
+  if (!Array.isArray(raw.periodos) || !Array.isArray(raw.itens)) {
+    throw new Error('Matriz Curricular inválida: listas de períodos ou itens ausentes.');
+  }
+
+  const periodos: PeriodoMatriz[] = raw.periodos.map((p, idx) => {
+    if (
+      !isRecord(p) ||
+      !isFiniteNumber(p.numero) ||
+      !Number.isInteger(p.numero) ||
+      p.numero < 1
+    ) {
+      throw new Error(`Matriz Curricular inválida: período inválido na posição ${idx + 1}.`);
+    }
+    const nome = typeof p.nome === 'string' && p.nome.trim() ? p.nome.trim() : undefined;
+    return {
+      numero: p.numero,
+      ...(nome ? { nome } : {}),
+    };
+  });
+
+  const itens: ItemMatriz[] = raw.itens.map((item, idx) => {
+    if (
+      !isRecord(item) ||
+      !isNonEmptyString(item.id) ||
+      !isNonEmptyString(item.nome) ||
+      !isFiniteNumber(item.cargaHoraria) ||
+      item.cargaHoraria <= 0 ||
+      typeof item.optativa !== 'boolean'
+    ) {
+      throw new Error(`Item da Matriz inválido na posição ${idx + 1}.`);
+    }
+
+    let periodo: number | null;
+    if (item.optativa) {
+      if (item.periodo !== null && item.periodo !== undefined) {
+        throw new Error(`Item da Matriz inválido (${item.nome.trim()}): optativa não deve ter período.`);
+      }
+      periodo = null;
+    } else {
+      if (
+        !isFiniteNumber(item.periodo) ||
+        !Number.isInteger(item.periodo) ||
+        item.periodo < 1
+      ) {
+        throw new Error(`Item da Matriz inválido (${item.nome.trim()}): período obrigatório inválido.`);
+      }
+      periodo = item.periodo;
+    }
+
+    if (
+      item.preRequisitos !== undefined &&
+      (!Array.isArray(item.preRequisitos) ||
+        item.preRequisitos.some((pre) => !isNonEmptyString(pre)))
+    ) {
+      throw new Error(`Item da Matriz inválido (${item.nome.trim()}): pré-requisitos inválidos.`);
+    }
+
+    const semestrePlanejado =
+      typeof item.semestrePlanejado === 'string' && item.semestrePlanejado.trim()
+        ? item.semestrePlanejado.trim()
+        : undefined;
+
+    return {
+      id: item.id,
+      nome: item.nome.trim(),
+      cargaHoraria: item.cargaHoraria,
+      periodo,
+      optativa: item.optativa,
+      preRequisitos: Array.isArray(item.preRequisitos)
+        ? (item.preRequisitos as string[]).map((pre) => pre.trim())
+        : [],
+      planejada: Boolean(item.planejada),
+      ...(semestrePlanejado ? { semestrePlanejado } : {}),
+    };
+  });
+
+  return {
+    origem: raw.origem as OrigemMatrizCurricular,
+    periodos,
+    itens,
+    atualizadaEm:
+      typeof raw.atualizadaEm === 'string' && raw.atualizadaEm.trim()
+        ? raw.atualizadaEm.trim()
+        : new Date().toISOString(),
+  };
+}
+
+function validarAtividadesComplementares(raw: unknown): AtividadeComplementar[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) {
+    throw new Error('Atividades Complementares inválidas: deve ser uma lista.');
+  }
+  return raw.map((ativ, idx) => {
+    if (
+      !isRecord(ativ) ||
+      !isNonEmptyString(ativ.id) ||
+      !isNonEmptyString(ativ.titulo) ||
+      typeof ativ.categoria !== 'string' ||
+      !CATEGORIAS_ATIVIDADE_VALIDAS.has(ativ.categoria) ||
+      !isFiniteNumber(ativ.horas) ||
+      ativ.horas <= 0
+    ) {
+      throw new Error(`Atividade Complementar inválida na posição ${idx + 1}.`);
+    }
+    const data = typeof ativ.data === 'string' && ativ.data.trim() ? ativ.data.trim() : undefined;
+    const linkCertificado =
+      typeof ativ.linkCertificado === 'string' && ativ.linkCertificado.trim()
+        ? ativ.linkCertificado.trim()
+        : undefined;
+    const observacao =
+      typeof ativ.observacao === 'string' && ativ.observacao.trim()
+        ? ativ.observacao.trim()
+        : undefined;
+    return {
+      id: ativ.id,
+      titulo: ativ.titulo.trim(),
+      categoria: ativ.categoria as CategoriaAtividadeComplementar,
+      horas: ativ.horas,
+      ...(data ? { data } : {}),
+      ...(linkCertificado ? { linkCertificado } : {}),
+      ...(observacao ? { observacao } : {}),
+      criadoEm:
+        typeof ativ.criadoEm === 'string' && ativ.criadoEm.trim()
+          ? ativ.criadoEm.trim()
+          : new Date().toISOString(),
+    };
+  });
+}
+
 export function validarBackupJson(payload: unknown): SemestraBackup {
   if (!isRecord(payload)) {
     throw new Error('Arquivo JSON inválido. Selecione um backup exportado pelo Semestra.');
   }
 
-  if (payload.schemaVersion !== 1) {
+  const schemaVersion = payload.schemaVersion;
+  if (schemaVersion !== 1 && schemaVersion !== 2) {
     throw new Error(
-      'Versão de backup não suportada. Este arquivo não é compatível com o esquema v1 do Semestra.',
+      'Versão de backup não suportada. Este arquivo não é compatível com o esquema do Semestra.',
     );
   }
 
@@ -434,7 +619,7 @@ export function validarBackupJson(payload: unknown): SemestraBackup {
 
   const curso = validarCurso(data.curso);
   const semestres = data.semestres.map((s, idx) => validarSemestre(s, idx));
-  const materias = data.materias.map((m, idx) => validarMateria(m, idx));
+  let materias = data.materias.map((m, idx) => validarMateria(m, idx));
 
   const prefRaw = isRecord(data.preferencias) ? data.preferencias : {};
   const tema: TemaPreferencia =
@@ -446,8 +631,21 @@ export function validarBackupJson(payload: unknown): SemestraBackup {
       ? prefRaw.onboardingConcluido
       : curso !== null;
 
+  let matrizCurricular: MatrizCurricular | null = null;
+  let atividadesComplementares: AtividadeComplementar[] = [];
+
+  if (schemaVersion === 1) {
+    const autoGerada = gerarMatrizCurricularAutomatica(semestres, materias);
+    matrizCurricular = autoGerada.matrizCurricular;
+    materias = autoGerada.materias;
+    atividadesComplementares = [];
+  } else {
+    matrizCurricular = validarMatrizCurricular(data.matrizCurricular);
+    atividadesComplementares = validarAtividadesComplementares(data.atividadesComplementares);
+  }
+
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt:
       typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     data: {
@@ -458,6 +656,8 @@ export function validarBackupJson(payload: unknown): SemestraBackup {
       },
       semestres,
       materias,
+      matrizCurricular,
+      atividadesComplementares,
     },
   };
 }

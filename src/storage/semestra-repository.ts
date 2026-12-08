@@ -1,4 +1,5 @@
 import {
+  AtividadeComplementar,
   AtualizarRegistroHistoricoInput,
   Avaliacao,
   AvaliacaoInput,
@@ -14,6 +15,7 @@ import {
   Materia,
   MateriaInput,
   MateriaUpdateInput,
+  MatrizCurricular,
   NovoSemestreInput,
   OnboardingInput,
   PREFERENCIAS_PADRAO,
@@ -42,6 +44,7 @@ import {
   IndexedDbOptions,
   openSemestraDatabase,
   requestToPromise,
+  STORE_ATIVIDADES,
   STORE_MATERIAS,
   STORE_META,
   STORE_SEMESTRES,
@@ -142,23 +145,46 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
 
   async function carregarEstado(): Promise<SemestraState> {
     return withDb(async (db) => {
-      const tx = db.transaction([STORE_META, STORE_SEMESTRES, STORE_MATERIAS], 'readonly');
+      const tx = db.transaction(
+        [STORE_META, STORE_SEMESTRES, STORE_MATERIAS, STORE_ATIVIDADES],
+        'readonly',
+      );
       const metaStore = tx.objectStore(STORE_META);
       const semestresStore = tx.objectStore(STORE_SEMESTRES);
       const materiasStore = tx.objectStore(STORE_MATERIAS);
+      const atividadesStore = tx.objectStore(STORE_ATIVIDADES);
 
-      const [cursoRecord, prefRecord, semestres, materias] = await Promise.all([
-        requestToPromise<MetaRecord<Curso> | undefined>(metaStore.get('curso')),
-        requestToPromise<MetaRecord<Preferencias> | undefined>(metaStore.get('preferencias')),
-        requestToPromise<Semestre[]>(semestresStore.getAll()),
-        requestToPromise<Materia[]>(materiasStore.getAll()),
-      ]);
+      const [cursoRecord, prefRecord, matrizRecord, semestres, materias, atividades] =
+        await Promise.all([
+          requestToPromise<MetaRecord<Curso> | undefined>(metaStore.get('curso')),
+          requestToPromise<MetaRecord<Preferencias> | undefined>(metaStore.get('preferencias')),
+          requestToPromise<MetaRecord<MatrizCurricular> | undefined>(
+            metaStore.get('matrizCurricular'),
+          ),
+          requestToPromise<Semestre[]>(semestresStore.getAll()),
+          requestToPromise<Materia[]>(materiasStore.getAll()),
+          requestToPromise<AtividadeComplementar[]>(atividadesStore.getAll()),
+        ]);
+
+      const cursoNormalizado: Curso | null = cursoRecord?.value
+        ? {
+            ...cursoRecord.value,
+            metaHorasComplementares:
+              typeof cursoRecord.value.metaHorasComplementares === 'number' &&
+              Number.isFinite(cursoRecord.value.metaHorasComplementares) &&
+              cursoRecord.value.metaHorasComplementares >= 0
+                ? cursoRecord.value.metaHorasComplementares
+                : 0,
+          }
+        : null;
 
       return {
-        curso: cursoRecord?.value ?? null,
+        curso: cursoNormalizado,
         preferencias: prefRecord?.value ?? { ...PREFERENCIAS_PADRAO },
         semestres: semestres ?? [],
         materias: materias ?? [],
+        matrizCurricular: matrizRecord?.value ?? null,
+        atividadesComplementares: atividades ?? [],
       };
     });
   }
@@ -168,6 +194,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
       faculdade: input.faculdade.trim(),
       nome: input.nomeCurso.trim(),
       cargaHorariaTotal: input.cargaHorariaTotal,
+      metaHorasComplementares: 0,
       limiteFaltasPercentual: 25,
       regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
     };
@@ -223,25 +250,36 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
 
   async function gravarEstadoCompleto(estado: SemestraState): Promise<SemestraState> {
     await withDb(async (db) => {
-      const tx = db.transaction([STORE_META, STORE_SEMESTRES, STORE_MATERIAS], 'readwrite');
+      const tx = db.transaction(
+        [STORE_META, STORE_SEMESTRES, STORE_MATERIAS, STORE_ATIVIDADES],
+        'readwrite',
+      );
       const metaStore = tx.objectStore(STORE_META);
       const semestresStore = tx.objectStore(STORE_SEMESTRES);
       const materiasStore = tx.objectStore(STORE_MATERIAS);
+      const atividadesStore = tx.objectStore(STORE_ATIVIDADES);
 
       metaStore.clear();
       semestresStore.clear();
       materiasStore.clear();
+      atividadesStore.clear();
 
       if (estado.curso) {
         metaStore.put({ key: 'curso', value: estado.curso });
       }
       metaStore.put({ key: 'preferencias', value: estado.preferencias });
+      if (estado.matrizCurricular) {
+        metaStore.put({ key: 'matrizCurricular', value: estado.matrizCurricular });
+      }
 
       for (const semestre of estado.semestres) {
         semestresStore.put(semestre);
       }
       for (const materia of estado.materias) {
         materiasStore.put(materia);
+      }
+      for (const atividade of estado.atividadesComplementares) {
+        atividadesStore.put(atividade);
       }
 
       await transactionComplete(tx);
@@ -355,10 +393,22 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     const inicioCurso = input.inicioCurso?.trim() || undefined;
     const previsaoTermino = input.previsaoTermino?.trim() || undefined;
 
+    const estadoAtual = await carregarEstado();
+
+    const metaHorasComplementares =
+      input.metaHorasComplementares !== undefined
+        ? input.metaHorasComplementares
+        : (estadoAtual.curso?.metaHorasComplementares ?? 0);
+
+    if (!Number.isFinite(metaHorasComplementares) || metaHorasComplementares < 0) {
+      throw new Error('Meta de horas complementares deve ser maior ou igual a zero.');
+    }
+
     const cursoAtualizado: Curso = {
       faculdade,
       nome,
       cargaHorariaTotal: input.cargaHorariaTotal,
+      metaHorasComplementares,
       ...(inicioCurso ? { inicioCurso } : {}),
       ...(previsaoTermino ? { previsaoTermino } : {}),
       limiteFaltasPercentual: input.limiteFaltasPercentual,
@@ -368,8 +418,6 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         notaMinimaVs,
       },
     };
-
-    const estadoAtual = await carregarEstado();
     const semestresArquivadosIds = new Set(
       estadoAtual.semestres.filter((s) => s.arquivado).map((s) => s.id),
     );
@@ -446,7 +494,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
   async function exportarSnapshot(): Promise<SemestraBackup> {
     const data = await carregarEstado();
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       exportedAt: new Date().toISOString(),
       data,
     };
@@ -459,10 +507,14 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
 
   async function limparTodosOsDados(): Promise<SemestraState> {
     await withDb(async (db) => {
-      const tx = db.transaction([STORE_META, STORE_SEMESTRES, STORE_MATERIAS], 'readwrite');
+      const tx = db.transaction(
+        [STORE_META, STORE_SEMESTRES, STORE_MATERIAS, STORE_ATIVIDADES],
+        'readwrite',
+      );
       tx.objectStore(STORE_META).clear();
       tx.objectStore(STORE_SEMESTRES).clear();
       tx.objectStore(STORE_MATERIAS).clear();
+      tx.objectStore(STORE_ATIVIDADES).clear();
       await transactionComplete(tx);
     });
 
@@ -490,6 +542,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     const nova: Materia = {
       id: gerarId('mat'),
       semestreId: input.semestreId,
+      ...(input.itemMatrizId !== undefined ? { itemMatrizId: input.itemMatrizId } : {}),
       nome: input.nome.trim(),
       icone: input.icone,
       cargaHoraria: input.cargaHoraria,
@@ -531,6 +584,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
 
     const atualizadaBase: Materia = {
       ...existente,
+      ...(input.itemMatrizId !== undefined ? { itemMatrizId: input.itemMatrizId } : {}),
       nome: input.nome !== undefined ? input.nome.trim() : existente.nome,
       icone: input.icone ?? existente.icone,
       cargaHoraria: input.cargaHoraria ?? existente.cargaHoraria,
