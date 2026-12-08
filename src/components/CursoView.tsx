@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { calcularProgressoCurso } from '@/domain/calculations';
 import { formatarHoras } from '@/domain/formatters';
+import { sugerirProximoSemestre } from '@/domain/historico';
 import {
   FiltroStatusMatriz,
   ItemMatrizResolvido,
@@ -15,8 +16,19 @@ import {
 } from '@/domain/matriz';
 import { CursoFiltroPills } from './CursoFiltroPills';
 import { CursoPeriodoCard } from './CursoPeriodoCard';
+import { CursoPlanejamentoModal } from './CursoPlanejamentoModal';
 import { HorasComplementaresPanel } from './HorasComplementaresPanel';
 import { MaterialIcon } from './MaterialIcon';
+
+function gerarSlugArquivo(nome?: string): string {
+  const base = (nome ?? 'matriz')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return base || 'matriz';
+}
 
 export type AbaCurso = 'grade' | 'complementares';
 
@@ -25,11 +37,52 @@ interface CursoViewProps {
 }
 
 export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
-  const { state } = useSemestra();
+  const {
+    state,
+    semestreAtivo,
+    exportarMatrizCurricular,
+    atualizarPlanejamentoItemMatriz,
+  } = useSemestra();
   const [abaAtiva, setAbaAtiva] = useState<AbaCurso>(abaInicial);
   const [avisoManualVisivel, setAvisoManualVisivel] = useState(false);
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusMatriz>('todas');
   const [periodosColapsados, setPeriodosColapsados] = useState<Record<string, boolean>>({});
+  const [itemEmPlanejamentoId, setItemEmPlanejamentoId] = useState<string | null>(null);
+  const [avisoExportacao, setAvisoExportacao] = useState<string | null>(null);
+  const [erroExportacao, setErroExportacao] = useState<string | null>(null);
+  const exportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (exportTimeoutRef.current) clearTimeout(exportTimeoutRef.current);
+    };
+  }, []);
+
+  async function handleExportarMatriz() {
+    setErroExportacao(null);
+    try {
+      const payload = await exportarMatrizCurricular();
+      const dataSlug = new Date().toISOString().slice(0, 10);
+      const nomeArquivo = `semestra-matriz-${gerarSlugArquivo(payload.curso)}-${dataSlug}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setAvisoExportacao('Matriz exportada com sucesso (sem dados pessoais).');
+      if (exportTimeoutRef.current) clearTimeout(exportTimeoutRef.current);
+      exportTimeoutRef.current = setTimeout(() => setAvisoExportacao(null), 3500);
+    } catch (err) {
+      setErroExportacao(
+        err instanceof Error ? err.message : 'Não foi possível exportar a Matriz Curricular.',
+      );
+    }
+  }
 
   function alternarPeriodo(chave: string) {
     setPeriodosColapsados((prev) => ({
@@ -50,6 +103,14 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     if (!matrizAtual) return new Map<string, ItemMatrizResolvido>();
     return resolverItensMatriz(matrizAtual.itens, state.materias);
   }, [state.matrizCurricular, state.materias]);
+
+  const itemEmPlanejamento = itemEmPlanejamentoId
+    ? resolvidosPorItemId.get(itemEmPlanejamentoId) ?? null
+    : null;
+  const sugestaoProximoSemestre = useMemo(
+    () => sugerirProximoSemestre(semestreAtivo).nome,
+    [semestreAtivo],
+  );
 
   const periodosOrdenados = useMemo(() => {
     const matrizAtual = state.matrizCurricular;
@@ -327,14 +388,43 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                   )}
                 </div>
 
-                <Link
-                  href="/curso/importar"
-                  className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change"
-                >
-                  <MaterialIcon name="auto_awesome" className="text-[16px]" />
-                  <span>Importar com IA</span>
-                </Link>
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <button
+                    type="button"
+                    onClick={handleExportarMatriz}
+                    className="inline-flex items-center gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change"
+                  >
+                    <MaterialIcon name="download" className="text-[16px]" />
+                    <span>Exportar Matriz</span>
+                  </button>
+
+                  <Link
+                    href="/curso/importar"
+                    className="inline-flex items-center gap-gutter-xs rounded bg-navy text-on-navy dark:bg-dark-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change"
+                  >
+                    <MaterialIcon name="auto_awesome" className="text-[16px]" />
+                    <span>Importar com IA</span>
+                  </Link>
+                </div>
               </div>
+
+              {avisoExportacao && (
+                <p
+                  role="status"
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm font-body text-body-sm text-navy dark:text-dark-primary"
+                >
+                  {avisoExportacao}
+                </p>
+              )}
+
+              {erroExportacao && (
+                <p
+                  role="alert"
+                  className="rounded border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+                >
+                  {erroExportacao}
+                </p>
+              )}
 
               {/* Pílulas de filtro por status */}
               <CursoFiltroPills filtroAtivo={filtroStatus} onSelecionar={selecionarFiltro} />
@@ -363,6 +453,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                       resumo={periodo.resumo}
                       expandido={!periodosColapsados[periodo.chave]}
                       onAlternar={() => alternarPeriodo(periodo.chave)}
+                      onPlanejarItem={(resolvido) => setItemEmPlanejamentoId(resolvido.item.id)}
                     />
                   ))}
 
@@ -373,6 +464,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                       resumo={optativas.resumo}
                       expandido={!periodosColapsados.optativas}
                       onAlternar={() => alternarPeriodo('optativas')}
+                      onPlanejarItem={(resolvido) => setItemEmPlanejamentoId(resolvido.item.id)}
                       vazioMensagem="Nenhuma matéria optativa cadastrada."
                     />
                   )}
@@ -385,6 +477,17 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
 
       {/* Painel Horas Complementares */}
       {abaAtiva === 'complementares' && <HorasComplementaresPanel />}
+
+      {itemEmPlanejamento && (
+        <CursoPlanejamentoModal
+          resolvido={itemEmPlanejamento}
+          sugestaoSemestre={sugestaoProximoSemestre}
+          onSalvar={async (input) => {
+            await atualizarPlanejamentoItemMatriz(itemEmPlanejamento.item.id, input);
+          }}
+          onFechar={() => setItemEmPlanejamentoId(null)}
+        />
+      )}
     </div>
   );
 }

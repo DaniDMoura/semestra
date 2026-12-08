@@ -15,12 +15,14 @@ import {
   FaltaUpdateInput,
   FecharSemestreInput,
   HistoricoRapidoInput,
+  ItemMatriz,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
   MatrizCurricular,
   NovoSemestreInput,
   OnboardingInput,
+  PlanejamentoItemMatrizInput,
   PREFERENCIAS_PADRAO,
   Preferencias,
   REGRAS_APROVACAO_PADRAO,
@@ -43,6 +45,12 @@ import { determinarSituacaoPorNotas } from '@/domain/notas';
 import { resolverSituacaoComFaltas } from '@/domain/faltas';
 import { inferirDatasPorNomeSemestre, situacaoAceitaNotaFinal } from '@/domain/historico';
 import { validarBackupJson } from '@/domain/backup';
+import {
+  analisarJsonMatrizCurricular,
+  aplicarMatrizImportadaComRevinculacao,
+  MatrizCurricularExportJson,
+  serializarMatrizParaExportacao,
+} from '@/domain/matriz-io';
 import {
   IndexedDbOptions,
   openSemestraDatabase,
@@ -119,9 +127,19 @@ export interface SemestraRepository {
     novoSemestre: Semestre;
     materiasAtualizadas: Materia[];
   }>;
+  atualizarPlanejamentoItemMatriz(
+    itemMatrizId: string,
+    input: PlanejamentoItemMatrizInput,
+  ): Promise<ItemMatriz>;
   salvarPreferencias(parcial: Partial<Preferencias>): Promise<Preferencias>;
   exportarSnapshot(): Promise<SemestraBackup>;
   importarSnapshot(payload: unknown): Promise<SemestraState>;
+  importarMatrizCurricular(entrada: string | unknown): Promise<{
+    state: SemestraState;
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }>;
+  exportarMatrizCurricular(): Promise<MatrizCurricularExportJson>;
   limparTodosOsDados(): Promise<SemestraState>;
 }
 
@@ -303,6 +321,107 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     return gravarEstadoCompleto(demo);
   }
 
+  function prepararMatriculasPlanejadas(
+    estadoAtual: SemestraState,
+    semestreId: string,
+    itensMatrizPlanejadosIds?: string[],
+  ): {
+    novasMaterias: Materia[];
+    matrizAtualizada: MatrizCurricular | null;
+  } {
+    const ids = new Set(itensMatrizPlanejadosIds ?? []);
+    if (ids.size === 0 || !estadoAtual.matrizCurricular) {
+      return { novasMaterias: [], matrizAtualizada: null };
+    }
+
+    const limitePadrao = estadoAtual.curso?.limiteFaltasPercentual ?? 25;
+    const novasMaterias: Materia[] = [];
+    let houveAlteracaoMatriz = false;
+
+    const itensAtualizados = estadoAtual.matrizCurricular.itens.map((item) => {
+      if (!ids.has(item.id)) return item;
+      novasMaterias.push({
+        id: gerarId('mat'),
+        semestreId,
+        itemMatrizId: item.id,
+        nome: item.nome,
+        icone: 'menu_book',
+        cargaHoraria: item.cargaHoraria,
+        limiteFaltasPercentual: limitePadrao,
+        modoMedia: 'simples',
+        situacao: 'Em curso',
+        encontros: [],
+        avaliacoes: [],
+        trabalhos: [],
+        faltas: [],
+        tarefas: [],
+      });
+      houveAlteracaoMatriz = true;
+      const { semestrePlanejado: _removido, ...resto } = item;
+      void _removido;
+      return {
+        ...resto,
+        planejada: false,
+      };
+    });
+
+    if (!houveAlteracaoMatriz) {
+      return { novasMaterias: [], matrizAtualizada: null };
+    }
+
+    return {
+      novasMaterias,
+      matrizAtualizada: {
+        ...estadoAtual.matrizCurricular,
+        itens: itensAtualizados,
+        atualizadaEm: new Date().toISOString(),
+      },
+    };
+  }
+
+  async function atualizarPlanejamentoItemMatriz(
+    itemMatrizId: string,
+    input: PlanejamentoItemMatrizInput,
+  ): Promise<ItemMatriz> {
+    const estadoAtual = await carregarEstado();
+    if (!estadoAtual.matrizCurricular) {
+      throw new Error('Matriz Curricular não encontrada.');
+    }
+
+    let itemAtualizado: ItemMatriz | null = null;
+    const semestreLimpo = input.planejada ? input.semestrePlanejado?.trim() || undefined : undefined;
+
+    const itensAtualizados = estadoAtual.matrizCurricular.itens.map((item) => {
+      if (item.id !== itemMatrizId) return item;
+      const { semestrePlanejado: _anterior, ...resto } = item;
+      void _anterior;
+      itemAtualizado = {
+        ...resto,
+        planejada: input.planejada,
+        ...(semestreLimpo ? { semestrePlanejado: semestreLimpo } : {}),
+      };
+      return itemAtualizado;
+    });
+
+    if (!itemAtualizado) {
+      throw new Error(`Item da Matriz não encontrado: ${itemMatrizId}`);
+    }
+
+    const matrizAtualizada: MatrizCurricular = {
+      ...estadoAtual.matrizCurricular,
+      itens: itensAtualizados,
+      atualizadaEm: new Date().toISOString(),
+    };
+
+    await withDb(async (db) => {
+      const tx = db.transaction([STORE_META], 'readwrite');
+      tx.objectStore(STORE_META).put({ key: 'matrizCurricular', value: matrizAtualizada });
+      await transactionComplete(tx);
+    });
+
+    return itemAtualizado;
+  }
+
   async function criarSemestre(input: NovoSemestreInput): Promise<Semestre> {
     const ativar = input.ativar ?? true;
     const novo: Semestre = {
@@ -316,9 +435,18 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     };
 
     const estadoAtual = await carregarEstado();
+    const { novasMaterias, matrizAtualizada } = prepararMatriculasPlanejadas(
+      estadoAtual,
+      novo.id,
+      input.itensMatrizPlanejadosIds,
+    );
 
     await withDb(async (db) => {
-      const tx = db.transaction([STORE_SEMESTRES], 'readwrite');
+      const stores =
+        novasMaterias.length > 0
+          ? [STORE_SEMESTRES, STORE_MATERIAS, STORE_META]
+          : [STORE_SEMESTRES];
+      const tx = db.transaction(stores, 'readwrite');
       const store = tx.objectStore(STORE_SEMESTRES);
 
       if (ativar) {
@@ -329,6 +457,16 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         }
       }
       store.put(novo);
+
+      if (novasMaterias.length > 0) {
+        const materiasStore = tx.objectStore(STORE_MATERIAS);
+        for (const materia of novasMaterias) {
+          materiasStore.put(materia);
+        }
+      }
+      if (matrizAtualizada) {
+        tx.objectStore(STORE_META).put({ key: 'matrizCurricular', value: matrizAtualizada });
+      }
       await transactionComplete(tx);
     });
 
@@ -650,6 +788,75 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
   async function importarSnapshot(payload: unknown): Promise<SemestraState> {
     const backup = validarBackupJson(payload);
     return gravarEstadoCompleto(backup.data);
+  }
+
+  async function importarMatrizCurricular(entrada: string | unknown): Promise<{
+    state: SemestraState;
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }> {
+    const estadoAtual = await carregarEstado();
+    const agoraIso = new Date().toISOString();
+    const analise = analisarJsonMatrizCurricular(entrada, estadoAtual.materias, agoraIso);
+
+    if (!analise.valido || !analise.matriz) {
+      throw new Error(analise.erros[0] ?? 'JSON da Matriz Curricular inválido.');
+    }
+
+    const aplicado = aplicarMatrizImportadaComRevinculacao(
+      analise.matriz,
+      estadoAtual.materias,
+      agoraIso,
+    );
+
+    const cursoAtualizado: Curso | null =
+      estadoAtual.curso && analise.cursoMetadados
+        ? {
+            ...estadoAtual.curso,
+            ...(analise.cursoMetadados.cargaHorariaTotal !== undefined
+              ? { cargaHorariaTotal: analise.cursoMetadados.cargaHorariaTotal }
+              : {}),
+            ...(analise.cursoMetadados.metaHorasComplementares !== undefined
+              ? { metaHorasComplementares: analise.cursoMetadados.metaHorasComplementares }
+              : {}),
+          }
+        : null;
+
+    await withDb(async (db) => {
+      const stores =
+        aplicado.materias.length > 0 ? [STORE_META, STORE_MATERIAS] : [STORE_META];
+      const tx = db.transaction(stores, 'readwrite');
+      const metaStore = tx.objectStore(STORE_META);
+      metaStore.put({ key: 'matrizCurricular', value: aplicado.matrizCurricular });
+      if (cursoAtualizado) {
+        metaStore.put({ key: 'curso', value: cursoAtualizado });
+      }
+      if (aplicado.materias.length > 0) {
+        const materiasStore = tx.objectStore(STORE_MATERIAS);
+        for (const materia of aplicado.materias) {
+          materiasStore.put(materia);
+        }
+      }
+      await transactionComplete(tx);
+    });
+
+    const state = await carregarEstado();
+    return {
+      state,
+      materiasVinculadas: aplicado.materiasVinculadas,
+      optativasPreservadas: aplicado.optativasPreservadas,
+    };
+  }
+
+  async function exportarMatrizCurricular(): Promise<MatrizCurricularExportJson> {
+    const estado = await carregarEstado();
+    if (
+      !estado.matrizCurricular ||
+      (estado.matrizCurricular.periodos.length === 0 && estado.matrizCurricular.itens.length === 0)
+    ) {
+      throw new Error('Nenhuma Matriz Curricular cadastrada para exportar.');
+    }
+    return serializarMatrizParaExportacao(estado.matrizCurricular, estado.curso);
   }
 
   async function limparTodosOsDados(): Promise<SemestraState> {
@@ -1381,8 +1588,17 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
       });
     }
 
+    const { novasMaterias, matrizAtualizada } = prepararMatriculasPlanejadas(
+      estadoAtual,
+      novoSemestre.id,
+      input.itensMatrizPlanejadosIds,
+    );
+
     await withDb(async (db) => {
-      const tx = db.transaction([STORE_SEMESTRES, STORE_MATERIAS], 'readwrite');
+      const stores = matrizAtualizada
+        ? [STORE_SEMESTRES, STORE_MATERIAS, STORE_META]
+        : [STORE_SEMESTRES, STORE_MATERIAS];
+      const tx = db.transaction(stores, 'readwrite');
       const semestresStore = tx.objectStore(STORE_SEMESTRES);
       const materiasStore = tx.objectStore(STORE_MATERIAS);
 
@@ -1397,6 +1613,14 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
 
       for (const materia of materiasAtualizadas) {
         materiasStore.put(materia);
+      }
+
+      for (const novaMateria of novasMaterias) {
+        materiasStore.put(novaMateria);
+      }
+
+      if (matrizAtualizada) {
+        tx.objectStore(STORE_META).put({ key: 'matrizCurricular', value: matrizAtualizada });
       }
 
       await transactionComplete(tx);
@@ -1442,9 +1666,12 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     lancarHistoricoRapido,
     atualizarRegistroHistorico,
     fecharSemestre,
+    atualizarPlanejamentoItemMatriz,
     salvarPreferencias,
     exportarSnapshot,
     importarSnapshot,
+    importarMatrizCurricular,
+    exportarMatrizCurricular,
     limparTodosOsDados,
   };
 }

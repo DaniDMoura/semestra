@@ -14,11 +14,13 @@ import {
   FaltaUpdateInput,
   FecharSemestreInput,
   HistoricoRapidoInput,
+  ItemMatriz,
   Materia,
   MateriaInput,
   MateriaUpdateInput,
   NovoSemestreInput,
   OnboardingInput,
+  PlanejamentoItemMatrizInput,
   PREFERENCIAS_PADRAO,
   RegistroFaltaEmLoteItem,
   RegistroVR,
@@ -33,6 +35,7 @@ import {
   TemaPreferencia,
   TrabalhoInput,
 } from '@/domain/types';
+import { MatrizCurricularExportJson } from '@/domain/matriz-io';
 import { createSemestraRepository, SemestraRepository } from '@/storage/semestra-repository';
 
 interface SemestraContextValue {
@@ -44,6 +47,11 @@ interface SemestraContextValue {
   carregarDemonstracao: () => Promise<void>;
   importarBackupJson: (payload: unknown) => Promise<void>;
   exportarBackupJson: () => Promise<SemestraBackup>;
+  importarMatrizCurricular: (entrada: string | unknown) => Promise<{
+    materiasVinculadas: number;
+    optativasPreservadas: number;
+  }>;
+  exportarMatrizCurricular: () => Promise<MatrizCurricularExportJson>;
   limparTodosOsDados: () => Promise<void>;
   atualizarCurso: (input: CursoUpdateInput) => Promise<Curso>;
   atualizarMetaHorasComplementares: (metaHorasComplementares: number) => Promise<Curso>;
@@ -104,6 +112,10 @@ interface SemestraContextValue {
     novoSemestre: Semestre;
     materiasAtualizadas: Materia[];
   }>;
+  atualizarPlanejamentoItemMatriz: (
+    itemMatrizId: string,
+    input: PlanejamentoItemMatrizInput,
+  ) => Promise<ItemMatriz>;
   alterarTema: (tema: TemaPreferencia) => Promise<void>;
   recarregar: () => Promise<void>;
 }
@@ -237,6 +249,22 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
 
   const exportarBackupJson = useCallback(async () => {
     return repo.exportarSnapshot();
+  }, [repo]);
+
+  const importarMatrizCurricular = useCallback(
+    async (entrada: string | unknown) => {
+      const resultado = await repo.importarMatrizCurricular(entrada);
+      setState(resultado.state);
+      return {
+        materiasVinculadas: resultado.materiasVinculadas,
+        optativasPreservadas: resultado.optativasPreservadas,
+      };
+    },
+    [repo],
+  );
+
+  const exportarMatrizCurricular = useCallback(async () => {
+    return repo.exportarMatrizCurricular();
   }, [repo]);
 
   const limparTodosOsDados = useCallback(async () => {
@@ -493,6 +521,15 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
     [repo, recarregar],
   );
 
+  const atualizarPlanejamentoItemMatriz = useCallback(
+    async (itemMatrizId: string, input: PlanejamentoItemMatrizInput) => {
+      const atualizado = await repo.atualizarPlanejamentoItemMatriz(itemMatrizId, input);
+      await recarregar();
+      return atualizado;
+    },
+    [repo, recarregar],
+  );
+
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
       aplicarTemaNoDocumento(tema);
@@ -518,6 +555,8 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       carregarDemonstracao,
       importarBackupJson,
       exportarBackupJson,
+      importarMatrizCurricular,
+      exportarMatrizCurricular,
       limparTodosOsDados,
       atualizarCurso,
       atualizarMetaHorasComplementares,
@@ -547,6 +586,7 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       lancarHistoricoRapido,
       atualizarRegistroHistorico,
       fecharSemestre,
+      atualizarPlanejamentoItemMatriz,
       alterarTema,
       recarregar,
     }),
@@ -559,6 +599,8 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       carregarDemonstracao,
       importarBackupJson,
       exportarBackupJson,
+      importarMatrizCurricular,
+      exportarMatrizCurricular,
       limparTodosOsDados,
       atualizarCurso,
       atualizarMetaHorasComplementares,
@@ -588,6 +630,7 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
       lancarHistoricoRapido,
       atualizarRegistroHistorico,
       fecharSemestre,
+      atualizarPlanejamentoItemMatriz,
       alterarTema,
       recarregar,
     ],
