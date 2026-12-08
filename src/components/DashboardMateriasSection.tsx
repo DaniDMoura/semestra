@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Materia, RegrasAprovacao } from '@/domain/types';
 import { calcularMediaAtual, calcularResumoFaltas } from '@/domain/calculations';
-import { classesBadgeSituacao, formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
 interface DashboardMateriasSectionProps {
@@ -12,12 +12,19 @@ interface DashboardMateriasSectionProps {
   regrasAprovacao?: RegrasAprovacao;
   variant: 'overview' | 'expanded';
   onExpandir?: () => void;
+  className?: string;
 }
 
 const ICON_BADGE_TONES = [
   'bg-navy text-on-navy',
-  'bg-midnight-elevated text-on-navy',
-  'bg-navy-muted text-on-navy',
+  'bg-blue-mid text-on-blue-mid',
+  'bg-blue-slate text-on-blue-slate',
+];
+
+const OVERVIEW_ICON_TONES = [
+  'text-navy dark:text-blue-tint',
+  'text-blue-mid dark:text-blue-light',
+  'text-blue-slate dark:text-blue-soft',
 ];
 
 export function DashboardMateriasSection({
@@ -25,22 +32,23 @@ export function DashboardMateriasSection({
   regrasAprovacao,
   variant,
   onExpandir,
+  className = '',
 }: DashboardMateriasSectionProps) {
   if (materiasAtivas.length === 0) {
     return (
-      <section aria-label="Minhas Matérias" className="flex flex-col gap-gutter-sm">
-        <div className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+      <section aria-label="Minhas Matérias" className={`flex flex-col gap-gutter-sm ${className}`}>
+        <div className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
-            <p className="font-title text-title-md text-bento-ink dark:text-nocturne-ink">
+            <p className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
               Nenhuma matéria neste semestre
             </p>
-            <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Cadastre suas matérias para acompanhar encontros, faltas e notas em um só lugar.
             </p>
           </div>
           <Link
             href="/materias/nova"
-            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change"
           >
             <MaterialIcon name="add" className="text-[18px]" />
             <span>Cadastrar primeira matéria</span>
@@ -52,77 +60,42 @@ export function DashboardMateriasSection({
 
   if (variant === 'expanded') {
     return (
-      <section aria-label="Minhas Matérias" className="flex flex-col gap-gutter-md">
-        <div className="flex items-baseline justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
-            Minhas Matérias
-          </h2>
-          <span className="font-metric tabular-nums text-metric-sm text-light-on-surface-variant dark:text-nocturne-muted">
-            {materiasAtivas.length} {materiasAtivas.length === 1 ? 'ativa' : 'ativas'}
-          </span>
-        </div>
-
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+      <section aria-label="Minhas Matérias" className={`flex flex-col gap-gutter-xs ${className}`}>
+        <ul className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xs lg:gap-gutter-md">
           {materiasAtivas.map((materia, index) => {
             const resumoFaltas = calcularResumoFaltas(materia);
             const mediaAtual = calcularMediaAtual(materia, regrasAprovacao);
-            const faltasCriticas =
-              resumoFaltas.estourado ||
-              resumoFaltas.percentualConsumido >= 75 ||
-              resumoFaltas.encontrosRestantes <= 1;
+            const subtituloFaltas = resumoFaltas.estourado
+              ? `Limite estourado (${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)})`
+              : `${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)} · restam ${formatarHoras(resumoFaltas.horasRestantes)}`;
 
             return (
               <li key={materia.id}>
                 <Link
                   href={`/materias/${materia.id}`}
-                  className="flex flex-col gap-gutter-sm rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg hover:bg-white dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change h-full justify-between"
+                  className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-offwhite dark:hover:bg-white transition-colors duration-state-change ease-state-change"
                 >
-                  <div className="flex items-center justify-between gap-gutter-md">
-                    <div className="flex items-center gap-gutter-md min-w-0">
-                      <span
-                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                          ICON_BADGE_TONES[index % ICON_BADGE_TONES.length]
-                        }`}
-                      >
-                        <MaterialIcon name={materia.icone} className="text-[20px]" />
-                      </span>
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
-                          {materia.nome}
-                        </span>
-                        <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted truncate">
-                          {formatarHoras(materia.cargaHoraria)}
-                          {materia.professor ? ` · ${materia.professor}` : ''}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-midnight-ice shrink-0">
-                      {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant/50 dark:border-nocturne-border pt-gutter-sm">
+                  <div className="flex items-center gap-gutter-md min-w-0">
                     <span
-                      className={`font-body text-body-sm ${
-                        resumoFaltas.estourado
-                          ? 'text-light-error dark:text-dark-error font-bold'
-                          : faltasCriticas
-                            ? 'text-light-warning dark:text-dark-warning font-bold'
-                            : 'text-bento-muted dark:text-nocturne-muted'
+                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                        ICON_BADGE_TONES[index % ICON_BADGE_TONES.length]
                       }`}
                     >
-                      {resumoFaltas.estourado
-                        ? `Limite estourado (${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)})`
-                        : `Faltas: ${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)} · Restam ${formatarHoras(resumoFaltas.horasRestantes)}`}
+                      <MaterialIcon name={materia.icone} className="text-[20px]" />
                     </span>
-
-                    <span
-                      className={`shrink-0 rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${classesBadgeSituacao(materia.situacao)}`}
-                    >
-                      {materia.situacao}
-                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-title text-title-md text-on-offwhite truncate">
+                        {materia.nome}
+                      </span>
+                      <span className="font-body text-body-sm text-offwhite-muted truncate">
+                        {subtituloFaltas} · {materia.situacao}
+                      </span>
+                    </div>
                   </div>
+
+                  <span className="font-metric text-metric-lg tabular-nums text-navy shrink-0">
+                    {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
+                  </span>
                 </Link>
               </li>
             );
@@ -132,95 +105,63 @@ export function DashboardMateriasSection({
     );
   }
 
-  // Overview compact bento list
+  // Overview compact charcoal list (matches inicio-desktop.html "matérias em curso")
   return (
     <section
       aria-label="Minhas Matérias"
-      className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col gap-gutter-sm"
+      className={`rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal px-gutter-lg py-gutter-md flex flex-col gap-gutter-xs ${className}`}
     >
       <header className="flex items-center justify-between gap-gutter-sm">
-        <div className="flex items-baseline gap-2">
-          <h2 className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-            Minhas Matérias
-          </h2>
-          <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
-            · {materiasAtivas.length} {materiasAtivas.length === 1 ? 'ativa' : 'ativas'}
+        <h2 className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+          matérias em curso ·{' '}
+          <span className="font-metric tabular-nums">
+            {materiasAtivas.length} {materiasAtivas.length === 1 ? 'ativa' : 'ativas'}
           </span>
-        </div>
+        </h2>
 
         {onExpandir && (
           <button
             type="button"
             onClick={onExpandir}
-            className="font-label text-label-sm text-navy dark:text-midnight-accent hover:underline shrink-0"
+            className="font-label text-label-sm text-navy dark:text-blue-light hover:text-blue-mid dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change shrink-0"
           >
-            Expandir
+            expandir
           </button>
         )}
       </header>
 
-      <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
+      <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
         {materiasAtivas.map((materia, index) => {
           const resumoFaltas = calcularResumoFaltas(materia);
           const mediaAtual = calcularMediaAtual(materia, regrasAprovacao);
-          const faltasCriticas =
-            resumoFaltas.estourado ||
-            resumoFaltas.percentualConsumido >= 75 ||
-            resumoFaltas.encontrosRestantes <= 1;
+          const faltasTexto = resumoFaltas.estourado
+            ? `${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)} · estourado`
+            : `${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)}`;
 
           return (
             <li key={materia.id}>
               <Link
                 href={`/materias/${materia.id}`}
-                className="py-gutter-md first:pt-1 last:pb-0 flex flex-col gap-gutter-xs hover:opacity-85 transition-opacity duration-state-change"
+                className="py-2 flex items-center justify-between gap-3 hover:text-navy dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change"
               >
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <div className="flex items-center gap-gutter-md min-w-0">
-                    <span
-                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                        ICON_BADGE_TONES[index % ICON_BADGE_TONES.length]
-                      }`}
-                    >
-                      <MaterialIcon name={materia.icone} className="text-[18px]" />
-                    </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
-                        {materia.nome}
-                      </span>
-                      <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted truncate">
-                        {formatarHoras(materia.cargaHoraria)}
-                        {materia.professor ? ` · ${materia.professor}` : ''}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${classesBadgeSituacao(materia.situacao)}`}
-                    >
-                      {materia.situacao}
-                    </span>
-                    <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-ice">
-                      {mediaAtual !== null ? `Média ${formatarNotaPtBr(mediaAtual)}` : 'Sem notas'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pl-12">
-                  <span
-                    className={`font-body text-body-sm ${
-                      resumoFaltas.estourado
-                        ? 'text-light-error dark:text-dark-error font-bold'
-                        : faltasCriticas
-                          ? 'text-light-warning dark:text-dark-warning font-bold'
-                          : 'text-bento-muted dark:text-nocturne-muted'
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <MaterialIcon
+                    name={materia.icone}
+                    className={`text-[16px] shrink-0 ${
+                      OVERVIEW_ICON_TONES[index % OVERVIEW_ICON_TONES.length]
                     }`}
-                  >
-                    {resumoFaltas.estourado
-                      ? `Limite estourado (${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)})`
-                      : `Faltas: ${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)} · Restam ${formatarHoras(resumoFaltas.horasRestantes)}`}
-                  </span>
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-body text-body-md truncate">{materia.nome}</span>
+                    <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
+                      {faltasTexto} · {materia.situacao}
+                    </span>
+                  </div>
                 </div>
+
+                <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint shrink-0">
+                  {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
+                </span>
               </Link>
             </li>
           );

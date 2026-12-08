@@ -7,230 +7,191 @@ import { ProgressoCurso, ResumoCR } from '@/domain/calculations';
 import { formatarDataDDMM, formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
-interface DashboardBentoHeaderProps {
-  curso: Curso | null;
+interface DashboardStatusStripProps {
   semestreAtivo: Semestre | null;
   materiasAtivas: Materia[];
-  progressoCurso: ProgressoCurso;
   progressoSemestre: number;
-  resumoCR: ResumoCR;
   totalAlertas: number;
 }
 
+interface DashboardBentoHeaderProps {
+  curso: Curso | null;
+  progressoCurso: ProgressoCurso;
+  resumoCR: ResumoCR;
+}
+
 const AVATAR_TONES = [
-  'bg-midnight-ice text-navy',
-  'bg-midnight-accent text-navy',
-  'bg-midnight-subtle text-navy',
-  'bg-midnight-elevated text-midnight-ice',
-  'bg-navy-muted text-midnight-ice',
+  'bg-blue-tint text-navy',
+  'bg-blue-light text-navy',
+  'bg-blue-soft text-navy',
+  'bg-blue-mid text-blue-tint',
+  'bg-blue-slate text-blue-tint',
 ];
+
+const AVATAR_Z_INDEX = ['z-[5]', 'z-[4]', 'z-[3]', 'z-[2]', 'z-[1]'];
+
+export function DashboardStatusStrip({
+  semestreAtivo,
+  materiasAtivas,
+  progressoSemestre,
+  totalAlertas,
+}: DashboardStatusStripProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+      className="rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal px-gutter-lg lg:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md"
+    >
+      <div className="flex flex-col lg:flex-row lg:items-center lg:gap-gutter-lg min-w-0">
+        <span className="font-body text-body-sm lg:font-title lg:text-title-md text-offwhite-muted dark:text-on-canvas-muted lg:text-on-offwhite lg:dark:text-on-charcoal truncate">
+          semestre{' '}
+          <span className="font-metric tabular-nums">
+            {semestreAtivo?.nome ?? '—'}
+          </span>
+        </span>
+        <span className="font-title text-title-md lg:font-body lg:text-body-sm text-on-offwhite dark:text-on-charcoal lg:text-offwhite-muted lg:dark:text-on-canvas-muted truncate">
+          <span className="font-metric tabular-nums">{progressoSemestre}%</span> concluído ·{' '}
+          {totalAlertas === 0
+            ? 'tudo em dia'
+            : `${totalAlertas} ${totalAlertas === 1 ? 'alerta' : 'alertas'}`}
+          {semestreAtivo && (
+            <span className="hidden sm:inline font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+              {' '}· {formatarDataDDMM(semestreAtivo.dataInicio)} a{' '}
+              {formatarDataDDMM(semestreAtivo.dataFim)}
+            </span>
+          )}
+        </span>
+      </div>
+
+      {materiasAtivas.length > 0 && (
+        <div
+          className="flex items-center -space-x-2 shrink-0"
+          role="group"
+          aria-label={`Ícones das ${materiasAtivas.length} matérias em curso`}
+        >
+          {materiasAtivas.slice(0, 5).map((materia, index) => (
+            <span
+              key={materia.id}
+              title={materia.nome}
+              className={`w-7 h-7 lg:w-8 lg:h-8 rounded-full border-2 border-white dark:border-charcoal flex items-center justify-center ${
+                AVATAR_TONES[index % AVATAR_TONES.length]
+              } ${AVATAR_Z_INDEX[index] ?? ''}`}
+            >
+              <MaterialIcon name={materia.icone} className="text-[14px] lg:text-[16px]" />
+            </span>
+          ))}
+          {materiasAtivas.length > 5 && (
+            <span className="w-7 h-7 lg:w-8 lg:h-8 rounded-full border-2 border-white dark:border-charcoal bg-navy text-on-navy flex items-center justify-center font-metric tabular-nums text-label-sm">
+              +{materiasAtivas.length - 5}
+            </span>
+          )}
+        </div>
+      )}
+    </motion.div>
+  );
+}
 
 export function DashboardBentoHeader({
   curso,
-  semestreAtivo,
-  materiasAtivas,
   progressoCurso,
-  progressoSemestre,
   resumoCR,
-  totalAlertas,
 }: DashboardBentoHeaderProps) {
-  const percentualCurso = Math.max(0, Math.min(100, progressoCurso.percentualConcluido));
-  const percentualSem = Math.max(0, Math.min(100, progressoSemestre));
   const cursoNome = curso?.nome ?? 'Meu Curso';
 
   return (
-    <section aria-label="Progresso do Curso" className="flex flex-col gap-gutter-sm">
-      {/* Semestre Status Strip */}
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
+    <>
+      {/* Card: CR Atual */}
+      <motion.article
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-        className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm"
+        transition={{ duration: 0.22, delay: 0.03, ease: [0.2, 0, 0, 1] }}
+        className="col-span-5 lg:col-span-4 order-1 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full"
       >
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-                Semestre{' '}
-                <strong className="font-metric tabular-nums text-bento-ink dark:text-nocturne-ink">
-                  {semestreAtivo?.nome ?? '—'}
-                </strong>
-              </span>
-              {semestreAtivo && (
-                <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
-                  · {formatarDataDDMM(semestreAtivo.dataInicio)} a{' '}
-                  {formatarDataDDMM(semestreAtivo.dataFim)}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink font-metric tabular-nums">
-                {progressoSemestre}%
-              </span>
-              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-                concluído ·{' '}
-                {totalAlertas === 0
-                  ? 'tudo em dia'
-                  : `${totalAlertas} ${totalAlertas === 1 ? 'alerta ativo' : 'alertas ativos'}`}
-              </span>
-            </div>
-          </div>
-
-          {materiasAtivas.length > 0 && (
-            <div
-              className="flex items-center -space-x-2 shrink-0"
-              role="group"
-              aria-label={`Ícones das ${materiasAtivas.length} matérias em curso`}
-            >
-              {materiasAtivas.slice(0, 5).map((materia, index) => (
-                <span
-                  key={materia.id}
-                  title={materia.nome}
-                  className={`w-7 h-7 lg:w-8 lg:h-8 rounded-full border-2 border-bento-surface dark:border-nocturne-surface flex items-center justify-center ${
-                    AVATAR_TONES[index % AVATAR_TONES.length]
-                  }`}
-                >
-                  <MaterialIcon name={materia.icone} className="text-[14px] lg:text-[15px]" />
-                </span>
-              ))}
-              {materiasAtivas.length > 5 && (
-                <span className="w-7 h-7 lg:w-8 lg:h-8 rounded-full border-2 border-bento-surface dark:border-nocturne-surface bg-navy text-on-navy flex items-center justify-center font-metric tabular-nums text-[10px]">
-                  +{materiasAtivas.length - 5}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div
-          role="progressbar"
-          aria-label="Progresso temporal do semestre ativo"
-          aria-valuenow={progressoSemestre}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="w-full h-1.5 rounded-full bg-bento-surface-alt dark:bg-nocturne-border overflow-hidden"
-        >
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${percentualSem}%` }}
-            transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}
-            className="h-full rounded-full bg-navy dark:bg-midnight-ice"
-          />
-        </div>
-      </motion.div>
-
-      {/* Top Bento Metrics Row: CR Atual, CR Projetado, Progresso do Curso */}
-      <div className="grid grid-cols-12 gap-gutter-sm items-stretch">
-        {/* Card: CR Atual */}
-        <motion.article
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.03, ease: [0.2, 0, 0, 1] }}
-          className="col-span-6 lg:col-span-3 rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-sm"
-        >
-          <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-            CR atual
+        <header>
+          <h2 className="font-body text-body-sm text-offwhite-muted">cr atual</h2>
+        </header>
+        <div className="flex flex-col items-center py-gutter-sm">
+          <span className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite">
+            {resumoCR.crAtual !== null ? formatarNotaPtBr(resumoCR.crAtual, 2) : '—'}
           </span>
-          <div className="flex flex-col gap-1 py-gutter-xs">
-            <span className="font-metric tabular-nums text-[32px] lg:text-[36px] leading-[36px] lg:leading-[40px] font-medium text-bento-ink dark:text-nocturne-ink">
-              {resumoCR.crAtual !== null ? formatarNotaPtBr(resumoCR.crAtual, 2) : '—'}
+          <span className="font-body text-body-sm text-offwhite-muted mt-1 text-center">
+            acumulado
+          </span>
+        </div>
+      </motion.article>
+
+      {/* Card: Progresso do Curso */}
+      <motion.article
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, delay: 0.06, ease: [0.2, 0, 0, 1] }}
+        className="col-span-7 lg:col-span-4 order-2 lg:order-3 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full"
+      >
+        <header className="flex items-center justify-between gap-2">
+          <h2 className="font-body text-body-sm text-offwhite-muted truncate">
+            progresso do curso
+          </h2>
+          <span className="font-label text-label-sm font-metric tabular-nums bg-blue-light text-on-blue-light px-2 py-0.5 rounded-full shrink-0">
+            {progressoCurso.percentualConcluido}%
+          </span>
+        </header>
+        <div className="flex flex-col items-center py-gutter-sm">
+          <span className="sr-only">{cursoNome}</span>
+          <span className="sr-only">
+            {formatarHoras(progressoCurso.horasConcluidas)} /{' '}
+            {formatarHoras(progressoCurso.cargaHorariaTotal)}
+          </span>
+          <div
+            aria-hidden="true"
+            className="flex items-baseline justify-center gap-1 flex-wrap"
+          >
+            <span className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite">
+              {formatarHoras(progressoCurso.horasConcluidas)}
             </span>
-            <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-              acumulado
+            <span className="font-metric text-metric-sm tabular-nums text-offwhite-muted">
+              / {formatarHoras(progressoCurso.cargaHorariaTotal)}
             </span>
           </div>
-        </motion.article>
-
-        {/* Card: CR Projetado */}
-        <motion.article
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.06, ease: [0.2, 0, 0, 1] }}
-          className="col-span-6 lg:col-span-3 rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-sm"
-        >
-          <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-            CR projetado
+          <span className="font-body text-body-sm text-offwhite-muted mt-1 text-center">
+            {formatarHoras(progressoCurso.horasMaterias)} matérias +{' '}
+            {formatarHoras(progressoCurso.horasComplementaresContabilizadas)} compl.
           </span>
-          <div className="flex flex-col gap-1 py-gutter-xs">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="font-metric tabular-nums text-[32px] lg:text-[36px] leading-[36px] lg:leading-[40px] font-medium text-bento-ink dark:text-nocturne-ink">
-                {resumoCR.crProjetado !== null ? formatarNotaPtBr(resumoCR.crProjetado, 2) : '—'}
-              </span>
-              {resumoCR.variacao !== null && (
-                <span
-                  className={`font-metric tabular-nums text-label-sm rounded-full px-2 py-0.5 ${
-                    resumoCR.variacao >= 0
-                      ? 'bg-midnight-ice text-navy dark:bg-midnight-elevated dark:text-midnight-ice'
-                      : 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container'
-                  }`}
-                >
+          <span className="sr-only">
+            Faltam {formatarHoras(progressoCurso.horasFaltantes)}
+          </span>
+        </div>
+      </motion.article>
+
+      {/* Card: CR Projetado */}
+      <motion.article
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, delay: 0.09, ease: [0.2, 0, 0, 1] }}
+        className="col-span-5 lg:col-span-4 order-3 lg:order-2 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full"
+      >
+        <header>
+          <h2 className="font-body text-body-sm text-offwhite-muted">cr projetado</h2>
+        </header>
+        <div className="flex flex-col items-center py-gutter-sm">
+          <span className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite">
+            {resumoCR.crProjetado !== null ? formatarNotaPtBr(resumoCR.crProjetado, 2) : '—'}
+          </span>
+          <span className="font-body text-body-sm text-navy mt-1 text-center">
+            {resumoCR.variacao !== null ? (
+              <>
+                <span className="font-metric tabular-nums">
                   {resumoCR.variacao >= 0 ? '+' : ''}
                   {formatarNotaPtBr(resumoCR.variacao, 2)}
-                </span>
-              )}
-            </div>
-            <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-              com notas atuais
-            </span>
-          </div>
-        </motion.article>
-
-        {/* Card: Progresso do Curso (combinado Matérias + Atividades Complementares) */}
-        <motion.article
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.09, ease: [0.2, 0, 0, 1] }}
-          className="col-span-12 lg:col-span-6 rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-sm"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col min-w-0">
-              <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-                Progresso do curso
-              </span>
-              <h2 className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
-                {cursoNome}
-              </h2>
-            </div>
-            <span className="font-metric tabular-nums text-label-sm rounded-full bg-midnight-ice text-navy dark:bg-midnight-elevated dark:text-midnight-ice px-2.5 py-0.5 shrink-0">
-              {progressoCurso.percentualConcluido}%
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-metric tabular-nums text-metric-lg text-bento-ink dark:text-nocturne-ink">
-                {formatarHoras(progressoCurso.horasConcluidas)} /{' '}
-                {formatarHoras(progressoCurso.cargaHorariaTotal)}
-              </span>
-              <span className="font-metric tabular-nums text-body-sm text-bento-muted dark:text-nocturne-muted">
-                Faltam {formatarHoras(progressoCurso.horasFaltantes)}
-              </span>
-            </div>
-
-            <div
-              role="progressbar"
-              aria-label="Percentual concluído do curso"
-              aria-valuenow={progressoCurso.percentualConcluido}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="w-full h-2 rounded-full bg-bento-surface-alt dark:bg-nocturne-border overflow-hidden"
-            >
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${percentualCurso}%` }}
-                transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}
-                className="h-full rounded-full bg-navy dark:bg-midnight-ice"
-              />
-            </div>
-
-            <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-              {formatarHoras(progressoCurso.horasMaterias)} matérias +{' '}
-              {formatarHoras(progressoCurso.horasComplementaresContabilizadas)} compl.
-            </span>
-          </div>
-        </motion.article>
-      </div>
-    </section>
+                </span>{' '}
+                previsto
+              </>
+            ) : (
+              'com notas atuais'
+            )}
+          </span>
+        </div>
+      </motion.article>
+    </>
   );
 }

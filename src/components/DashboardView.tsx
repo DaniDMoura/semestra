@@ -14,12 +14,8 @@ import {
 import { construirGradeSemanal, obterProximasAvaliacoes } from '@/domain/agenda';
 import { gerarAlertasOndeFocar } from '@/domain/alertas';
 import { formatarDataIsoLocal, obterEncontrosPendentesNoDia } from '@/domain/faltas';
-import {
-  formatarDataCompletaPtBr,
-  formatarDataDDMM,
-  formatarHoras,
-} from '@/domain/formatters';
-import { DashboardBentoHeader } from './DashboardBentoHeader';
+import { formatarDataDDMM, formatarHoras } from '@/domain/formatters';
+import { DashboardBentoHeader, DashboardStatusStrip } from './DashboardBentoHeader';
 import { DashboardSuaSemanaCard } from './DashboardSuaSemanaCard';
 import { DashboardFocusCard } from './DashboardFocusCard';
 import { DashboardMateriasSection } from './DashboardMateriasSection';
@@ -113,8 +109,6 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
     [state.materias, semestreAtivo?.id, state.curso?.regrasAprovacao, hoje],
   );
 
-  const dataCompleta = useMemo(() => formatarDataCompletaPtBr(hoje), [hoje]);
-
   async function handleRegistrarFaltaEncontro(aula: AulaDeHoje) {
     if (ocupado) return;
     setOcupado(true);
@@ -180,74 +174,48 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
     return null;
   }
 
-  const subtituloHeader = [
-    semestreAtivo?.nome,
-    state.curso?.faculdade,
-    state.curso?.nome,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
   return (
-    <div className="flex flex-col gap-gutter-lg">
-      {/* Page Header + Segmented Pill Switcher */}
-      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
-        <div className="flex flex-col gap-0.5 min-w-0">
-          {subtituloHeader && (
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
-              {subtituloHeader}
-            </span>
-          )}
-          <div className="flex items-baseline justify-between lg:justify-start lg:gap-gutter-md">
-            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-nocturne-ink">
-              Resumo
-            </h1>
-            <span className="hidden lg:inline font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
-              {dataCompleta}
-            </span>
-          </div>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Visões do painel"
-          className="grid grid-cols-2 lg:w-64 p-1 rounded-full bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border shrink-0"
-        >
-          {(
-            [
-              { id: 'visao-geral', label: 'Visão geral' },
-              { id: 'materias', label: 'Matérias' },
-            ] as const
-          ).map((tab) => {
-            const ativa = abaAtiva === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={ativa}
-                aria-controls={`panel-${tab.id}`}
-                onClick={() => setAbaAtiva(tab.id)}
-                className={`relative rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-state-change ${
-                  ativa
-                    ? 'text-on-navy dark:text-bento-ink'
-                    : 'text-bento-muted dark:text-nocturne-ink hover:text-navy dark:hover:text-midnight-accent'
-                }`}
-              >
-                {ativa && (
-                  <motion.span
-                    layoutId="inicio-tab-indicator"
-                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className="absolute inset-0 rounded-full bg-navy dark:bg-bento-surface"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </header>
+    <div className="flex flex-col gap-gutter-sm">
+      {/* Segmented Pill Switcher */}
+      <div
+        role="tablist"
+        aria-label="Visões do painel"
+        className="grid grid-cols-2 w-full lg:w-64 p-1 rounded-full bg-offwhite dark:bg-charcoal"
+      >
+        {(
+          [
+            { id: 'visao-geral', label: 'visão geral' },
+            { id: 'materias', label: 'matérias' },
+          ] as const
+        ).map((tab) => {
+          const ativa = abaAtiva === tab.id;
+          return (
+            <button
+              key={tab.id}
+              id={`tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              aria-controls={`panel-${tab.id}`}
+              onClick={() => setAbaAtiva(tab.id)}
+              className={`relative rounded-full py-2.5 lg:py-2 px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
+                ativa
+                  ? 'text-on-navy dark:text-on-offwhite'
+                  : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
+              }`}
+            >
+              {ativa && (
+                <motion.span
+                  layoutId="inicio-tab-indicator"
+                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                  className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Tab Panels */}
       <AnimatePresence mode="wait" initial={false}>
@@ -261,96 +229,99 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={TAB_PANEL_TRANSITION}
-            className="flex flex-col gap-gutter-sm"
           >
-            {/* Semestre Status Strip + CR & Progresso do Curso Bento Row */}
-            <DashboardBentoHeader
-              curso={state.curso}
-              semestreAtivo={semestreAtivo}
-              materiasAtivas={materiasAtivas}
-              progressoCurso={progressoCurso}
-              progressoSemestre={progressoSemestre}
-              resumoCR={resumoCR}
-              totalAlertas={alertasFoco.length}
-            />
+            <section aria-label="Progresso do Curso" className="flex flex-col gap-gutter-xs">
+              {/* Charcoal Status Pill Strip */}
+              <DashboardStatusStrip
+                semestreAtivo={semestreAtivo}
+                materiasAtivas={materiasAtivas}
+                progressoSemestre={progressoSemestre}
+                totalAlertas={alertasFoco.length}
+              />
 
-            {/* Main 12-Col Bento Workspace */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-sm items-start">
-              {/* Right 5 Cols Desktop / First Mobile: Deep Midnight Blue Focus Card */}
-              <div className="lg:col-span-5 order-first lg:order-last">
-                <DashboardFocusCard
-                  aulasDeHoje={aulasDeHoje}
-                  encontrosPendentesHoje={encontrosPendentesHoje}
-                  alertasFoco={alertasFoco}
-                  dataHojeIso={dataHojeIso}
-                  ocupado={ocupado}
-                  onRegistrarFalta={handleRegistrarFaltaEncontro}
-                  onFalteiDiaTodo={handleFalteiDiaTodo}
-                />
-              </div>
+              {/* Asymmetric Bento Grid (Mobile: 5/7 + 5/7 + Focus; Desktop: 7-col Left / 5-col Right) */}
+              <div className="grid grid-cols-12 gap-gutter-xs items-stretch lg:items-start">
+                {/* Left 7 Cols on Desktop / Flattened via contents on Mobile */}
+                <div className="contents lg:flex lg:flex-col lg:gap-gutter-xs lg:col-span-7">
+                  <div className="contents lg:grid lg:grid-cols-12 lg:gap-gutter-xs lg:items-stretch">
+                    <DashboardBentoHeader
+                      curso={state.curso}
+                      progressoCurso={progressoCurso}
+                      resumoCR={resumoCR}
+                    />
 
-              {/* Left 7 Cols Desktop: Sua Semana + Próximas Avaliações + Minhas Matérias */}
-              <div className="lg:col-span-7 flex flex-col gap-gutter-sm">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm items-stretch">
-                  <DashboardSuaSemanaCard gradeSemanal={gradeSemanal} />
+                    <DashboardSuaSemanaCard
+                      gradeSemanal={gradeSemanal}
+                      className="col-span-7 lg:col-span-6 order-4"
+                    />
 
-                  {/* Próximas Avaliações */}
-                  <section
-                    aria-label="Próximas Avaliações"
-                    className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full"
-                  >
-                    <header className="flex items-center justify-between gap-2">
-                      <h2 className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
-                        Próximas Avaliações
-                      </h2>
-                      <Link
-                        href="/grade?tab=agenda"
-                        className="font-label text-label-sm text-navy dark:text-midnight-accent hover:underline shrink-0"
-                      >
-                        Ver agenda
-                      </Link>
-                    </header>
+                    {/* Próximas Avaliações */}
+                    <section
+                      aria-label="Próximas Avaliações"
+                      className="col-span-12 lg:col-span-6 order-6 lg:order-5 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full"
+                    >
+                      <header className="flex items-center justify-between gap-2">
+                        <h2 className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                          próximas avaliações
+                        </h2>
+                        <Link
+                          href="/grade?tab=agenda"
+                          className="font-label text-label-sm text-navy dark:text-blue-light hover:text-blue-mid dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change shrink-0"
+                        >
+                          ver agenda
+                        </Link>
+                      </header>
 
-                    {proximasAvaliacoes.length === 0 ? (
-                      <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted py-gutter-sm">
-                        Nenhuma avaliação ou trabalho futuro agendado neste semestre.
-                      </p>
-                    ) : (
-                      <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
-                        {proximasAvaliacoes.slice(0, 6).map((item) => (
-                          <li key={item.id} data-testid="proxima-avaliacao-item">
-                            <Link
-                              href={`/materias/${item.materiaId}`}
-                              className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm hover:opacity-80 transition-opacity duration-state-change"
-                            >
-                              <div className="flex flex-col min-w-0">
-                                <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
+                      {proximasAvaliacoes.length === 0 ? (
+                        <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm">
+                          Nenhuma avaliação ou trabalho futuro agendado neste semestre.
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+                          {proximasAvaliacoes.slice(0, 6).map((item) => (
+                            <li key={item.id} data-testid="proxima-avaliacao-item">
+                              <Link
+                                href={`/materias/${item.materiaId}`}
+                                className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+                              >
+                                <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
                                   {item.titulo} · {item.materiaNome}
                                 </span>
-                                <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted truncate">
-                                  {item.detalhe}
+                                <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light shrink-0">
+                                  {formatarDataDDMM(item.data)}
                                 </span>
-                              </div>
-                              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-accent shrink-0">
-                                {formatarDataDDMM(item.data)}
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  </div>
+
+                  {/* Matérias em Curso (Quick Overview List) */}
+                  <DashboardMateriasSection
+                    materiasAtivas={materiasAtivas}
+                    regrasAprovacao={state.curso?.regrasAprovacao}
+                    variant="overview"
+                    onExpandir={() => setAbaAtiva('materias')}
+                    className="col-span-12 order-7 lg:order-none"
+                  />
                 </div>
 
-                {/* Minhas Matérias (Overview List) */}
-                <DashboardMateriasSection
-                  materiasAtivas={materiasAtivas}
-                  regrasAprovacao={state.curso?.regrasAprovacao}
-                  variant="overview"
-                  onExpandir={() => setAbaAtiva('materias')}
-                />
+                {/* Right 5 Cols on Desktop / Row 3 on Mobile: Deep Midnight Blue Focus Card */}
+                <div className="col-span-12 lg:col-span-5 order-5 lg:order-none">
+                  <DashboardFocusCard
+                    aulasDeHoje={aulasDeHoje}
+                    encontrosPendentesHoje={encontrosPendentesHoje}
+                    alertasFoco={alertasFoco}
+                    dataHojeIso={dataHojeIso}
+                    ocupado={ocupado}
+                    onRegistrarFalta={handleRegistrarFaltaEncontro}
+                    onFalteiDiaTodo={handleFalteiDiaTodo}
+                  />
+                </div>
               </div>
-            </div>
+            </section>
           </motion.div>
         ) : (
           <motion.div
@@ -383,7 +354,7 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-md rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-md max-w-[calc(100vw-2rem)]"
+            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-md rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-md max-w-[calc(100vw-2rem)]"
           >
             <span className="font-body text-body-md">{toast.mensagem}</span>
             <button
