@@ -88,4 +88,38 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     expect(itens[2]).toHaveTextContent('P2 · Banco de Dados');
     expect(itens[2]).toHaveTextContent('10/12');
   });
+
+  it('exibe Progresso do Curso combinado com Atividades Complementares respeitando o teto da meta e detalhamento explícito', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-dashboard-progresso-combinado',
+    });
+    await repository.carregarDadosDemonstracao();
+    // Demo tem 120h em matérias aprovadas (de 3200h)
+    await repository.atualizarMetaHorasComplementares(200);
+    await repository.criarAtividadeComplementar({
+      titulo: 'Monitoria de ED',
+      categoria: 'Ensino',
+      horas: 160,
+    });
+    await repository.criarAtividadeComplementar({
+      titulo: 'Curso de Arquitetura',
+      categoria: 'Curso',
+      horas: 100,
+    });
+    // Total bruto = 260h, mas teto é 200h -> combinado = 120 + 200 = 320h / 3200h (10%, faltam 2880h)
+
+    render(
+      <SemestraProvider repository={repository}>
+        <DashboardView dataReferencia={new Date(2026, 11, 2, 9, 0)} />
+      </SemestraProvider>,
+    );
+
+    const hero = await screen.findByRole('region', { name: /Progresso do Curso/i });
+    expect(within(hero).getByText('10%')).toBeInTheDocument();
+    expect(within(hero).getByText(/320h \/ 3200h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/Faltam 2880h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/120h matérias \+ 200h compl\./i)).toBeInTheDocument();
+  });
 });

@@ -48,6 +48,9 @@ export function AjustesView() {
   const [cargaHorariaTotal, setCargaHorariaTotal] = useState(
     String(state.curso?.cargaHorariaTotal ?? 3200),
   );
+  const [metaHorasComplementares, setMetaHorasComplementares] = useState(
+    String(state.curso?.metaHorasComplementares ?? 0),
+  );
   const [limiteFaltas, setLimiteFaltas] = useState(
     String(state.curso?.limiteFaltasPercentual ?? 25),
   );
@@ -88,6 +91,7 @@ export function AjustesView() {
     setInicioCurso(state.curso.inicioCurso ?? '');
     setPrevisaoTermino(state.curso.previsaoTermino ?? '');
     setCargaHorariaTotal(String(state.curso.cargaHorariaTotal));
+    setMetaHorasComplementares(String(state.curso.metaHorasComplementares ?? 0));
     setLimiteFaltas(String(state.curso.limiteFaltasPercentual));
     setMediaDireta(String(state.curso.regrasAprovacao.mediaDireta));
     setFaixaVsMin(String(state.curso.regrasAprovacao.faixaVsMin));
@@ -126,6 +130,7 @@ export function AjustesView() {
     setErroCurso(null);
 
     const carga = Number(cargaHorariaTotal);
+    const metaComplementares = Number(metaHorasComplementares === '' ? 0 : metaHorasComplementares);
     const limite = Number(limiteFaltas);
     const media = Number(mediaDireta.replace(',', '.'));
     const vsMin = Number(faixaVsMin.replace(',', '.'));
@@ -137,6 +142,10 @@ export function AjustesView() {
     }
     if (!Number.isFinite(carga) || carga <= 0) {
       setErroCurso('Informe uma carga horária total válida em horas.');
+      return;
+    }
+    if (!Number.isFinite(metaComplementares) || metaComplementares < 0) {
+      setErroCurso('A meta de horas complementares deve ser maior ou igual a zero.');
       return;
     }
     if (!Number.isFinite(limite) || limite < 0 || limite > 100) {
@@ -167,6 +176,7 @@ export function AjustesView() {
         inicioCurso: inicioCurso.trim() || undefined,
         previsaoTermino: previsaoTermino.trim() || undefined,
         cargaHorariaTotal: carga,
+        metaHorasComplementares: metaComplementares,
         limiteFaltasPercentual: limite,
         regrasAprovacao: {
           mediaDireta: media,
@@ -361,7 +371,7 @@ export function AjustesView() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-gutter-md">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="ajustes-carga-horaria"
@@ -376,6 +386,24 @@ export function AjustesView() {
                   required
                   value={cargaHorariaTotal}
                   onChange={(e) => setCargaHorariaTotal(e.target.value)}
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-gutter-xs">
+                <label
+                  htmlFor="ajustes-meta-complementares"
+                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  Meta de horas complementares (h)
+                </label>
+                <input
+                  id="ajustes-meta-complementares"
+                  type="number"
+                  min={0}
+                  required
+                  value={metaHorasComplementares}
+                  onChange={(e) => setMetaHorasComplementares(e.target.value)}
                   className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-navy dark:focus:border-dark-primary"
                 />
               </div>
