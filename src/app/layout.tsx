@@ -3,6 +3,7 @@ import './globals.css';
 import { SemestraProvider } from '@/context/SemestraProvider';
 import { ReleasesProvider } from '@/context/ReleasesProvider';
 import { AppShell } from '@/components/AppShell';
+import { MotionProvider } from '@/components/MotionProvider';
 import { PwaRegistrar } from '@/components/PwaRegistrar';
 import { loadReleasesData } from '@/lib/releases-server';
 
@@ -67,11 +68,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-body bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface min-h-screen">
         <PwaRegistrar />
-        <SemestraProvider>
-          <ReleasesProvider currentVersion={currentVersion} releases={releases}>
-            <AppShell>{children}</AppShell>
-          </ReleasesProvider>
-        </SemestraProvider>
+        <MotionProvider>
+          <SemestraProvider>
+            <ReleasesProvider currentVersion={currentVersion} releases={releases}>
+              <AppShell>{children}</AppShell>
+            </ReleasesProvider>
+          </SemestraProvider>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -67,17 +67,36 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     });
   });
 
-  it('permite pular o Onboarding entrando no shell com as 4 abas principais', async () => {
+  it('permite pular o Onboarding entrando no shell com as 4 abas principais (Início, Grade, Curso, Histórico) e engrenagem de Ajustes no cabeçalho', async () => {
     const user = userEvent.setup();
     renderApp('ui-test-skip');
 
     await user.click(await screen.findByRole('button', { name: /Pular por agora/i }));
 
     expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Início/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('link', { name: /Grade/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('link', { name: /Histórico/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('link', { name: /Ajustes/i }).length).toBeGreaterThanOrEqual(1);
+
+    const bottomNav = screen.getByRole('navigation', { name: /Navegação inferior/i });
+    const sidebar = screen.getByRole('complementary', { name: /Navegação principal/i });
+
+    // 4 abas principais na barra inferior mobile e na barra lateral desktop
+    for (const container of [bottomNav, sidebar]) {
+      const links = Array.from(container.querySelectorAll('a'));
+      const hrefs = links.map((a) => a.getAttribute('href'));
+      expect(hrefs).toEqual(expect.arrayContaining(['/', '/grade', '/curso', '/historico']));
+      expect(hrefs).not.toContain('/ajustes');
+    }
+
+    expect(screen.getAllByRole('link', { name: /Início/i }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: /Grade/i }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: /Curso/i }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: /Histórico/i }).length).toBeGreaterThanOrEqual(2);
+
+    // Ajustes acessível pelo ícone de engrenagem no cabeçalho (mobile e desktop)
+    const ajustesLinks = screen.getAllByRole('link', { name: /Ajustes/i });
+    expect(ajustesLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of ajustesLinks) {
+      expect(link).toHaveAttribute('href', '/ajustes');
+    }
   });
 
   it('permite carregar dados de demonstração e alternar Semestre pela pílula do cabeçalho', async () => {
@@ -134,8 +153,13 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     });
   });
 
-  it('oculta a barra de navegação inferior mobile em rotas de fluxo dedicado (/materias/nova, /materias/[id]/editar, /semestres/fechar)', async () => {
-    const rotasFluxo = ['/materias/nova', '/materias/mat_123/editar', '/semestres/fechar'];
+  it('oculta a barra de navegação inferior mobile em rotas de fluxo dedicado (/materias/nova, /materias/[id]/editar, /semestres/fechar, /curso/importar)', async () => {
+    const rotasFluxo = [
+      '/materias/nova',
+      '/materias/mat_123/editar',
+      '/semestres/fechar',
+      '/curso/importar',
+    ];
 
     for (const rota of rotasFluxo) {
       mockPathname = rota;
