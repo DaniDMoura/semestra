@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { Curso, Materia, REGRAS_APROVACAO_PADRAO, Semestre } from './types';
+import {
+  AtividadeComplementar,
+  Curso,
+  Materia,
+  REGRAS_APROVACAO_PADRAO,
+  Semestre,
+} from './types';
 import {
   calcularMediaAtual,
+  calcularProgressoComplementares,
   calcularProgressoCurso,
   calcularProgressoSemestre,
   calcularResumoFaltas,
@@ -52,10 +59,127 @@ describe('Cálculos de domínio — Progresso do Curso, Semestre e Aulas de Hoje
     const progresso = calcularProgressoCurso(cursoBase, materias);
 
     expect(progresso).toEqual({
+      horasMaterias: 350,
+      horasComplementaresBrutas: 0,
+      horasComplementaresContabilizadas: 0,
       horasConcluidas: 350,
       cargaHorariaTotal: 1000,
       horasFaltantes: 650,
       percentualConcluido: 35,
+    });
+  });
+
+  it('combina horas de Matérias com Atividades Complementares respeitando o teto de metaHorasComplementares e meta zero', () => {
+    const materias: Materia[] = [
+      criarMateria({ id: 'm1', cargaHoraria: 300, situacao: 'Aprovado' }),
+      criarMateria({ id: 'm2', cargaHoraria: 60, situacao: 'Em curso' }),
+    ];
+    const atividades: AtividadeComplementar[] = [
+      {
+        id: 'ac_1',
+        titulo: 'Monitoria de ED',
+        categoria: 'Ensino',
+        horas: 60,
+        criadoEm: '2026-05-01T10:00:00.000Z',
+      },
+      {
+        id: 'ac_2',
+        titulo: 'Curso de TypeScript',
+        categoria: 'Curso',
+        horas: 80,
+        criadoEm: '2026-05-02T10:00:00.000Z',
+      },
+    ];
+
+    // Abaixo da meta (140h de 200h): soma integralmente (300 + 140 = 440h / 1000h = 44%)
+    const cursoComMetaAlta: Curso = { ...cursoBase, metaHorasComplementares: 200 };
+    expect(calcularProgressoCurso(cursoComMetaAlta, materias, atividades)).toEqual({
+      horasMaterias: 300,
+      horasComplementaresBrutas: 140,
+      horasComplementaresContabilizadas: 140,
+      horasConcluidas: 440,
+      cargaHorariaTotal: 1000,
+      horasFaltantes: 560,
+      percentualConcluido: 44,
+    });
+
+    // Acima da meta (140h registradas, meta 100h): aplica teto de 100h (300 + 100 = 400h / 1000h = 40%)
+    const cursoComMetaMenor: Curso = { ...cursoBase, metaHorasComplementares: 100 };
+    expect(calcularProgressoCurso(cursoComMetaMenor, materias, atividades)).toEqual({
+      horasMaterias: 300,
+      horasComplementaresBrutas: 140,
+      horasComplementaresContabilizadas: 100,
+      horasConcluidas: 400,
+      cargaHorariaTotal: 1000,
+      horasFaltantes: 600,
+      percentualConcluido: 40,
+    });
+
+    // Meta 0: atividades complementares registradas contribuem 0h para o total do curso
+    const cursoMetaZero: Curso = { ...cursoBase, metaHorasComplementares: 0 };
+    expect(calcularProgressoCurso(cursoMetaZero, materias, atividades)).toEqual({
+      horasMaterias: 300,
+      horasComplementaresBrutas: 140,
+      horasComplementaresContabilizadas: 0,
+      horasConcluidas: 300,
+      cargaHorariaTotal: 1000,
+      horasFaltantes: 700,
+      percentualConcluido: 30,
+    });
+  });
+
+  it('calcula progresso de Horas Complementares com percentual, horas faltantes, excedente e meta zero', () => {
+    const atividades: AtividadeComplementar[] = [
+      {
+        id: 'ac_1',
+        titulo: 'Semana da Computação',
+        categoria: 'Evento',
+        horas: 40,
+        criadoEm: '2026-05-01T10:00:00.000Z',
+      },
+      {
+        id: 'ac_2',
+        titulo: 'Projeto de Extensão',
+        categoria: 'Extensão',
+        horas: 80,
+        criadoEm: '2026-05-02T10:00:00.000Z',
+      },
+    ];
+
+    expect(
+      calcularProgressoComplementares({ ...cursoBase, metaHorasComplementares: 200 }, atividades),
+    ).toEqual({
+      horasRegistradas: 120,
+      metaHoras: 200,
+      horasContabilizadas: 120,
+      horasFaltantes: 80,
+      horasExcedentes: 0,
+      percentualConcluido: 60,
+      metaAtingida: false,
+    });
+
+    expect(
+      calcularProgressoComplementares({ ...cursoBase, metaHorasComplementares: 100 }, atividades),
+    ).toEqual({
+      horasRegistradas: 120,
+      metaHoras: 100,
+      horasContabilizadas: 100,
+      horasFaltantes: 0,
+      horasExcedentes: 20,
+      percentualConcluido: 100,
+      metaAtingida: true,
+    });
+
+    expect(
+      calcularProgressoComplementares({ ...cursoBase, metaHorasComplementares: 0 }, atividades),
+    ).toEqual({
+      horasRegistradas: 120,
+      metaHoras: 0,
+      horasContabilizadas: 0,
+      horasFaltantes: 0,
+      horasExcedentes: 0,
+      percentualConcluido: 0,
+      metaAtingida: false,
     });
   });
 

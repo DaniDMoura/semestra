@@ -94,6 +94,24 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     });
   });
 
+  it('configura Meta de horas complementares (h) em Meu Curso salvando no IndexedDB', async () => {
+    const user = userEvent.setup();
+    const { repository } = await renderAjustesComDemo('ui-ajustes-meta-comp');
+
+    const metaInput = screen.getByLabelText(/Meta de horas complementares/i);
+    await user.clear(metaInput);
+    await user.type(metaInput, '200');
+
+    await user.click(screen.getByRole('button', { name: /Salvar configurações/i }));
+
+    expect(await screen.findByText(/Configurações do Curso salvas/i)).toBeInTheDocument();
+
+    await waitFor(async () => {
+      const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.metaHorasComplementares).toBe(200);
+    });
+  });
+
   it('edita nome e datas do Semestre Ativo e mantém link para Fechar Semestre / Iniciar Novo', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-semestre');
