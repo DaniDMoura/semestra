@@ -1,4 +1,5 @@
 {
+  "root": true,
   "extends": ["next/core-web-vitals", "next/typescript"],
   "rules": {
     "@next/next/no-page-custom-font": "off",

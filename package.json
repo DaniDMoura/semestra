@@ -2,14 +2,17 @@
   "name": "semestra",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@12.18.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "lint:conventions": "node scripts/check-conventions.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "verify": "pnpm lint && pnpm lint:conventions && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "motion": "^15.0.1",

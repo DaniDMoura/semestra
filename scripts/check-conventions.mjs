@@ -1,0 +1,89 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const UI_DIRS = ['src/app', 'src/components'];
+const FILE_EXTS = new Set(['.ts', '.tsx']);
+const IGNORE_MARKER = 'conventions-ignore';
+
+const ARBITRARY_HEX_CLASS_RE = /\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|decoration|divide|placeholder|accent|caret|shadow)-\[#[0-9a-fA-F]{3,8}(?:\/[0-9.]+)?\]/g;
+
+// High-precision avoided terms from GLOSSARY.md for user-facing UI copy.
+const AVOIDED_GLOSSARY_TERMS = [
+  { term: 'ementa', preferred: 'Matriz Curricular', re: /\bementas?\b/i },
+  { term: 'fluxograma', preferred: 'Matriz Curricular', re: /\bfluxogramas?\b/i },
+  { term: 'grade de curso', preferred: 'Matriz Curricular', re: /\bgrade de curso\b/i },
+  { term: 'prova final', preferred: 'VS', re: /\bprova final\b/i },
+  { term: 'exame final', preferred: 'VS', re: /\bexame final\b/i },
+  { term: 'segunda chamada', preferred: 'VR', re: /\bsegunda chamada\b/i },
+  { term: 'próximas entregas', preferred: 'Próximos trabalhos', re: /\bpr[oó]ximas entregas\b/i },
+  { term: 'quadro de horários', preferred: 'Grade Semanal', re: /\bquadro de hor[aá]rios\b/i },
+  { term: 'cronograma semanal', preferred: 'Grade Semanal', re: /\bcronograma semanal\b/i },
+  { term: 'template de matéria', preferred: 'Item da Matriz', re: /\btemplate de mat[eé]ria\b/i },
+  { term: 'disciplina base', preferred: 'Item da Matriz', re: /\bdisciplina base\b/i },
+  { term: 'semestre curricular', preferred: 'Período', re: /\bsemestre curricular\b/i },
+  { term: 'hora complementar avulsa', preferred: 'Atividade Complementar', re: /\bhora complementar avulsa\b/i },
+  { term: 'atividade extracurricular', preferred: 'Atividade Complementar', re: /\batividade extracurricular\b/i },
+];
+
+function collectFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFiles(full));
+    } else if (
+      entry.isFile() &&
+      FILE_EXTS.has(path.extname(entry.name)) &&
+      !entry.name.includes('.test.')
+    ) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+const violations = [];
+
+for (const dir of UI_DIRS) {
+  for (const file of collectFiles(dir)) {
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      if (line.includes(IGNORE_MARKER)) return;
+      const lineNumber = index + 1;
+
+      const hexMatches = line.match(ARBITRARY_HEX_CLASS_RE);
+      if (hexMatches) {
+        for (const match of hexMatches) {
+          violations.push(
+            `${file}:${lineNumber} — hardcoded Tailwind hex class "${match}" (register a semantic token in tailwind.config.ts)`
+          );
+        }
+      }
+
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) {
+        return;
+      }
+
+      for (const { term, preferred, re } of AVOIDED_GLOSSARY_TERMS) {
+        if (re.test(line)) {
+          violations.push(
+            `${file}:${lineNumber} — avoided GLOSSARY.md term "${term}" (use "${preferred}")`
+          );
+        }
+      }
+    });
+  }
+}
+
+if (violations.length > 0) {
+  console.error('Convention check failed:\n');
+  for (const v of violations) {
+    console.error(`  - ${v}`);
+  }
+  console.error(`\nFound ${violations.length} violation(s).`);
+  process.exit(1);
+}
+
+console.log('Convention check passed (0 arbitrary Tailwind hex classes, 0 avoided GLOSSARY.md terms in UI).');
