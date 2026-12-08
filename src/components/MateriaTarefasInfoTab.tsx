@@ -54,33 +54,33 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Checklist da Matéria */}
+      {/* Checklist da Matéria (Charcoal Card) */}
       <section
         aria-label="Checklist da Matéria"
-        className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-baseline justify-between gap-gutter-sm">
           <div className="flex flex-col gap-0.5">
-            <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
+            <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-charcoal">
               Checklist da Matéria
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Tarefas de estudo, listas e revisões (não alteram o CR).
             </p>
           </div>
-          <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-midnight-accent shrink-0">
+          <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-blue-light shrink-0">
             {pendentes} {pendentes === 1 ? 'pendente' : 'pendentes'}
           </span>
         </div>
 
         <form
           onSubmit={handleAdicionarTarefa}
-          className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm border-b border-light-outline-variant/50 dark:border-nocturne-border pb-gutter-md"
+          className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm border-b border-outline-light dark:border-outline-dark pb-gutter-md"
         >
           <div className="sm:col-span-6 flex flex-col gap-1.5">
             <label
               htmlFor="materia-nova-tarefa-titulo"
-              className="font-label text-label-sm text-navy dark:text-midnight-accent"
+              className="font-label text-label-sm text-navy dark:text-blue-light"
             >
               Nova tarefa
             </label>
@@ -91,14 +91,14 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
               placeholder="Ex.: Resolver lista de exercícios 3"
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-gutter-md py-2.5 font-body text-body-md text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none transition-colors duration-state-change"
+              className="rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-gutter-md py-2.5 font-body text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change"
             />
           </div>
 
           <div className="sm:col-span-3 flex flex-col gap-1.5">
             <label
               htmlFor="materia-nova-tarefa-data"
-              className="font-label text-label-sm text-navy dark:text-midnight-accent"
+              className="font-label text-label-sm text-navy dark:text-blue-light"
             >
               Data opcional
             </label>
@@ -107,7 +107,7 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
               type="date"
               value={data}
               onChange={(e) => setData(e.target.value)}
-              className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-gutter-sm py-2.5 font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none transition-colors duration-state-change"
+              className="rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-gutter-sm py-2.5 font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change"
             />
           </div>
 
@@ -115,7 +115,7 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
             <button
               type="submit"
               disabled={salvando || !titulo.trim()}
-              className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-4 py-2.5 font-label text-label-lg hover:opacity-90 disabled:opacity-50 transition-opacity duration-state-change"
+              className="w-full inline-flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-4 py-2.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white disabled:opacity-50 transition-colors duration-state-change ease-state-change"
             >
               <MaterialIcon name="add_task" className="text-[18px]" />
               <span>Adicionar tarefa</span>
@@ -124,11 +124,11 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
         </form>
 
         {tarefasOrdenadas.length === 0 ? (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted py-gutter-sm">
+          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm">
             Nenhuma tarefa cadastrada para esta matéria ainda.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
+          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
             {tarefasOrdenadas.map((tarefa) => (
               <motion.li
                 key={tarefa.id}
@@ -147,8 +147,8 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
                   <span
                     className={`font-body text-body-md truncate ${
                       tarefa.concluida
-                        ? 'line-through text-light-on-surface-variant dark:text-nocturne-muted'
-                        : 'text-light-on-surface dark:text-nocturne-ink'
+                        ? 'line-through text-offwhite-muted dark:text-on-canvas-muted'
+                        : 'text-on-offwhite dark:text-on-charcoal'
                     }`}
                   >
                     {tarefa.titulo}
@@ -157,7 +157,7 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
 
                 <div className="flex items-center gap-gutter-sm shrink-0">
                   {tarefa.data && (
-                    <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-midnight-accent">
+                    <span className="font-metric text-metric-sm tabular-nums text-offwhite-muted dark:text-blue-light">
                       {formatarDataDDMM(tarefa.data)}
                     </span>
                   )}
@@ -165,7 +165,7 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
                     type="button"
                     onClick={() => excluirTarefa(materia.id, tarefa.id)}
                     aria-label={`Excluir tarefa ${tarefa.titulo}`}
-                    className="w-8 h-8 rounded-full border border-light-outline-variant/70 dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-muted hover:text-light-error hover:border-light-error dark:hover:text-dark-error dark:hover:border-dark-error transition-colors duration-state-change"
+                    className="w-8 h-8 rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-light-error hover:border-light-error dark:hover:text-dark-error dark:hover:border-dark-error transition-colors duration-state-change ease-state-change"
                   >
                     <MaterialIcon name="delete" className="text-[16px]" />
                   </button>
@@ -176,23 +176,23 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
         )}
       </section>
 
-      {/* Encontros Semanais & Informações da Matéria */}
+      {/* Encontros Semanais & Informações da Matéria (Warm Offwhite Bento Card) */}
       <section
         aria-label="Informações e Encontros"
-        className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-baseline justify-between gap-gutter-sm">
-          <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
+          <h2 className="font-title text-title-lg text-on-offwhite">
             Encontros semanais
           </h2>
-          <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-nocturne-muted">
+          <span className="font-metric text-metric-sm tabular-nums text-offwhite-muted">
             {encontrosOrdenados.length}{' '}
             {encontrosOrdenados.length === 1 ? 'encontro' : 'encontros'}
           </span>
         </div>
 
         {encontrosOrdenados.length === 0 ? (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
+          <p className="font-body text-body-sm text-offwhite-muted">
             Nenhum encontro semanal cadastrado para esta matéria.
           </p>
         ) : (
@@ -200,17 +200,17 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
             {encontrosOrdenados.map((enc) => (
               <li
                 key={enc.id}
-                className="flex items-center justify-between gap-gutter-md rounded-xl border border-light-outline-variant/50 dark:border-nocturne-border bg-bento-surface/60 dark:bg-nocturne-surface-elevated px-gutter-md py-3"
+                className="flex items-center justify-between gap-gutter-md rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-gutter-md py-3"
               >
                 <div className="flex flex-col">
-                  <span className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink">
+                  <span className="font-title text-title-md text-on-offwhite">
                     {nomeDiaSemana(enc.diaSemana)}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
+                  <span className="font-body text-body-sm text-offwhite-muted">
                     {enc.local || materia.sala || 'Local não definido'}
                   </span>
                 </div>
-                <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-midnight-ice">
+                <span className="font-metric text-metric-sm tabular-nums text-navy">
                   {enc.horarioInicio} · {formatarHoras(enc.duracaoHoras)}
                 </span>
               </li>
@@ -218,28 +218,28 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
           </ul>
         )}
 
-        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-md border-t border-light-outline-variant/50 dark:border-nocturne-border pt-gutter-md">
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-md border-t border-outline-light pt-gutter-md">
           <div className="flex flex-col gap-0.5">
-            <dt className="font-label text-label-sm text-navy dark:text-midnight-accent">
+            <dt className="font-label text-label-sm text-navy">
               Modo de média
             </dt>
-            <dd className="font-body text-body-md text-light-on-surface dark:text-nocturne-ink capitalize">
+            <dd className="font-body text-body-md text-on-offwhite capitalize">
               {materia.modoMedia}
             </dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="font-label text-label-sm text-navy dark:text-midnight-accent">
+            <dt className="font-label text-label-sm text-navy">
               Carga horária
             </dt>
-            <dd className="font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-nocturne-ink">
+            <dd className="font-metric text-metric-sm tabular-nums text-on-offwhite">
               {formatarHoras(materia.cargaHoraria)}
             </dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="font-label text-label-sm text-navy dark:text-midnight-accent">
+            <dt className="font-label text-label-sm text-navy">
               Limite de faltas
             </dt>
-            <dd className="font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-nocturne-ink">
+            <dd className="font-metric text-metric-sm tabular-nums text-on-offwhite">
               {materia.limiteFaltasPercentual}%
             </dd>
           </div>

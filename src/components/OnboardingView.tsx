@@ -20,10 +20,9 @@ function defaultsDoSemestreAtual() {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-light-outline-variant/70 dark:border-nocturne-border bg-white dark:bg-nocturne-canvas px-4 py-3 text-body-md text-bento-ink dark:text-nocturne-ink placeholder:text-bento-muted/70 dark:placeholder:text-nocturne-muted/60 focus:outline-none focus:border-navy dark:focus:border-midnight-accent transition-colors duration-state-change';
+  'w-full rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-4 py-3 font-body text-body-md text-on-offwhite placeholder:text-offwhite-muted/70 focus:outline-none focus:border-navy transition-colors duration-state-change ease-state-change';
 
-const LABEL_CLASS =
-  'font-label text-label-sm text-navy dark:text-midnight-accent';
+const LABEL_CLASS = 'font-label text-label-sm text-navy';
 
 export function OnboardingView() {
   const { state, concluirOnboarding, pularOnboarding, carregarDemonstracao, importarBackupJson } =
@@ -107,7 +106,7 @@ export function OnboardingView() {
   }
 
   return (
-    <div className="min-h-screen bg-light-surface text-light-on-surface dark:bg-nocturne-canvas dark:text-nocturne-ink flex flex-col justify-between px-gutter-lg py-gutter-xl">
+    <div className="min-h-screen bg-canvas-light text-on-offwhite dark:bg-canvas dark:text-on-canvas flex flex-col justify-between px-gutter-lg py-gutter-xl">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -116,19 +115,19 @@ export function OnboardingView() {
       >
         <header className="flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="font-label text-label-sm text-navy dark:text-midnight-accent tracking-tight">
+            <span className="font-label text-label-sm text-navy dark:text-blue-light tracking-tight">
               semestra · v1.1
             </span>
-            <span className="rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface px-3 py-1 font-metric text-label-sm text-bento-muted dark:text-nocturne-muted">
+            <span className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-3 py-1 font-metric text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
               100% offline
             </span>
           </div>
 
           <div className="flex flex-col gap-gutter-sm">
-            <h1 className="font-display text-display-lg-mobile sm:text-display-lg tracking-tight text-light-on-surface dark:text-nocturne-ink">
+            <h1 className="font-display text-display-lg-mobile sm:text-display-lg tracking-tight text-on-offwhite dark:text-on-canvas">
               Seu semestre sob controle, sem planilhas.
             </h1>
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-nocturne-muted">
+            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
               Configure seu Curso e o Semestre ativo em menos de um minuto. Tudo fica salvo
               localmente no seu dispositivo.
             </p>
@@ -137,7 +136,7 @@ export function OnboardingView() {
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-light-outline-variant/50 dark:border-nocturne-border bg-bento-surface/80 dark:bg-nocturne-surface p-gutter-xl flex flex-col gap-gutter-md"
+          className="rounded-2xl border border-outline-light dark:border-transparent bg-white dark:bg-offwhite text-on-offwhite p-gutter-xl flex flex-col gap-gutter-md"
         >
           <div className="flex flex-col gap-1.5">
             <label htmlFor="onboarding-faculdade" className={LABEL_CLASS}>
@@ -250,7 +249,7 @@ export function OnboardingView() {
           <button
             type="submit"
             disabled={salvando}
-            className="w-full mt-1 rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink py-3.5 px-6 flex items-center justify-center gap-2 font-label text-label-lg hover:bg-light-primary dark:hover:bg-white transition-colors duration-state-change disabled:opacity-60"
+            className="w-full mt-1 rounded-full bg-navy text-on-navy py-3.5 px-6 flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid transition-colors duration-state-change ease-state-change disabled:opacity-60"
           >
             <span>{salvando ? 'Salvando...' : 'Começar no Semestra'}</span>
             <MaterialIcon name="arrow_forward" className="text-[18px]" />
@@ -262,9 +261,9 @@ export function OnboardingView() {
             type="button"
             disabled={salvando}
             onClick={() => void carregarDemonstracao()}
-            className="w-full flex items-center justify-center gap-gutter-sm rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface px-gutter-lg py-3 font-label text-label-lg text-bento-ink dark:text-nocturne-ink hover:bg-white dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change"
+            className="w-full flex items-center justify-center gap-gutter-sm rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-gutter-lg py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="science" className="text-[18px] text-navy dark:text-midnight-accent" />
+            <MaterialIcon name="science" className="text-[18px] text-navy dark:text-blue-light" />
             <span>Carregar dados de demonstração</span>
           </button>
 
@@ -281,9 +280,9 @@ export function OnboardingView() {
             type="button"
             disabled={salvando}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-gutter-sm rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface dark:bg-nocturne-surface px-gutter-lg py-3 font-label text-label-lg text-bento-ink dark:text-nocturne-ink hover:bg-white dark:hover:bg-nocturne-surface-elevated transition-colors duration-state-change"
+            className="w-full flex items-center justify-center gap-gutter-sm rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-gutter-lg py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="download" className="text-[18px] text-navy dark:text-midnight-accent" />
+            <MaterialIcon name="download" className="text-[18px] text-navy dark:text-blue-light" />
             <span>Já tenho backup JSON</span>
           </button>
 
@@ -291,7 +290,7 @@ export function OnboardingView() {
             type="button"
             disabled={salvando}
             onClick={() => void pularOnboarding()}
-            className="w-full py-gutter-sm text-center font-body text-body-md text-light-on-surface-variant dark:text-nocturne-muted underline underline-offset-4 hover:text-light-on-surface dark:hover:text-nocturne-ink transition-colors duration-state-change"
+            className="w-full py-gutter-sm text-center font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted underline underline-offset-4 hover:text-on-offwhite dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
           >
             Pular por agora
           </button>

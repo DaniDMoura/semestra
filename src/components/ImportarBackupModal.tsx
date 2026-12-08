@@ -89,7 +89,7 @@ export function ImportarBackupModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
-      className="fixed inset-0 z-40 bg-bento-ink/60 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
+      className="fixed inset-0 z-40 bg-canvas/70 flex items-end sm:items-center justify-center p-0 sm:p-gutter-lg"
       onClick={() => {
         if (!importando) onCancelar();
       }}
@@ -99,15 +99,15 @@ export function ImportarBackupModal({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 10 }}
         transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-        className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border-t sm:border border-light-outline-variant/60 dark:border-nocturne-border p-gutter-xl flex flex-col gap-gutter-lg"
+        className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white text-on-offwhite dark:bg-charcoal dark:text-on-charcoal border-t sm:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-headline-md text-bento-ink dark:text-nocturne-ink">
+            <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
               Confirmar restauração de backup
             </h2>
-            <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
+            <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
               Os dados locais atuais serão substituídos atomicamente pelo conteúdo do arquivo JSON.
             </p>
           </div>
@@ -116,7 +116,7 @@ export function ImportarBackupModal({
             disabled={importando}
             aria-label="Fechar confirmação de backup"
             onClick={onCancelar}
-            className="w-9 h-9 shrink-0 rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-surface-elevated flex items-center justify-center text-bento-muted dark:text-nocturne-muted hover:text-bento-ink dark:hover:text-nocturne-ink transition-colors duration-state-change"
+            className="w-9 h-9 shrink-0 rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-on-offwhite dark:hover:text-on-charcoal transition-colors duration-state-change ease-state-change"
           >
             <MaterialIcon name="close" className="text-[20px]" />
           </button>
@@ -124,17 +124,17 @@ export function ImportarBackupModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
           {mostrarOpcaoBackupAtual && (
-            <div className="rounded-xl border border-light-outline-variant/50 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-canvas p-gutter-md flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm uppercase text-bento-muted dark:text-nocturne-muted">
+            <div className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-md flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted">
                 Estado atual
               </span>
-              <p className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
+              <p className="font-title text-title-md text-on-offwhite dark:text-on-charcoal truncate">
                 {estadoAtual.curso?.nome ?? 'Sem curso configurado'}
               </p>
-              <p className="font-metric tabular-nums text-metric-sm text-bento-muted dark:text-nocturne-muted">
+              <p className="font-metric tabular-nums text-metric-sm text-offwhite-muted dark:text-on-canvas-muted">
                 {resumoAtual.totalSemestres} semestres · {resumoAtual.totalMaterias} matérias
               </p>
-              <p className="font-metric tabular-nums text-metric-sm text-bento-muted dark:text-nocturne-muted">
+              <p className="font-metric tabular-nums text-metric-sm text-offwhite-muted dark:text-on-canvas-muted">
                 {formatarHoras(resumoAtual.horasConcluidas)} concluídas
               </p>
             </div>
@@ -145,21 +145,21 @@ export function ImportarBackupModal({
               mostrarOpcaoBackupAtual ? '' : 'sm:col-span-2'
             }`}
           >
-            <span className="font-label text-label-sm uppercase text-midnight-accent">
+            <span className="font-label text-label-sm uppercase text-blue-light">
               Backup a importar
             </span>
             <p className="font-title text-title-md text-on-navy truncate">
               {resumoNovo.nomeCurso ?? 'Curso não informado'}
             </p>
             {resumoNovo.faculdade && (
-              <p className="font-body text-body-sm text-midnight-accent truncate">
+              <p className="font-body text-body-sm text-blue-light truncate">
                 {resumoNovo.faculdade}
               </p>
             )}
-            <p className="font-metric tabular-nums text-metric-sm text-midnight-ice">
+            <p className="font-metric tabular-nums text-metric-sm text-blue-tint">
               {resumoNovo.totalSemestres} semestres · {resumoNovo.totalMaterias} matérias
             </p>
-            <p className="font-metric tabular-nums text-metric-sm text-midnight-accent">
+            <p className="font-metric tabular-nums text-metric-sm text-blue-light">
               {formatarHoras(resumoNovo.horasConcluidas)} concluídas
               {dataExportacao ? ` · Exportado em ${dataExportacao}` : ''}
             </p>
@@ -167,14 +167,14 @@ export function ImportarBackupModal({
         </div>
 
         {mostrarOpcaoBackupAtual && (
-          <label className="flex items-start gap-gutter-sm rounded-xl border border-light-outline-variant/50 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-canvas p-gutter-md cursor-pointer">
+          <label className="flex items-start gap-gutter-sm rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-canvas p-gutter-md cursor-pointer">
             <input
               type="checkbox"
               checked={baixarAntes}
               onChange={(e) => setBaixarAntes(e.target.checked)}
               className="mt-0.5 h-4 w-4 rounded accent-navy"
             />
-            <span className="font-body text-body-sm text-bento-ink dark:text-nocturne-ink">
+            <span className="font-body text-body-sm text-on-offwhite dark:text-on-charcoal">
               Baixar backup automático do estado atual antes de substituir os dados locais
             </span>
           </label>
@@ -194,7 +194,7 @@ export function ImportarBackupModal({
             type="button"
             disabled={importando}
             onClick={onCancelar}
-            className="rounded-full border border-light-outline-variant/60 dark:border-nocturne-border bg-white/80 dark:bg-nocturne-surface-elevated px-gutter-md py-3 font-label text-label-lg text-bento-ink dark:text-nocturne-ink hover:bg-white dark:hover:bg-nocturne-border transition-colors duration-state-change"
+            className="rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-bar-inactive/60 dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
           >
             Cancelar
           </button>
@@ -202,7 +202,7 @@ export function ImportarBackupModal({
             type="button"
             disabled={importando}
             onClick={() => void handleConfirmar()}
-            className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-md py-3 font-label text-label-lg hover:bg-light-primary dark:hover:bg-white transition-colors duration-state-change disabled:opacity-60"
+            className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-md py-3 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
           >
             {importando ? 'Restaurando...' : 'Confirmar restauração'}
           </button>
