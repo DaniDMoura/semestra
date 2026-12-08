@@ -3,7 +3,7 @@
 - **Stitch Project:** `Semestra Academic Planner` (`projects/808615340233074606`, theme `semestra — Editorial Academic`)
 - **Aesthetic:** Editorial Minimalism — warm off-white paper surfaces, ink-black typography, deep midnight navy (`navy`) hero/anchor containers, hairline `1px` borders (`outline-variant`), flat elevation (no drop shadows, glassmorphism, or `backdrop-blur`), serif display/headlines (`font-display`/`font-headline`) paired with humanist sans (`font-body`/`font-label`) and tabular monospace metrics (`font-metric tabular-nums`).
 - **Single sources of truth (do not duplicate values here):**
-  - Color, typography, spacing, border-radius, and motion tokens: [`tailwind.config.ts`](../tailwind.config.ts) (`darkMode: 'class'`)
+  - Color, typography, spacing, border-radius, and motion tokens: [`tailwind.config.ts`](../tailwind.config.ts) (`darkMode: 'class'`). Includes the base `light-*`/`dark-*`/`navy*` tokens plus the Stitch v1.1 Nocturne Bento (`bento-*`, `nocturne-*`) and Midnight Blue (`midnight-*`) semantic scales — never hardcode arbitrary `[#HEX]` classes in components.
   - Canonical `Matéria` icons (`ICONES_MATERIA`): [`src/domain/types.ts`](../src/domain/types.ts)
   - Canonical domain vocabulary: [`GLOSSARY.md`](../GLOSSARY.md)
 

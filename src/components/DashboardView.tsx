@@ -191,18 +191,18 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Page Header + Segmented Pill Switcher */}
-      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-[#2C2E33] pb-gutter-md">
+      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
         <div className="flex flex-col gap-0.5 min-w-0">
           {subtituloHeader && (
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6] truncate">
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
               {subtituloHeader}
             </span>
           )}
           <div className="flex items-baseline justify-between lg:justify-start lg:gap-gutter-md">
-            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-[#F2F1EE]">
+            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-nocturne-ink">
               Resumo
             </h1>
-            <span className="hidden lg:inline font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+            <span className="hidden lg:inline font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
               {dataCompleta}
             </span>
           </div>
@@ -211,7 +211,7 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
         <div
           role="tablist"
           aria-label="Visões do painel"
-          className="grid grid-cols-2 lg:w-64 p-1 rounded-full bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33] shrink-0"
+          className="grid grid-cols-2 lg:w-64 p-1 rounded-full bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border shrink-0"
         >
           {(
             [
@@ -231,15 +231,15 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                 onClick={() => setAbaAtiva(tab.id)}
                 className={`relative rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-state-change ${
                   ativa
-                    ? 'text-on-navy dark:text-[#0B0B0D]'
-                    : 'text-[#59595E] dark:text-[#F2F1EE] hover:text-navy dark:hover:text-[#B8C6EA]'
+                    ? 'text-on-navy dark:text-bento-ink'
+                    : 'text-bento-muted dark:text-nocturne-ink hover:text-navy dark:hover:text-midnight-accent'
                 }`}
               >
                 {ativa && (
                   <motion.span
                     layoutId="inicio-tab-indicator"
                     transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className="absolute inset-0 rounded-full bg-navy dark:bg-[#EEEDE9]"
+                    className="absolute inset-0 rounded-full bg-navy dark:bg-bento-surface"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
@@ -297,26 +297,26 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                   {/* Próximas Avaliações */}
                   <section
                     aria-label="Próximas Avaliações"
-                    className="rounded-2xl bg-[#EEEDE9] text-[#0B0B0D] dark:bg-[#18191C] dark:text-[#F2F1EE] border border-light-outline-variant/40 dark:border-[#2C2E33] p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full"
+                    className="rounded-2xl bg-bento-surface text-bento-ink dark:bg-nocturne-surface dark:text-nocturne-ink border border-light-outline-variant/40 dark:border-nocturne-border p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full"
                   >
                     <header className="flex items-center justify-between gap-2">
-                      <h2 className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6]">
+                      <h2 className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted">
                         Próximas Avaliações
                       </h2>
                       <Link
                         href="/grade?tab=agenda"
-                        className="font-label text-label-sm text-navy dark:text-[#B8C6EA] hover:underline shrink-0"
+                        className="font-label text-label-sm text-navy dark:text-midnight-accent hover:underline shrink-0"
                       >
                         Ver agenda
                       </Link>
                     </header>
 
                     {proximasAvaliacoes.length === 0 ? (
-                      <p className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] py-gutter-sm">
+                      <p className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted py-gutter-sm">
                         Nenhuma avaliação ou trabalho futuro agendado neste semestre.
                       </p>
                     ) : (
-                      <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33]">
+                      <ul className="flex flex-col divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
                         {proximasAvaliacoes.slice(0, 6).map((item) => (
                           <li key={item.id} data-testid="proxima-avaliacao-item">
                             <Link
@@ -324,14 +324,14 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                               className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm hover:opacity-80 transition-opacity duration-state-change"
                             >
                               <div className="flex flex-col min-w-0">
-                                <span className="font-title text-title-md text-[#0B0B0D] dark:text-[#F2F1EE] truncate">
+                                <span className="font-title text-title-md text-bento-ink dark:text-nocturne-ink truncate">
                                   {item.titulo} · {item.materiaNome}
                                 </span>
-                                <span className="font-body text-body-sm text-[#59595E] dark:text-[#A1A1A6] truncate">
+                                <span className="font-body text-body-sm text-bento-muted dark:text-nocturne-muted truncate">
                                   {item.detalhe}
                                 </span>
                               </div>
-                              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-[#B8C6EA] shrink-0">
+                              <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-midnight-accent shrink-0">
                                 {formatarDataDDMM(item.data)}
                               </span>
                             </Link>
@@ -383,7 +383,7 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-md rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-gutter-md max-w-[calc(100vw-2rem)]"
+            className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-md rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-md max-w-[calc(100vw-2rem)]"
           >
             <span className="font-body text-body-md">{toast.mensagem}</span>
             <button

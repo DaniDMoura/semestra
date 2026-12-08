@@ -29,10 +29,10 @@ const SURFACE_TRANSITION = {
 };
 
 const INPUT_CLASS =
-  'rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-gutter-md py-2.5 font-body text-body-md text-light-on-surface dark:text-[#F2F1EE] focus:border-navy dark:focus:border-[#B8C6EA] focus:outline-none transition-colors duration-state-change';
+  'rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-gutter-md py-2.5 font-body text-body-md text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none transition-colors duration-state-change';
 
 const INPUT_METRIC_CLASS =
-  'rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-gutter-md py-2.5 font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-[#F2F1EE] focus:border-navy dark:focus:border-[#B8C6EA] focus:outline-none transition-colors duration-state-change';
+  'rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-gutter-md py-2.5 font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-nocturne-ink focus:border-navy dark:focus:border-midnight-accent focus:outline-none transition-colors duration-state-change';
 
 export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabProps) {
   const { registrarFalta, atualizarFalta, removerFalta } = useSemestra();
@@ -179,13 +179,13 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
       {/* Consumo de Faltas */}
       <section
         aria-label="Consumo de Faltas"
-        className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-baseline justify-between gap-gutter-sm">
-          <h2 className="font-title text-title-lg text-light-on-surface dark:text-[#F2F1EE]">
+          <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
             Consumo de Faltas
           </h2>
-          <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-[#B8C6EA]">
+          <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-midnight-accent">
             {formatarHoras(resumo.horasFaltadas)} / {formatarHoras(resumo.limiteHoras)} ({resumo.percentualConsumido}%)
           </span>
         </div>
@@ -196,7 +196,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
           aria-valuenow={resumo.percentualConsumido}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="w-full h-2 rounded-full bg-[#EEEDE9] dark:bg-[#0B0B0D] overflow-hidden"
+          className="w-full h-2 rounded-full bg-bento-surface dark:bg-nocturne-canvas overflow-hidden"
         >
           <motion.div
             initial={false}
@@ -207,7 +207,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                 ? 'bg-light-error dark:bg-dark-error'
                 : faltasCriticas
                   ? 'bg-light-warning dark:bg-dark-warning'
-                  : 'bg-navy dark:bg-[#B8C6EA]'
+                  : 'bg-navy dark:bg-midnight-accent'
             }`}
           />
         </div>
@@ -229,15 +229,15 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
             className={`font-body text-body-md ${
               faltasCriticas
                 ? 'text-light-warning dark:text-dark-warning font-semibold'
-                : 'text-light-on-surface-variant dark:text-[#A1A1A6]'
+                : 'text-light-on-surface-variant dark:text-nocturne-muted'
             }`}
           >
             Você ainda pode faltar{' '}
-            <strong className="font-metric tabular-nums text-light-on-surface dark:text-[#F2F1EE]">
+            <strong className="font-metric tabular-nums text-light-on-surface dark:text-nocturne-ink">
               {formatarHoras(resumo.horasRestantes)}
             </strong>{' '}
             (
-            <strong className="font-metric tabular-nums text-light-on-surface dark:text-[#F2F1EE]">
+            <strong className="font-metric tabular-nums text-light-on-surface dark:text-nocturne-ink">
               {resumo.encontrosRestantes}{' '}
               {resumo.encontrosRestantes === 1 ? 'encontro' : 'encontros'}
             </strong>
@@ -249,7 +249,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
           <button
             type="button"
             onClick={abrirFormulario}
-            className="w-full sm:w-auto self-start inline-flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-5 py-2.5 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+            className="w-full sm:w-auto self-start inline-flex items-center justify-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-5 py-2.5 font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change"
           >
             <MaterialIcon name="add" className="text-[18px]" />
             <span>+ Registrar falta</span>
@@ -260,21 +260,21 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
             animate={{ opacity: 1, y: 0 }}
             transition={SURFACE_TRANSITION}
             onSubmit={handleSalvarNovaFalta}
-            className="rounded-xl border border-light-outline-variant/70 dark:border-[#2C2E33] bg-[#EEEDE9]/50 dark:bg-[#0B0B0D]/60 p-gutter-md flex flex-col gap-gutter-md"
+            className="rounded-xl border border-light-outline-variant/70 dark:border-nocturne-border bg-bento-surface/50 dark:bg-nocturne-canvas/60 p-gutter-md flex flex-col gap-gutter-md"
           >
             <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
-              <h3 className="font-title text-title-md text-light-on-surface dark:text-[#F2F1EE]">
+              <h3 className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink">
                 Registrar falta
               </h3>
               {materia.encontros.length > 0 && (
-                <div className="inline-flex p-1 rounded-full bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33]">
+                <div className="inline-flex p-1 rounded-full bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border">
                   <button
                     type="button"
                     onClick={() => setModoRegistro('encontro')}
                     className={`relative rounded-full px-3 py-1 font-label text-label-sm transition-colors duration-state-change ${
                       modoRegistro === 'encontro'
-                        ? 'bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D]'
-                        : 'text-[#59595E] dark:text-[#A1A1A6]'
+                        ? 'bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink'
+                        : 'text-bento-muted dark:text-nocturne-muted'
                     }`}
                   >
                     Por encontro
@@ -284,8 +284,8 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                     onClick={() => setModoRegistro('avulso')}
                     className={`relative rounded-full px-3 py-1 font-label text-label-sm transition-colors duration-state-change ${
                       modoRegistro === 'avulso'
-                        ? 'bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D]'
-                        : 'text-[#59595E] dark:text-[#A1A1A6]'
+                        ? 'bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink'
+                        : 'text-bento-muted dark:text-nocturne-muted'
                     }`}
                   >
                     Horas avulsas
@@ -298,7 +298,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="falta-encontro"
-                  className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                  className="font-label text-label-sm text-navy dark:text-midnight-accent"
                 >
                   Encontro
                 </label>
@@ -319,7 +319,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="falta-horas-avulsas"
-                  className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                  className="font-label text-label-sm text-navy dark:text-midnight-accent"
                 >
                   Horas faltadas
                 </label>
@@ -341,8 +341,8 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                         onClick={() => setHorasAvulsas(String(h))}
                         className={`rounded-full border px-3 py-1 font-metric text-metric-sm tabular-nums transition-colors duration-state-change ${
                           Number(horasAvulsas) === h
-                            ? 'border-navy bg-navy text-on-navy dark:border-[#D8E2FF] dark:bg-[#D8E2FF] dark:text-[#071732]'
-                            : 'border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] text-light-on-surface dark:text-[#F2F1EE]'
+                            ? 'border-navy bg-navy text-on-navy dark:border-midnight-ice dark:bg-midnight-ice dark:text-navy'
+                            : 'border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated text-light-on-surface dark:text-nocturne-ink'
                         }`}
                       >
                         {h}h
@@ -357,7 +357,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="falta-data"
-                  className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                  className="font-label text-label-sm text-navy dark:text-midnight-accent"
                 >
                   Data da falta
                 </label>
@@ -373,7 +373,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="falta-observacao"
-                  className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                  className="font-label text-label-sm text-navy dark:text-midnight-accent"
                 >
                   Observação (opcional)
                 </label>
@@ -398,14 +398,14 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
               <button
                 type="button"
                 onClick={() => setFormAberto(false)}
-                className="rounded-full border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#23252A] px-4 py-2 font-label text-label-lg text-light-on-surface dark:text-[#F2F1EE]"
+                className="rounded-full border border-light-outline-variant dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface-elevated px-4 py-2 font-label text-label-lg text-light-on-surface dark:text-nocturne-ink"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={salvando}
-                className="rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-5 py-2 font-label text-label-lg hover:opacity-90 disabled:opacity-50 transition-opacity duration-state-change"
+                className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-5 py-2 font-label text-label-lg hover:opacity-90 disabled:opacity-50 transition-opacity duration-state-change"
               >
                 Salvar falta
               </button>
@@ -417,23 +417,23 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
       {/* Histórico de Faltas */}
       <section
         aria-label="Histórico de Faltas"
-        className="rounded-2xl border border-light-outline-variant/60 dark:border-[#2C2E33] bg-light-surface-container-lowest dark:bg-[#18191C] p-gutter-lg flex flex-col gap-gutter-md"
+        className="rounded-2xl border border-light-outline-variant/60 dark:border-nocturne-border bg-light-surface-container-lowest dark:bg-nocturne-surface p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-baseline justify-between gap-gutter-sm">
-          <h2 className="font-title text-title-lg text-light-on-surface dark:text-[#F2F1EE]">
+          <h2 className="font-title text-title-lg text-light-on-surface dark:text-nocturne-ink">
             Histórico de Faltas
           </h2>
-          <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-[#A1A1A6]">
+          <span className="font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-nocturne-muted">
             {historico.length} {historico.length === 1 ? 'registro' : 'registros'}
           </span>
         </div>
 
         {historico.length === 0 ? (
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
             Nenhuma falta registrada até o momento.
           </p>
         ) : (
-          <ul className="divide-y divide-light-outline-variant/50 dark:divide-[#2C2E33]">
+          <ul className="divide-y divide-light-outline-variant/50 dark:divide-nocturne-border">
             {historico.map((falta) => {
               const estaEditando = editandoId === falta.id;
               const infoEncontro = descreverEncontroDaFalta(falta);
@@ -445,13 +445,13 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={SURFACE_TRANSITION}
-                      className="flex flex-col gap-gutter-sm rounded-xl border border-light-outline-variant/70 dark:border-[#2C2E33] bg-[#EEEDE9]/50 dark:bg-[#0B0B0D]/60 p-gutter-md"
+                      className="flex flex-col gap-gutter-sm rounded-xl border border-light-outline-variant/70 dark:border-nocturne-border bg-bento-surface/50 dark:bg-nocturne-canvas/60 p-gutter-md"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
                         <div className="flex flex-col gap-1">
                           <label
                             htmlFor={`edit-data-${falta.id}`}
-                            className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                            className="font-label text-label-sm text-navy dark:text-midnight-accent"
                           >
                             Data
                           </label>
@@ -460,14 +460,14 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                             type="date"
                             value={editData}
                             onChange={(e) => setEditData(e.target.value)}
-                            className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-3 py-2 font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-[#F2F1EE]"
+                            className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-3 py-2 font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-nocturne-ink"
                           />
                         </div>
 
                         <div className="flex flex-col gap-1">
                           <label
                             htmlFor={`edit-horas-${falta.id}`}
-                            className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                            className="font-label text-label-sm text-navy dark:text-midnight-accent"
                           >
                             Horas
                           </label>
@@ -478,14 +478,14 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                             step="0.5"
                             value={editHoras}
                             onChange={(e) => setEditHoras(e.target.value)}
-                            className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-3 py-2 font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-[#F2F1EE]"
+                            className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-3 py-2 font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-nocturne-ink"
                           />
                         </div>
 
                         <div className="flex flex-col gap-1">
                           <label
                             htmlFor={`edit-obs-${falta.id}`}
-                            className="font-label text-label-sm text-navy dark:text-[#B8C6EA]"
+                            className="font-label text-label-sm text-navy dark:text-midnight-accent"
                           >
                             Observação
                           </label>
@@ -494,7 +494,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                             type="text"
                             value={editObservacao}
                             onChange={(e) => setEditObservacao(e.target.value)}
-                            className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#23252A] px-3 py-2 font-body text-body-sm text-light-on-surface dark:text-[#F2F1EE]"
+                            className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-surface-elevated px-3 py-2 font-body text-body-sm text-light-on-surface dark:text-nocturne-ink"
                           />
                         </div>
                       </div>
@@ -509,7 +509,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                         <button
                           type="button"
                           onClick={() => setEditandoId(null)}
-                          className="rounded-full border border-light-outline-variant dark:border-[#2C2E33] px-3.5 py-1.5 font-label text-label-sm text-light-on-surface dark:text-[#F2F1EE]"
+                          className="rounded-full border border-light-outline-variant dark:border-nocturne-border px-3.5 py-1.5 font-label text-label-sm text-light-on-surface dark:text-nocturne-ink"
                         >
                           Cancelar
                         </button>
@@ -517,7 +517,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                           type="button"
                           disabled={salvando}
                           onClick={() => handleSalvarEdicao(falta.id)}
-                          className="rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-4 py-1.5 font-label text-label-sm disabled:opacity-50"
+                          className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-4 py-1.5 font-label text-label-sm disabled:opacity-50"
                         >
                           Salvar
                         </button>
@@ -527,15 +527,15 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                     <div className="flex items-center justify-between gap-gutter-md">
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-gutter-sm">
-                          <span className="font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-[#F2F1EE]">
+                          <span className="font-metric text-metric-sm tabular-nums text-light-on-surface dark:text-nocturne-ink">
                             {formatarDataDDMMYYYY(falta.data)}
                           </span>
-                          <span className="rounded-full bg-[#EDF0FF] text-navy dark:bg-[#0B1B36] dark:text-[#D8E2FF] px-2.5 py-0.5 font-metric text-label-sm tabular-nums">
+                          <span className="rounded-full bg-navy-tint text-navy dark:bg-midnight-surface dark:text-midnight-ice px-2.5 py-0.5 font-metric text-label-sm tabular-nums">
                             {formatarHoras(falta.horas)}
                           </span>
                         </div>
                         {(falta.observacao || infoEncontro) && (
-                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6] truncate">
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted truncate">
                             {falta.observacao ?? infoEncontro}
                           </span>
                         )}
@@ -545,7 +545,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
                         <button
                           type="button"
                           onClick={() => iniciarEdicao(falta)}
-                          className="font-label text-label-sm text-navy dark:text-[#B8C6EA] hover:underline"
+                          className="font-label text-label-sm text-navy dark:text-midnight-accent hover:underline"
                         >
                           Editar
                         </button>

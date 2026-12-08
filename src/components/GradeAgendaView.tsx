@@ -123,25 +123,25 @@ export function GradeAgendaView({
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Header + Segmented Pill Switcher */}
-      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-[#2C2E33] pb-gutter-md">
+      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-gutter-md border-b border-light-outline-variant/60 dark:border-nocturne-border pb-gutter-md">
         <div className="flex flex-col gap-0.5">
           {subtituloHeader && (
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-[#A1A1A6]">
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted">
               {subtituloHeader}
             </span>
           )}
           <div className="flex items-baseline justify-between lg:justify-start lg:gap-gutter-md">
-            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-[#F2F1EE]">
+            <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-nocturne-ink">
               Grade &amp; Agenda
             </h1>
-            <span className="lg:hidden font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-[#A1A1A6]">
+            <span className="lg:hidden font-metric text-metric-sm tabular-nums text-light-on-surface-variant dark:text-nocturne-muted">
               {abaAtiva === 'grade' ? 'Seg – Sáb' : semestreAtivo?.nome ?? ''}
             </span>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-sm">
-          <span className="hidden lg:inline-flex items-center rounded-full bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/40 dark:border-[#2C2E33] text-navy dark:text-[#B8C6EA] px-4 py-1.5 font-label text-label-sm font-metric tabular-nums">
+          <span className="hidden lg:inline-flex items-center rounded-full bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/40 dark:border-nocturne-border text-navy dark:text-midnight-accent px-4 py-1.5 font-label text-label-sm font-metric tabular-nums">
             {totalEncontrosSemana}{' '}
             {totalEncontrosSemana === 1 ? 'encontro semanal' : 'encontros semanais'} ·{' '}
             {materiasAtivas.length}{' '}
@@ -151,7 +151,7 @@ export function GradeAgendaView({
           <div
             role="tablist"
             aria-label="Visualização de Grade e Agenda"
-            className="grid grid-cols-2 lg:w-72 p-1 rounded-full bg-[#EEEDE9] dark:bg-[#18191C] border border-light-outline-variant/50 dark:border-[#2C2E33]"
+            className="grid grid-cols-2 lg:w-72 p-1 rounded-full bg-bento-surface dark:bg-nocturne-surface border border-light-outline-variant/50 dark:border-nocturne-border"
           >
             {(
               [
@@ -171,15 +171,15 @@ export function GradeAgendaView({
                   onClick={() => setAbaAtiva(tab.id)}
                   className={`relative rounded-full px-gutter-md py-2 font-label text-label-lg transition-colors duration-state-change ${
                     ativa
-                      ? 'text-on-navy dark:text-[#0B0B0D]'
-                      : 'text-[#59595E] dark:text-[#F2F1EE] hover:text-navy dark:hover:text-[#B8C6EA]'
+                      ? 'text-on-navy dark:text-bento-ink'
+                      : 'text-bento-muted dark:text-nocturne-ink hover:text-navy dark:hover:text-midnight-accent'
                   }`}
                 >
                   {ativa && (
                     <motion.span
                       layoutId="grade-agenda-tab-indicator"
                       transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                      className="absolute inset-0 rounded-full bg-navy dark:bg-[#EEEDE9]"
+                      className="absolute inset-0 rounded-full bg-navy dark:bg-bento-surface"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>

@@ -60,7 +60,7 @@ export function LancarHistoricoRapidoModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-30 bg-[#0B0B0D]/60 flex items-end lg:items-center justify-center"
+          className="fixed inset-0 z-30 bg-bento-ink/60 flex items-end lg:items-center justify-center"
           onClick={onFechar}
         >
           <motion.div
@@ -68,18 +68,18 @@ export function LancarHistoricoRapidoModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={MODAL_TRANSITION}
-            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-light-surface-container-lowest dark:bg-[#18191C] border-t lg:border border-light-outline-variant dark:border-[#2C2E33] p-gutter-xl flex flex-col gap-gutter-lg"
+            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-light-surface-container-lowest dark:bg-nocturne-surface border-t lg:border border-light-outline-variant dark:border-nocturne-border p-gutter-xl flex flex-col gap-gutter-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-[#F2F1EE]">
+              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
                 Lançar histórico rápido
               </h2>
               <button
                 type="button"
                 aria-label="Fechar modal de histórico rápido"
                 onClick={onFechar}
-                className="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-[#23252A] flex items-center justify-center text-light-on-surface-variant dark:text-[#F2F1EE] hover:opacity-80 transition-opacity duration-state-change"
+                className="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-nocturne-surface-elevated flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-ink hover:opacity-80 transition-opacity duration-state-change"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
               </button>
@@ -89,7 +89,7 @@ export function LancarHistoricoRapidoModal({
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="rapido-nome"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                 >
                   Nome da matéria
                 </label>
@@ -100,7 +100,7 @@ export function LancarHistoricoRapidoModal({
                   placeholder="Ex.: Cálculo I"
                   value={nome}
                   onChange={(e) => onChangeNome(e.target.value)}
-                  className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                  className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-nocturne-ink"
                 />
               </div>
 
@@ -108,7 +108,7 @@ export function LancarHistoricoRapidoModal({
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="rapido-semestre"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                   >
                     Semestre
                   </label>
@@ -120,7 +120,7 @@ export function LancarHistoricoRapidoModal({
                     placeholder="Ex.: 2025.2"
                     value={semestre}
                     onChange={(e) => onChangeSemestre(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink"
                   />
                   <datalist id="semestres-arquivados-datalist">
                     {nomesSemestresArquivados.map((n) => (
@@ -132,7 +132,7 @@ export function LancarHistoricoRapidoModal({
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="rapido-carga"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                   >
                     Carga horária (h)
                   </label>
@@ -143,7 +143,7 @@ export function LancarHistoricoRapidoModal({
                     required
                     value={carga}
                     onChange={(e) => onChangeCarga(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink"
                   />
                 </div>
               </div>
@@ -152,7 +152,7 @@ export function LancarHistoricoRapidoModal({
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="rapido-situacao"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                   >
                     Situação da Matéria
                   </label>
@@ -160,7 +160,7 @@ export function LancarHistoricoRapidoModal({
                     id="rapido-situacao"
                     value={situacao}
                     onChange={(e) => onChangeSituacao(e.target.value as SituacaoHistorico)}
-                    className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-nocturne-ink"
                   >
                     {SITUACOES_HISTORICO.map((sit) => (
                       <option key={sit} value={sit}>
@@ -173,7 +173,7 @@ export function LancarHistoricoRapidoModal({
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="rapido-nota"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                   >
                     Nota final
                   </label>
@@ -187,7 +187,7 @@ export function LancarHistoricoRapidoModal({
                     placeholder={situacaoAceitaNotaFinal(situacao) ? '0,0 – 10,0' : 'Sem nota'}
                     value={nota}
                     onChange={(e) => onChangeNota(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-[#F2F1EE] disabled:opacity-50"
+                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -201,7 +201,7 @@ export function LancarHistoricoRapidoModal({
               <button
                 type="submit"
                 disabled={salvando}
-                className="w-full rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-lg py-gutter-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60"
+                className="w-full rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-lg py-gutter-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60"
               >
                 {salvando ? 'Salvando...' : 'Salvar no histórico'}
               </button>
@@ -254,7 +254,7 @@ export function EditarHistoricoModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-30 bg-[#0B0B0D]/60 flex items-end lg:items-center justify-center"
+          className="fixed inset-0 z-30 bg-bento-ink/60 flex items-end lg:items-center justify-center"
           onClick={onFechar}
         >
           <motion.div
@@ -262,18 +262,18 @@ export function EditarHistoricoModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={MODAL_TRANSITION}
-            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-light-surface-container-lowest dark:bg-[#18191C] border-t lg:border border-light-outline-variant dark:border-[#2C2E33] p-gutter-xl flex flex-col gap-gutter-lg"
+            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-light-surface-container-lowest dark:bg-nocturne-surface border-t lg:border border-light-outline-variant dark:border-nocturne-border p-gutter-xl flex flex-col gap-gutter-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-[#F2F1EE]">
+              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-nocturne-ink">
                 Editar registro do histórico
               </h2>
               <button
                 type="button"
                 aria-label="Fechar edição"
                 onClick={onFechar}
-                className="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-[#23252A] flex items-center justify-center text-light-on-surface-variant dark:text-[#F2F1EE] hover:opacity-80 transition-opacity duration-state-change"
+                className="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-nocturne-surface-elevated flex items-center justify-center text-light-on-surface-variant dark:text-nocturne-ink hover:opacity-80 transition-opacity duration-state-change"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
               </button>
@@ -283,7 +283,7 @@ export function EditarHistoricoModal({
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="edit-hist-nome"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                 >
                   Nome da matéria
                 </label>
@@ -293,7 +293,7 @@ export function EditarHistoricoModal({
                   required
                   value={nome}
                   onChange={(e) => onChangeNome(e.target.value)}
-                  className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                  className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-nocturne-ink"
                 />
               </div>
 
@@ -301,7 +301,7 @@ export function EditarHistoricoModal({
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="edit-hist-carga"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                   >
                     Carga horária (h)
                   </label>
@@ -312,14 +312,14 @@ export function EditarHistoricoModal({
                     required
                     value={carga}
                     onChange={(e) => onChangeCarga(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink"
                   />
                 </div>
 
                 <div className="flex flex-col gap-gutter-xs">
                   <label
                     htmlFor="edit-hist-nota"
-                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                    className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                   >
                     Nota final
                   </label>
@@ -332,7 +332,7 @@ export function EditarHistoricoModal({
                     disabled={!situacaoAceitaNotaFinal(situacao)}
                     value={nota}
                     onChange={(e) => onChangeNota(e.target.value)}
-                    className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-[#F2F1EE] disabled:opacity-50"
+                    className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-metric tabular-nums text-body-md text-light-on-surface dark:text-nocturne-ink disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -340,7 +340,7 @@ export function EditarHistoricoModal({
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="edit-hist-situacao"
-                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-[#A1A1A6]"
+                  className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-nocturne-muted"
                 >
                   Situação da Matéria
                 </label>
@@ -348,7 +348,7 @@ export function EditarHistoricoModal({
                   id="edit-hist-situacao"
                   value={situacao}
                   onChange={(e) => onChangeSituacao(e.target.value as SituacaoHistorico)}
-                  className="rounded-xl border border-light-outline-variant dark:border-[#2C2E33] bg-light-surface dark:bg-[#0B0B0D] px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-[#F2F1EE]"
+                  className="rounded-xl border border-light-outline-variant dark:border-nocturne-border bg-light-surface dark:bg-nocturne-canvas px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-nocturne-ink"
                 >
                   {SITUACOES_HISTORICO.map((sit) => (
                     <option key={sit} value={sit}>
@@ -362,14 +362,14 @@ export function EditarHistoricoModal({
                 <button
                   type="button"
                   onClick={onFechar}
-                  className="rounded-full border border-light-outline-variant dark:border-[#2C2E33] px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface dark:text-[#F2F1EE]"
+                  className="rounded-full border border-light-outline-variant dark:border-nocturne-border px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface dark:text-nocturne-ink"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={salvando}
-                  className="rounded-full bg-navy text-on-navy dark:bg-[#EEEDE9] dark:text-[#0B0B0D] px-gutter-md py-gutter-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60"
+                  className="rounded-full bg-navy text-on-navy dark:bg-bento-surface dark:text-bento-ink px-gutter-md py-gutter-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-60"
                 >
                   Salvar alterações
                 </button>
