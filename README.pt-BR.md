@@ -1,9 +1,9 @@
 # Semestra
 
-[![GitHub Release](https://img.shields.io/github/v/release/DaniDMoura/semestra?color=071732)](https://github.com/DaniDMoura/semestra/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/DaniDMoura/semestra?color=0A291E)](https://github.com/DaniDMoura/semestra/releases)
 [![CI](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml)
-[![Abrir App](https://img.shields.io/badge/App-semestra.danilomoura.me-071732)](https://semestra.danilomoura.me)
-[![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-071732)](LICENSE)
+[![Abrir App](https://img.shields.io/badge/App-semestra.danilomoura.me-0A291E)](https://semestra.danilomoura.me)
+[![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-0A291E)](LICENSE)
 
 [English](README.md) | **Português (BR)**
 
@@ -14,9 +14,9 @@ Construído como um Progressive Web App (PWA) instalável, o Semestra funciona t
 <br />
 
 <p align="center">
-  <img src="assets/dashboard.png" width="32%" alt="Painel Inicial do Semestra mostrando progresso do Curso, CR atual, CR Projetado, Aulas de Hoje e Matérias ativas" />
-  <img src="assets/agenda.png" width="32%" alt="Grade Semanal e Agenda do Semestra com calendário mensal interativo e lista cronológica de Encontros, Avaliações, Trabalhos e Tarefas" />
-  <img src="assets/history.png" width="32%" alt="Histórico Acadêmico do Semestra com gráfico de evolução do CR e Semestres arquivados" />
+  <img src="assets/dashboard.png" width="32%" alt="Painel Inicial do Semestra em layout bento Forest Green mostrando CR atual, CR Projetado, progresso do Curso, carga da semana, foco do dia e Matérias ativas" />
+  <img src="assets/agenda.png" width="32%" alt="Grade Semanal e Agenda bento do Semestra mostrando aulas de hoje, cards dos dias da semana e lista cronológica de Avaliações, Trabalhos e Tarefas" />
+  <img src="assets/historico.png" width="32%" alt="Histórico & CR do Semestra com gráfico de evolução do CR, integralização do Curso, edição do Semestre ativo e Semestres arquivados" />
 </p>
 
 <br />
@@ -32,13 +32,17 @@ Construído como um Progressive Web App (PWA) instalável, o Semestra funciona t
 
 ## Funcionalidades
 
-### Painel Inicial e Acompanhamento de CR
+### Onboarding em 3 Etapas e Importação com IA
 
-Acompanhe a carga horária concluída do Curso, o **CR** atual (escala 0–10), o **CR Projetado** (combinando Matérias concluídas com médias parciais do Semestre ativo), o progresso do Semestre e alertas automáticos de risco acadêmico.
+Configure seu ambiente em minutos com um fluxo guiado de 3 etapas: informe faculdade, Curso, Semestre atual e limite de faltas; importe sua **Matriz Curricular** usando seu chatbot de IA favorito (prompt pronto + pré-visualização validada em JSON) ou adicione Matérias depois; e selecione as Matérias do Semestre atual agrupadas por Período — com opção de marcar períodos anteriores como concluídos, além de atalhos para o **Modo Demo** e restauração de backup JSON.
+
+### Painel Inicial, CR e White Mode Nativo
+
+Acompanhe a carga horária concluída do Curso, o **CR** atual (escala 0–10), o **CR Projetado** (combinando Matérias concluídas com médias parciais do Semestre ativo), a carga semanal de aulas e alertas automáticos de risco acadêmico no tema escuro **Nocturne Bento & Forest Green** ou no **White Mode** nativo (seletor `claro | escuro` em Ajustes).
 
 ### Aulas de Hoje e Registro Rápido de Faltas
 
-Visualize os Encontros programados para o dia e registre uma Falta individual (`+ Falta`) ou em todos os Encontros do dia (`Faltei o dia todo`) com um toque.
+Visualize os Encontros programados para o dia no card de foco e registre uma Falta individual (`+ Falta`) ou em todos os Encontros do dia (`Faltei o dia todo`) com um toque.
 
 ### Gestão de Matérias
 
@@ -47,13 +51,17 @@ Visualize os Encontros programados para o dia e registre uma Falta individual (`
 - **Controle de Faltas em Horas**: Acompanhamento em horas contra o limite percentual da carga horária da Matéria (padrão 25%), atualizando automaticamente a Situação da Matéria caso o limite seja ultrapassado.
 - **Tarefas por Matéria**: Checklists com data opcional vinculados a cada Matéria, sem interferir no cálculo do CR.
 
-### Grade Semanal e Agenda Interativa
+### Grade Semanal e Agenda Bento
 
-Alterne entre a Grade Semanal recorrente (segunda a sábado) e a Agenda com calendário mensal interativo e lista cronológica reunindo Encontros, Avaliações, Trabalhos e Tarefas.
+Alterne entre a **Grade Semanal** em layout bento (card Forest Green para as aulas de hoje acompanhado de pares compactos de segunda a sábado) e a **Agenda** cronológica liderada pelo card de próxima avaliação seguido de Avaliações, Trabalhos e Tarefas — exibidas lado a lado no desktop.
 
-### Histórico Acadêmico e Fechamento de Semestre
+### Matriz Curricular e Horas Complementares
 
-Acompanhe o gráfico de evolução do CR semestre a semestre, feche e arquive o Semestre ativo em um fluxo guiado ou registre rapidamente semestres anteriores no histórico.
+Gerencie toda a **Matriz Curricular** do seu Curso na aba `Curso`, com importação/exportação em JSON via IA, acompanhamento de pré-requisitos, progresso por Período e painel bento para registro de **Atividades Complementares** frente à sua meta de horas.
+
+### Histórico & CR, Integralização e Fechamento de Semestre
+
+Acompanhe a evolução do CR semestre a semestre, visualize a integralização por obrigatórias, optativas e complementares, edite o Semestre ativo diretamente no histórico, feche e arquive o Semestre em um fluxo guiado ou lance rapidamente semestres anteriores.
 
 ## Como Usar e Instalar
 
