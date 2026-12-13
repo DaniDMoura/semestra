@@ -139,4 +139,86 @@ describe('SemestraRepository — importação e exportação da Matriz Curricula
 
     await expect(repo.exportarMatrizCurricular()).rejects.toThrow(/Matriz Curricular/i);
   });
+
+  it('cria Curso com padrões seguros quando ausente e aplica nome, cargaHorariaTotal e metaHorasComplementares do JSON', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'test-matriz-import-create-curso';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    const estadoAntes = await repo.carregarEstado();
+    expect(estadoAntes.curso).toBeNull();
+
+    const resultado = await repo.importarMatrizCurricular(
+      JSON.stringify({
+        curso: 'Sistemas de Informação',
+        cargaHorariaTotal: 3000,
+        metaHorasComplementares: 160,
+        periodos: [
+          { numero: 1, materias: [{ nome: 'Introdução à Computação', ch: 60, prereq: [] }] },
+        ],
+      }),
+    );
+
+    expect(resultado.state.curso).toMatchObject({
+      faculdade: '',
+      nome: 'Sistemas de Informação',
+      cargaHorariaTotal: 3000,
+      metaHorasComplementares: 160,
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: {
+        mediaDireta: 6,
+        faixaVsMin: 4,
+        notaMinimaVs: 6,
+      },
+    });
+  });
+
+  it('atualiza nome do Curso quando fornecido no JSON e preserva Curso existente ao importar JSON mínimo apenas com periodos', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'test-matriz-import-update-and-minimal';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    await repo.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Curso Antigo',
+      cargaHorariaTotal: 3000,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    const atualizado = await repo.importarMatrizCurricular(
+      JSON.stringify({
+        curso: 'Engenharia de Computação',
+        cargaHorariaTotal: 3600,
+        metaHorasComplementares: 240,
+        periodos: [
+          { numero: 1, materias: [{ nome: 'Circuitos Digitais', ch: 60 }] },
+        ],
+      }),
+    );
+
+    expect(atualizado.state.curso).toMatchObject({
+      faculdade: 'UFF',
+      nome: 'Engenharia de Computação',
+      cargaHorariaTotal: 3600,
+      metaHorasComplementares: 240,
+    });
+
+    // Reimportação com JSON mínimo apenas com periodos preserva os metadados atuais do Curso
+    const minimo = await repo.importarMatrizCurricular(
+      JSON.stringify({
+        periodos: [
+          { numero: 1, materias: [{ nome: 'Cálculo I', ch: 60 }] },
+        ],
+      }),
+    );
+
+    expect(minimo.state.curso).toMatchObject({
+      faculdade: 'UFF',
+      nome: 'Engenharia de Computação',
+      cargaHorariaTotal: 3600,
+      metaHorasComplementares: 240,
+    });
+  });
 });

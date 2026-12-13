@@ -39,6 +39,7 @@ export interface ResultadoParseMatrizJson {
   erros: string[];
   matriz?: MatrizCurricular;
   cursoMetadados?: {
+    nome?: string;
     cargaHorariaTotal?: number;
     metaHorasComplementares?: number;
   };
@@ -423,9 +424,12 @@ export function analisarJsonMatrizCurricular(
     valido: true,
     erros: [],
     matriz,
-    ...(cargaHorariaTotal !== undefined || metaHorasComplementares !== undefined
+    ...(cursoNome !== undefined ||
+    cargaHorariaTotal !== undefined ||
+    metaHorasComplementares !== undefined
       ? {
           cursoMetadados: {
+            ...(cursoNome !== undefined ? { nome: cursoNome } : {}),
             ...(cargaHorariaTotal !== undefined ? { cargaHorariaTotal } : {}),
             ...(metaHorasComplementares !== undefined ? { metaHorasComplementares } : {}),
           },

@@ -485,11 +485,13 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
       </MotionProvider>,
     );
 
-    const faculdadeInput = await screen.findByLabelText(/Nome da faculdade/i);
+    const faculdadeInput = await screen.findByLabelText(/faculdade/i);
     await user.type(faculdadeInput, 'UFF');
-    await user.type(screen.getByLabelText(/Nome do curso/i), 'Engenharia de Software');
+    await user.type(screen.getByLabelText(/^curso$/i), 'Engenharia de Software');
 
-    await user.click(screen.getByRole('button', { name: /Começar no Semestra/i }));
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+    await user.click(await screen.findByRole('button', { name: /Adicionar matérias depois/i }));
+    await user.click(screen.getByRole('button', { name: /começar semestre/i }));
 
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();

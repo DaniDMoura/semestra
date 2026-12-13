@@ -32,30 +32,19 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     const user = userEvent.setup();
     const { repository } = renderApp('ui-test-onboarding');
 
-    expect(
-      await screen.findByText(/Seu semestre sob controle, sem planilhas/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Seu semestre sem surpresas/i)).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/Nome da faculdade/i), 'Universidade Federal Fluminense');
-    await user.type(screen.getByLabelText(/Nome do curso/i), 'Engenharia de Software');
+    await user.type(screen.getByLabelText(/faculdade/i), 'Universidade Federal Fluminense');
+    await user.type(screen.getByLabelText(/^curso$/i), 'Engenharia de Software');
 
-    const cargaInput = screen.getByLabelText(/Carga horária total/i);
-    await user.clear(cargaInput);
-    await user.type(cargaInput, '3200');
-
-    const semestreInput = screen.getByLabelText(/Semestre atual/i);
+    const semestreInput = screen.getByLabelText(/semestre atual/i);
     await user.clear(semestreInput);
     await user.type(semestreInput, '2026.2');
 
-    const inicioInput = screen.getByLabelText(/Início/i);
-    await user.clear(inicioInput);
-    await user.type(inicioInput, '2026-08-10');
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
 
-    const fimInput = screen.getByLabelText(/Término/i);
-    await user.clear(fimInput);
-    await user.type(fimInput, '2026-12-18');
-
-    await user.click(screen.getByRole('button', { name: /Começar no Semestra/i }));
+    await user.click(await screen.findByRole('button', { name: /Adicionar matérias depois/i }));
+    await user.click(screen.getByRole('button', { name: /começar semestre/i }));
 
     expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
     expect(screen.getAllByText('2026.2').length).toBeGreaterThanOrEqual(1);
@@ -68,11 +57,11 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     });
   });
 
-  it('permite pular o Onboarding entrando no shell com as 4 abas principais (Início, Grade, Curso, Histórico) e engrenagem de Ajustes no cabeçalho', async () => {
+  it('entra no shell com as 4 abas principais (Início, Grade, Curso, Histórico) e engrenagem de Ajustes no cabeçalho após concluir o Onboarding', async () => {
     const user = userEvent.setup();
     renderApp('ui-test-skip');
 
-    await user.click(await screen.findByRole('button', { name: /Pular por agora/i }));
+    await user.click(await screen.findByRole('button', { name: /explorar demonstração/i }));
 
     expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
 
@@ -105,7 +94,7 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     renderApp('ui-test-demo-switch');
 
     await user.click(
-      await screen.findByRole('button', { name: /Carregar dados de demonstração/i }),
+      await screen.findByRole('button', { name: /explorar demonstração/i }),
     );
 
     expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
@@ -128,7 +117,7 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     const { repository } = renderApp('ui-test-quick-menu');
 
     await user.click(
-      await screen.findByRole('button', { name: /Carregar dados de demonstração/i }),
+      await screen.findByRole('button', { name: /explorar demonstração/i }),
     );
     expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
 
