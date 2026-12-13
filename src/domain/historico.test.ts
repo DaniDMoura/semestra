@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   calcularImpactoFechamentoSemestre,
+  calcularIntegralizacaoCurso,
   calcularResumoHistorico,
   prepararItensFechamentoSemestre,
   sugerirProximoSemestre,
 } from './historico';
-import { Curso, Materia, REGRAS_APROVACAO_PADRAO, Semestre } from './types';
+import { Curso, Materia, MatrizCurricular, REGRAS_APROVACAO_PADRAO, Semestre } from './types';
 
 function criarCurso(cargaHorariaTotal = 1000): Curso {
   return {
@@ -404,5 +405,185 @@ describe('historico — CR acumulado, evolução semestre a semestre e impacto d
     expect(impacto.horasGanhas).toBe(60);
     expect(impacto.percentualAntes).toBe(20);
     expect(impacto.percentualDepois).toBe(26);
+  });
+
+  it('deriva quebra de integralização (obrigatórias, optativas e complementares) quando há Matriz Curricular e evita linhas 0h / 0h', () => {
+    const curso: Curso = {
+      faculdade: 'UFF',
+      nome: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      metaHorasComplementares: 200,
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+    };
+
+    const matriz: MatrizCurricular = {
+      origem: 'importada',
+      periodos: [{ numero: 1 }, { numero: 2 }],
+      itens: [
+        {
+          id: 'item_obg_1',
+          nome: 'Cálculo I',
+          cargaHoraria: 1200,
+          periodo: 1,
+          optativa: false,
+          preRequisitos: [],
+          planejada: false,
+        },
+        {
+          id: 'item_obg_2',
+          nome: 'Engenharia de Software',
+          cargaHoraria: 1200,
+          periodo: 2,
+          optativa: false,
+          preRequisitos: [],
+          planejada: false,
+        },
+        {
+          id: 'item_opt_1',
+          nome: 'Tópicos em IA',
+          cargaHoraria: 60,
+          periodo: null,
+          optativa: true,
+          preRequisitos: [],
+          planejada: false,
+        },
+      ],
+      atualizadaEm: '2026-01-01T00:00:00.000Z',
+    };
+
+    const materias: Materia[] = [
+      criarMateria({
+        id: 'm1',
+        semestreId: 'sem_1',
+        itemMatrizId: 'item_obg_1',
+        nome: 'Cálculo I',
+        cargaHoraria: 1200,
+        situacao: 'Aprovado',
+      }),
+      criarMateria({
+        id: 'm2',
+        semestreId: 'sem_1',
+        itemMatrizId: 'item_opt_1',
+        nome: 'Tópicos em IA',
+        cargaHoraria: 60,
+        situacao: 'Aprovado',
+      }),
+      criarMateria({
+        id: 'm3',
+        semestreId: 'sem_1',
+        itemMatrizId: 'item_obg_2',
+        nome: 'Engenharia de Software',
+        cargaHoraria: 60,
+        situacao: 'Reprovado por nota',
+      }),
+    ];
+
+    const atividades = [
+      {
+        id: 'ac_1',
+        titulo: 'Monitoria',
+        categoria: 'Ensino' as const,
+        horas: 80,
+        criadoEm: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+
+    const integralizacao = calcularIntegralizacaoCurso(curso, materias, matriz, atividades);
+
+    expect(integralizacao.modo).toBe('detalhada');
+    expect(integralizacao.horasConcluidas).toBe(1340);
+    expect(integralizacao.cargaHorariaTotal).toBe(3200);
+    expect(integralizacao.obrigatorias).toEqual({ concluidas: 1200, meta: 2400 });
+    expect(integralizacao.optativas).toEqual({ concluidas: 60, meta: 600 });
+    expect(integralizacao.complementares).toEqual({ concluidas: 80, meta: 200 });
+
+    // Sem meta complementar nem optativas restantes: omite linhas 0h / 0h
+    const cursoSemComp: Curso = {
+      ...curso,
+      cargaHorariaTotal: 2400,
+      metaHorasComplementares: 0,
+    };
+    const integralizacaoSemComp = calcularIntegralizacaoCurso(
+      cursoSemComp,
+      [materias[0]],
+      { ...matriz, itens: matriz.itens.filter((i) => !i.optativa) },
+      [],
+    );
+    expect(integralizacaoSemComp.modo).toBe('detalhada');
+    expect(integralizacaoSemComp.obrigatorias).toEqual({ concluidas: 1200, meta: 2400 });
+    expect(integralizacaoSemComp.optativas).toBeNull();
+    expect(integralizacaoSemComp.complementares).toBeNull();
+  });
+
+  it('usa fallback consolidado (matérias + complementares) quando não há Matriz Curricular', () => {
+    const curso: Curso = {
+      faculdade: 'UFF',
+      nome: 'Sistemas de Informação',
+      cargaHorariaTotal: 3000,
+      metaHorasComplementares: 120,
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+    };
+
+    const materias: Materia[] = [
+      criarMateria({
+        id: 'm1',
+        semestreId: 'sem_1',
+        nome: 'Algoritmos',
+        cargaHoraria: 60,
+        situacao: 'Aprovado',
+      }),
+      criarMateria({
+        id: 'm2',
+        semestreId: 'sem_1',
+        nome: 'Cálculo I',
+        cargaHoraria: 60,
+        situacao: 'Dispensado',
+        notaFinal: null,
+      }),
+    ];
+
+    const atividades = [
+      {
+        id: 'ac_1',
+        titulo: 'Evento Tech',
+        categoria: 'Evento' as const,
+        horas: 40,
+        criadoEm: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+
+    const integralizacao = calcularIntegralizacaoCurso(curso, materias, null, atividades);
+
+    expect(integralizacao.modo).toBe('consolidada');
+    expect(integralizacao.horasMaterias).toBe(120);
+    expect(integralizacao.horasConcluidas).toBe(160);
+    expect(integralizacao.cargaHorariaTotal).toBe(3000);
+    expect(integralizacao.obrigatorias).toBeNull();
+    expect(integralizacao.optativas).toBeNull();
+    expect(integralizacao.complementares).toEqual({ concluidas: 40, meta: 120 });
+
+    // Matriz gerada automaticamente (origem: 'auto') também usa fallback consolidado
+    const matrizAuto: MatrizCurricular = {
+      origem: 'auto',
+      periodos: [{ numero: 1 }],
+      itens: [
+        {
+          id: 'auto_1',
+          nome: 'Algoritmos',
+          cargaHoraria: 60,
+          periodo: 1,
+          optativa: false,
+          preRequisitos: [],
+          planejada: false,
+        },
+      ],
+      atualizadaEm: '2026-01-01T00:00:00.000Z',
+    };
+    const integralizacaoAuto = calcularIntegralizacaoCurso(curso, materias, matrizAuto, atividades);
+    expect(integralizacaoAuto.modo).toBe('consolidada');
+    expect(integralizacaoAuto.obrigatorias).toBeNull();
+    expect(integralizacaoAuto.optativas).toBeNull();
   });
 });
