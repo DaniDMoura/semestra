@@ -11,14 +11,14 @@
 @layer base {
   html {
     font-family: var(--font-radio-canada-big);
-    background-color: #f4f3ef;
-    color: #0b0b0d;
+    background-color: #f7f6f2;
+    color: #090d0b;
     -webkit-font-smoothing: antialiased;
   }
 
   html.dark {
-    background-color: #0b0b0d;
-    color: #f2f1ee;
+    background-color: #090d0b;
+    color: #f2efe9;
   }
 }
 

@@ -28,19 +28,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0B0B0D',
+  themeColor: '#0A291E',
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var tema = window.localStorage.getItem('semestra:tema') || 'dark';
+    var raw = window.localStorage.getItem('semestra:tema');
+    var tema = raw === 'light' ? 'light' : 'dark';
+    if (raw === 'system') {
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      tema = prefersLight ? 'light' : 'dark';
+      window.localStorage.setItem('semestra:tema', tema);
+    }
     var root = document.documentElement;
     if (tema === 'dark') {
-      root.classList.add('dark');
-    } else if (tema === 'light') {
-      root.classList.remove('dark');
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');

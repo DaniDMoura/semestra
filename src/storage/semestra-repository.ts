@@ -22,6 +22,7 @@ import {
   MateriaInput,
   MateriaUpdateInput,
   MatrizCurricular,
+  normalizarTemaPreferencia,
   NovoSemestreInput,
   OnboardingInput,
   PeriodoMatrizInput,
@@ -242,9 +243,27 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         }
       }
 
+      const rawPref = prefRecord?.value;
+      const temaNormalizado = normalizarTemaPreferencia(rawPref?.tema);
+      const preferenciasNormalizadas: Preferencias = rawPref
+        ? {
+            ...rawPref,
+            tema: temaNormalizado,
+          }
+        : { ...PREFERENCIAS_PADRAO };
+
+      if (rawPref && (rawPref.tema as unknown) !== temaNormalizado) {
+        const prefWriteTx = db.transaction([STORE_META], 'readwrite');
+        prefWriteTx.objectStore(STORE_META).put({
+          key: 'preferencias',
+          value: preferenciasNormalizadas,
+        });
+        await transactionComplete(prefWriteTx);
+      }
+
       return {
         curso: cursoNormalizado,
-        preferencias: prefRecord?.value ?? { ...PREFERENCIAS_PADRAO },
+        preferencias: preferenciasNormalizadas,
         semestres: semestresLista,
         materias: materiasLista,
         matrizCurricular,
@@ -587,6 +606,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     const novasPreferencias: Preferencias = {
       ...estadoAtual.preferencias,
       ...parcial,
+      tema: normalizarTemaPreferencia(parcial.tema ?? estadoAtual.preferencias.tema),
     };
 
     await withDb(async (db) => {

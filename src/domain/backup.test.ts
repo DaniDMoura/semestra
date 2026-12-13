@@ -358,6 +358,20 @@ describe('Backup JSON — Validação v2, Normalização v1→v2, Resumo e Armaz
     expect(validadoOmitido.data.preferencias.onboardingConcluido).toBe(false);
   });
 
+  it('normaliza tema legado "system" ou inválido para "dark" ou "light" sem erro', () => {
+    const backupComSystem = criarBackupV2Valido();
+    // @ts-expect-error testando tema legado 'system'
+    backupComSystem.data.preferencias = { tema: 'system', onboardingConcluido: true };
+    const validadoSystem = validarBackupJson(backupComSystem);
+    expect(validadoSystem.data.preferencias.tema).toBe('dark');
+
+    const backupComInvalido = criarBackupV2Valido();
+    // @ts-expect-error testando tema desconhecido
+    backupComInvalido.data.preferencias = { tema: 'sepia', onboardingConcluido: true };
+    const validadoInvalido = validarBackupJson(backupComInvalido);
+    expect(validadoInvalido.data.preferencias.tema).toBe('dark');
+  });
+
   it('calcula resumo do armazenamento local com contagens e tamanho estimado', () => {
     const state: SemestraState = criarBackupV2Valido().data;
     const resumo = calcularResumoArmazenamento(state);

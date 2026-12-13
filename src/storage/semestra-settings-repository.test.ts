@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from './semestra-repository';
+import {
+  openSemestraDatabase,
+  STORE_META,
+  transactionComplete,
+} from './indexeddb-adapter';
 
 describe('SemestraRepository — Ajustes do Curso, Semestre, Backup e Reset', () => {
   it('atualiza dados do Curso e recalcula Situação da Matéria do Semestre ativo quando regras de aprovação mudam', async () => {
@@ -152,5 +157,71 @@ describe('SemestraRepository — Ajustes do Curso, Semestre, Backup e Reset', ()
     expect(estado.curso).toBeNull();
     expect(estado.semestres).toEqual([]);
     expect(estado.materias).toEqual([]);
+  });
+
+  it('normaliza automaticamente preferência legada "system" persistida no IndexedDB sem perda de dados', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'semestra-settings-legacy-theme';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    await repo.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    // Simula banco de versão anterior contendo tema: 'system'
+    const db = await openSemestraDatabase({ indexedDB: idb, dbName });
+    try {
+      const tx = db.transaction([STORE_META], 'readwrite');
+      tx.objectStore(STORE_META).put({
+        key: 'preferencias',
+        value: { tema: 'system', onboardingConcluido: true },
+      });
+      await transactionComplete(tx);
+    } finally {
+      db.close();
+    }
+
+    const estadoPadrao = await repo.carregarEstado();
+    expect(estadoPadrao.preferencias.tema).toBe('dark');
+    expect(estadoPadrao.preferencias.onboardingConcluido).toBe(true);
+    expect(estadoPadrao.curso?.nome).toBe('Engenharia de Software');
+
+    // Agora simula preferência 'system' quando o SO prefere modo claro
+    const db2 = await openSemestraDatabase({ indexedDB: idb, dbName });
+    try {
+      const tx = db2.transaction([STORE_META], 'readwrite');
+      tx.objectStore(STORE_META).put({
+        key: 'preferencias',
+        value: { tema: 'system', onboardingConcluido: true },
+      });
+      await transactionComplete(tx);
+    } finally {
+      db2.close();
+    }
+
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-color-scheme: light)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      const estadoClaro = await repo.carregarEstado();
+      expect(estadoClaro.preferencias.tema).toBe('light');
+      expect(estadoClaro.curso?.nome).toBe('Engenharia de Software');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });
