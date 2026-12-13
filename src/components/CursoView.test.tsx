@@ -638,6 +638,127 @@ describe('CursoView — Casca da Aba Curso', () => {
     );
   });
 
+  it('exibe estados vazios guiados em Horas Complementares quando meta é 0h e não há atividades (sem NaN e com CTAs diretos)', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-curso-comp-empty-zero-meta',
+    });
+    await repository.salvarOnboarding({
+      faculdade: 'Universidade Federal Fluminense',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    render(
+      <SemestraProvider repository={repository}>
+        <CursoView abaInicial="complementares" />
+      </SemestraProvider>,
+    );
+
+    const resumoComp = await screen.findByRole('region', {
+      name: /Resumo de horas complementares/i,
+    });
+    const barraProgresso = within(resumoComp).getByRole('progressbar', {
+      name: /Progresso de horas complementares/i,
+    });
+    expect(barraProgresso).toHaveAttribute('aria-valuenow', '0');
+    expect(within(resumoComp).getByText('0%')).toBeInTheDocument();
+    expect(resumoComp.textContent).not.toMatch(/NaN/i);
+
+    // Estado guiado para meta em 0h com CTA direto para abrir o editor inline
+    const btnDefinirMeta = within(resumoComp).getByRole('button', { name: /Definir meta/i });
+    await user.click(btnDefinirMeta);
+
+    const metaInput = await within(resumoComp).findByLabelText(/Meta de horas complementares/i);
+    await user.clear(metaInput);
+    await user.type(metaInput, '120');
+    await user.click(within(resumoComp).getByRole('button', { name: /Salvar meta/i }));
+
+    await waitFor(() => {
+      expect(within(resumoComp).getByText(/\/ 120h/i)).toBeInTheDocument();
+      expect(within(resumoComp).getByText(/Faltam 120h/i)).toBeInTheDocument();
+    });
+
+    // Estado vazio guiado para 0 atividades com CTA direto que abre o modal de registro
+    expect(
+      screen.getByText(/Nenhuma atividade complementar registrada ainda/i),
+    ).toBeInTheDocument();
+    const btnPrimeiraAtividade = screen.getByRole('button', {
+      name: /Registrar primeira atividade/i,
+    });
+    await user.click(btnPrimeiraAtividade);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('usa o layout Bento em Horas Complementares sem qualquer badge de validação e oferece CTA para limpar filtro de categoria sem resultados', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-curso-comp-bento-no-validation',
+    });
+    await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+    await repository.atualizarMetaHorasComplementares(200);
+    await repository.criarAtividadeComplementar({
+      titulo: 'Monitoria de Estruturas de Dados',
+      categoria: 'Ensino',
+      horas: 60,
+      data: '2026-05-12',
+    });
+    await repository.criarAtividadeComplementar({
+      titulo: 'Semana da Computação UFF',
+      categoria: 'Evento',
+      horas: 20,
+      data: '2026-06-04',
+    });
+
+    render(
+      <SemestraProvider repository={repository}>
+        <CursoView abaInicial="complementares" />
+      </SemestraProvider>,
+    );
+
+    const painel = await screen.findByRole('tabpanel', { name: /Horas Complementares/i });
+
+    // Contagem imediata (80h / 200h = 40%) e ausência estrita de status/fluxo de validação
+    expect(await within(painel).findByText('Monitoria de Estruturas de Dados')).toBeInTheDocument();
+    expect(within(painel).getByText('80h')).toBeInTheDocument();
+    expect(within(painel).getByText('40%')).toBeInTheDocument();
+    expect(painel.textContent).not.toMatch(/em validação|validada|aguardando validação/i);
+
+    // Lista em grid bento 2 colunas
+    const lista = within(painel).getByRole('list', { name: /Atividades complementares registradas/i });
+    expect(lista.className).toContain('grid');
+    expect(lista.className).toContain('sm:grid-cols-2');
+
+    // Filtro sem resultados oferece CTA para limpar
+    const filtros = within(painel).getByRole('group', {
+      name: /Filtrar atividades por categoria/i,
+    });
+    await user.click(within(filtros).getByRole('button', { name: 'Pesquisa' }));
+    expect(
+      within(painel).getByText(/Nenhuma atividade registrada na categoria Pesquisa/i),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(painel).getByRole('button', { name: /Mostrar todas as categorias/i }),
+    );
+    expect(within(painel).getByText('Monitoria de Estruturas de Dados')).toBeInTheDocument();
+    expect(within(painel).getByText('Semana da Computação UFF')).toBeInTheDocument();
+  });
+
   it('exporta a Matriz Curricular limpa via botão Exportar Matriz sem vazar dados pessoais', async () => {
     const user = userEvent.setup();
     const idb = new IDBFactory();
