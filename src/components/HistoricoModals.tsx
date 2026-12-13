@@ -11,6 +11,67 @@ const MODAL_TRANSITION = {
   ease: [0.2, 0, 0, 1] as const,
 };
 
+interface HistoricoModalShellProps {
+  aberto: boolean;
+  backdropKey: string;
+  titulo: string;
+  ariaLabelFechar: string;
+  onFechar: () => void;
+  children: React.ReactNode;
+}
+
+function HistoricoModalShell({
+  aberto,
+  backdropKey,
+  titulo,
+  ariaLabelFechar,
+  onFechar,
+  children,
+}: HistoricoModalShellProps) {
+  return (
+    <AnimatePresence>
+      {aberto && (
+        <motion.div
+          key={backdropKey}
+          role="dialog"
+          aria-modal="true"
+          aria-label={titulo}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-40 bg-canvas/70 flex items-end lg:items-center justify-center"
+          onClick={onFechar}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={MODAL_TRANSITION}
+            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-white dark:bg-charcoal border-t lg:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
+                {titulo}
+              </h2>
+              <button
+                type="button"
+                aria-label={ariaLabelFechar}
+                onClick={onFechar}
+                className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+              >
+                <MaterialIcon name="close" className="text-[20px]" />
+              </button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 interface LancarHistoricoRapidoModalProps {
   aberto: boolean;
   nome: string;
@@ -49,43 +110,14 @@ export function LancarHistoricoRapidoModal({
   onSubmit,
 }: LancarHistoricoRapidoModalProps) {
   return (
-    <AnimatePresence>
-      {aberto && (
-        <motion.div
-          key="modal-rapido-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Lançar histórico rápido"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-40 bg-canvas/70 flex items-end lg:items-center justify-center"
-          onClick={onFechar}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={MODAL_TRANSITION}
-            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-white dark:bg-charcoal border-t lg:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
-                Lançar histórico rápido
-              </h2>
-              <button
-                type="button"
-                aria-label="Fechar modal de histórico rápido"
-                onClick={onFechar}
-                className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated hover:opacity-80 transition-opacity duration-state-change ease-state-change"
-              >
-                <MaterialIcon name="close" className="text-[20px]" />
-              </button>
-            </div>
-
-            <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
+    <HistoricoModalShell
+      aberto={aberto}
+      backdropKey="modal-rapido-backdrop"
+      titulo="Lançar histórico rápido"
+      ariaLabelFechar="Fechar modal de histórico rápido"
+      onFechar={onFechar}
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="rapido-nome"
@@ -206,10 +238,7 @@ export function LancarHistoricoRapidoModal({
                 {salvando ? 'Salvando...' : 'Salvar no histórico'}
               </button>
             </form>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </HistoricoModalShell>
   );
 }
 
@@ -243,43 +272,14 @@ export function EditarHistoricoModal({
   onSubmit,
 }: EditarHistoricoModalProps) {
   return (
-    <AnimatePresence>
-      {materia && (
-        <motion.div
-          key="modal-editar-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Editar registro do histórico"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-40 bg-canvas/70 flex items-end lg:items-center justify-center"
-          onClick={onFechar}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={MODAL_TRANSITION}
-            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-white dark:bg-charcoal border-t lg:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
-                Editar registro do histórico
-              </h2>
-              <button
-                type="button"
-                aria-label="Fechar edição"
-                onClick={onFechar}
-                className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated hover:opacity-80 transition-opacity duration-state-change ease-state-change"
-              >
-                <MaterialIcon name="close" className="text-[20px]" />
-              </button>
-            </div>
-
-            <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
+    <HistoricoModalShell
+      aberto={Boolean(materia)}
+      backdropKey="modal-editar-backdrop"
+      titulo="Editar registro do histórico"
+      ariaLabelFechar="Fechar edição"
+      onFechar={onFechar}
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="edit-hist-nome"
@@ -375,10 +375,7 @@ export function EditarHistoricoModal({
                 </button>
               </div>
             </form>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </HistoricoModalShell>
   );
 }
 
@@ -410,43 +407,14 @@ export function EditarSemestreAtivoModal({
   onSubmit,
 }: EditarSemestreAtivoModalProps) {
   return (
-    <AnimatePresence>
-      {aberto && (
-        <motion.div
-          key="modal-editar-semestre-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Editar semestre ativo"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-40 bg-canvas/70 flex items-end lg:items-center justify-center"
-          onClick={onFechar}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={MODAL_TRANSITION}
-            className="w-full max-w-md rounded-t-2xl lg:rounded-2xl bg-white dark:bg-charcoal border-t lg:border border-outline-light dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
-                Editar semestre ativo
-              </h2>
-              <button
-                type="button"
-                aria-label="Fechar edição do semestre"
-                onClick={onFechar}
-                className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated hover:opacity-80 transition-opacity duration-state-change ease-state-change"
-              >
-                <MaterialIcon name="close" className="text-[20px]" />
-              </button>
-            </div>
-
-            <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
+    <HistoricoModalShell
+      aberto={aberto}
+      backdropKey="modal-editar-semestre-backdrop"
+      titulo="Editar semestre ativo"
+      ariaLabelFechar="Fechar edição do semestre"
+      onFechar={onFechar}
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
               <div className="flex flex-col gap-gutter-xs">
                 <label
                   htmlFor="edit-semestre-nome"
@@ -524,9 +492,6 @@ export function EditarSemestreAtivoModal({
                 </button>
               </div>
             </form>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </HistoricoModalShell>
   );
 }

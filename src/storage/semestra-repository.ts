@@ -361,24 +361,31 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         (input.itensMatrizDispensadosIds ?? []).filter((id) => !matriculadosSet.has(id)),
       );
 
+      const criarMateriaDoItemMatriz = (
+        item: ItemMatriz,
+        semestreId: string,
+        situacao: 'Em curso' | 'Dispensado',
+      ): Materia => ({
+        id: gerarId('mat'),
+        semestreId,
+        itemMatrizId: item.id,
+        nome: item.nome,
+        icone: 'menu_book',
+        cargaHoraria: item.cargaHoraria,
+        limiteFaltasPercentual: limiteFaltas,
+        modoMedia: 'simples',
+        situacao,
+        ...(situacao === 'Dispensado' ? { notaFinal: null } : {}),
+        encontros: [],
+        avaliacoes: [],
+        trabalhos: [],
+        faltas: [],
+        tarefas: [],
+      });
+
       for (const item of matrizImportada.itens) {
         if (!matriculadosSet.has(item.id)) continue;
-        materiasParaSalvar.push({
-          id: gerarId('mat'),
-          semestreId: semestre.id,
-          itemMatrizId: item.id,
-          nome: item.nome,
-          icone: 'menu_book',
-          cargaHoraria: item.cargaHoraria,
-          limiteFaltasPercentual: limiteFaltas,
-          modoMedia: 'simples',
-          situacao: 'Em curso',
-          encontros: [],
-          avaliacoes: [],
-          trabalhos: [],
-          faltas: [],
-          tarefas: [],
-        });
+        materiasParaSalvar.push(criarMateriaDoItemMatriz(item, semestre.id, 'Em curso'));
       }
 
       const itensDispensados = matrizImportada.itens.filter((item) =>
@@ -398,23 +405,9 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         semestresParaSalvar.push(semestreAnterior);
 
         for (const item of itensDispensados) {
-          materiasParaSalvar.push({
-            id: gerarId('mat'),
-            semestreId: semestreAnterior.id,
-            itemMatrizId: item.id,
-            nome: item.nome,
-            icone: 'menu_book',
-            cargaHoraria: item.cargaHoraria,
-            limiteFaltasPercentual: limiteFaltas,
-            modoMedia: 'simples',
-            situacao: 'Dispensado',
-            notaFinal: null,
-            encontros: [],
-            avaliacoes: [],
-            trabalhos: [],
-            faltas: [],
-            tarefas: [],
-          });
+          materiasParaSalvar.push(
+            criarMateriaDoItemMatriz(item, semestreAnterior.id, 'Dispensado'),
+          );
         }
       }
     }

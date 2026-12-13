@@ -7,6 +7,7 @@ import {
   PROMPT_IMPORTAR_MATRIZ_IA,
   ResultadoParseMatrizJson,
 } from '@/domain/matriz-io';
+import { formatarHoras } from '@/domain/formatters';
 import { lerArquivoComoTexto } from './ImportarBackupModal';
 import { MaterialIcon } from './MaterialIcon';
 
@@ -32,10 +33,6 @@ async function copiarParaAreaTransferencia(texto: string): Promise<boolean> {
     return ok;
   }
   return false;
-}
-
-function formatarHorasPtBr(horas: number): string {
-  return `${horas.toLocaleString('pt-BR')}h`;
 }
 
 export interface ImportarMatrizIAPanelProps {
@@ -131,7 +128,7 @@ export function ImportarMatrizIAPanel({
             </span>
             <MaterialIcon
               name="expand_more"
-              className="text-[18px] text-offwhite-muted transition-transform group-open:rotate-180"
+              className="text-[18px] text-offwhite-muted transition-transform duration-state-change ease-state-change group-open:rotate-180"
             />
           </summary>
           <pre className="mt-2.5 pt-2.5 border-t border-outline-light font-metric text-[11px] leading-relaxed text-offwhite-muted overflow-x-auto">
@@ -253,7 +250,7 @@ export function ImportarMatrizIAPanel({
                         <span className="font-body text-body-sm text-blue-light">
                           carga total:{' '}
                           <strong className="font-metric tabular-nums text-blue-tint font-medium">
-                            {formatarHorasPtBr(analise.preview.cargaHorariaTotal)}
+                            {formatarHoras(analise.preview.cargaHorariaTotal)}
                           </strong>
                         </span>
                       )}
@@ -261,7 +258,7 @@ export function ImportarMatrizIAPanel({
                         <span className="font-body text-body-sm text-blue-light">
                           horas complementares:{' '}
                           <strong className="font-metric tabular-nums text-blue-tint font-medium">
-                            {formatarHorasPtBr(analise.preview.metaHorasComplementares)}
+                            {formatarHoras(analise.preview.metaHorasComplementares)}
                           </strong>
                         </span>
                       )}

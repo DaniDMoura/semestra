@@ -5,7 +5,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { ItemMatriz, SemestraBackup } from '@/domain/types';
 import { validarBackupJson } from '@/domain/backup';
+import { formatarHoras } from '@/domain/formatters';
 import { analisarJsonMatrizCurricular } from '@/domain/matriz-io';
+import {
+  agruparItensMatrizPorPeriodo,
+  calcularPeriodoReferenciaSelecionado,
+  calcularResumoSelecionados,
+  formatarRotuloPeriodosAnteriores,
+  obterItensPeriodosAnteriores,
+} from '@/domain/onboarding-matriz';
 import { MaterialIcon } from './MaterialIcon';
 import { ImportarBackupModal, lerArquivoComoTexto } from './ImportarBackupModal';
 import { ImportarMatrizIAPanel } from './ImportarMatrizIAPanel';
@@ -34,6 +42,68 @@ const LABEL_CLASS = 'font-label text-label-sm text-navy dark:text-blue-light';
 
 type EtapaOnboarding = 1 | 2 | 3;
 type ModoConfiguracaoGrade = 'ai' | 'manual';
+
+interface OnboardingItemMatrizRowProps {
+  item: ItemMatriz;
+  selecionado: boolean;
+  dispensado?: boolean;
+  optativa?: boolean;
+  onToggle: (itemId: string) => void;
+}
+
+function OnboardingItemMatrizRow({
+  item,
+  selecionado,
+  dispensado = false,
+  optativa = false,
+  onToggle,
+}: OnboardingItemMatrizRowProps) {
+  const sufixoSubtitulo = optativa
+    ? ' · optativa'
+    : dispensado
+      ? ' · será marcada como Dispensado'
+      : '';
+
+  return (
+    <button
+      type="button"
+      aria-pressed={selecionado}
+      onClick={() => onToggle(item.id)}
+      className={`rounded-xl px-gutter-lg py-3 flex items-center justify-between gap-gutter-md text-left transition-colors duration-state-change ease-state-change ${
+        selecionado
+          ? 'bg-navy text-on-navy'
+          : 'bg-white border border-outline-light text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal dark:hover:bg-charcoal-elevated'
+      }`}
+    >
+      <div className="flex flex-col min-w-0">
+        <span className="font-title text-title-md truncate">{item.nome}</span>
+        <span
+          className={`font-body text-body-sm ${
+            selecionado ? 'text-blue-light' : 'text-offwhite-muted dark:text-on-canvas-muted'
+          }`}
+        >
+          {formatarHoras(item.cargaHoraria)}
+          {sufixoSubtitulo}
+        </span>
+      </div>
+      <span
+        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+          selecionado
+            ? 'bg-blue-tint text-on-blue-tint'
+            : dispensado
+              ? 'bg-offwhite text-navy dark:bg-blue-mid dark:text-on-blue-mid'
+              : 'bg-offwhite text-offwhite-muted dark:bg-charcoal-elevated dark:text-on-canvas-muted'
+        }`}
+      >
+        {selecionado ? (
+          <MaterialIcon name="check" className="text-[16px]" />
+        ) : dispensado ? (
+          <MaterialIcon name="done_all" className="text-[14px]" />
+        ) : null}
+      </span>
+    </button>
+  );
+}
 
 export function OnboardingView() {
   const { state, concluirOnboarding, carregarDemonstracao, importarBackupJson } = useSemestra();
@@ -74,46 +144,24 @@ export function OnboardingView() {
 
   const selecionadosSet = useMemo(() => new Set(selecionadosIds), [selecionadosIds]);
 
-  const gruposPeriodos = useMemo(() => {
-    if (!matrizImportada) return [];
-    const periodosOrdenados = [...matrizImportada.periodos].sort((a, b) => a.numero - b.numero);
-    return periodosOrdenados.map((periodo) => ({
-      numero: periodo.numero,
-      titulo: periodo.nome?.trim() || `${periodo.numero}º período`,
-      itens: matrizImportada.itens.filter(
-        (item) => !item.optativa && item.periodo === periodo.numero,
-      ),
-    }));
+  const { gruposPeriodos, itensOptativas } = useMemo(() => {
+    if (!matrizImportada) return { gruposPeriodos: [], itensOptativas: [] };
+    return agruparItensMatrizPorPeriodo(matrizImportada);
   }, [matrizImportada]);
 
-  const itensOptativas = useMemo(() => {
-    if (!matrizImportada) return [];
-    return matrizImportada.itens.filter((item) => item.optativa || item.periodo === null);
-  }, [matrizImportada]);
-
-  const menorPeriodoSelecionado = useMemo(() => {
+  const periodoReferenciaSelecionado = useMemo(() => {
     if (!matrizImportada) return null;
-    let menor: number | null = null;
-    for (const item of matrizImportada.itens) {
-      if (!selecionadosSet.has(item.id)) continue;
-      if (item.optativa || item.periodo === null) continue;
-      if (menor === null || item.periodo < menor) {
-        menor = item.periodo;
-      }
-    }
-    return menor;
+    return calcularPeriodoReferenciaSelecionado(matrizImportada, selecionadosSet);
   }, [matrizImportada, selecionadosSet]);
 
   const itensPeriodosAnteriores = useMemo(() => {
-    if (!matrizImportada || menorPeriodoSelecionado === null) return [];
-    return matrizImportada.itens.filter(
-      (item) =>
-        !item.optativa &&
-        item.periodo !== null &&
-        item.periodo < menorPeriodoSelecionado &&
-        !selecionadosSet.has(item.id),
+    if (!matrizImportada) return [];
+    return obterItensPeriodosAnteriores(
+      matrizImportada,
+      selecionadosSet,
+      periodoReferenciaSelecionado,
     );
-  }, [matrizImportada, menorPeriodoSelecionado, selecionadosSet]);
+  }, [matrizImportada, selecionadosSet, periodoReferenciaSelecionado]);
 
   const dispensadosPreviewSet = useMemo(() => {
     if (!marcarAnterioresDispensados) return new Set<string>();
@@ -122,15 +170,7 @@ export function OnboardingView() {
 
   const resumoSelecionados = useMemo(() => {
     if (!matrizImportada) return { quantidade: 0, horas: 0 };
-    let quantidade = 0;
-    let horas = 0;
-    for (const item of matrizImportada.itens) {
-      if (selecionadosSet.has(item.id)) {
-        quantidade += 1;
-        horas += item.cargaHoraria;
-      }
-    }
-    return { quantidade, horas };
+    return calcularResumoSelecionados(matrizImportada, selecionadosSet);
   }, [matrizImportada, selecionadosSet]);
 
   const cursoExibido = analiseMatriz?.preview?.cursoNome || nomeCurso.trim() || 'Meu Curso';
@@ -281,11 +321,10 @@ export function OnboardingView() {
     setBackupPendente(null);
   }
 
-  const labelPeriodosAnteriores = useMemo(() => {
-    if (menorPeriodoSelecionado === null || menorPeriodoSelecionado <= 1) return '';
-    const ultimoAnterior = menorPeriodoSelecionado - 1;
-    return ultimoAnterior === 1 ? '1º período' : `1º ao ${ultimoAnterior}º período`;
-  }, [menorPeriodoSelecionado]);
+  const labelPeriodosAnteriores = useMemo(
+    () => formatarRotuloPeriodosAnteriores(periodoReferenciaSelecionado),
+    [periodoReferenciaSelecionado],
+  );
 
   return (
     <div className="min-h-screen bg-canvas-light text-on-offwhite dark:bg-canvas dark:text-on-canvas flex flex-col justify-between px-gutter-lg py-gutter-xl">
@@ -693,7 +732,7 @@ export function OnboardingView() {
                   <span className="font-metric text-metric-sm tabular-nums text-blue-tint shrink-0">
                     {resumoSelecionados.quantidade}{' '}
                     {resumoSelecionados.quantidade === 1 ? 'matéria' : 'matérias'} ·{' '}
-                    {resumoSelecionados.horas}h
+                    {formatarHoras(resumoSelecionados.horas)}
                   </span>
                 </section>
 
@@ -756,54 +795,15 @@ export function OnboardingView() {
                           )}
                         </div>
 
-                        {grupo.itens.map((item) => {
-                          const selecionado = selecionadosSet.has(item.id);
-                          const dispensado = dispensadosPreviewSet.has(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              aria-pressed={selecionado}
-                              onClick={() => alternarItemSelecionado(item.id)}
-                              className={`rounded-xl px-gutter-lg py-3 flex items-center justify-between gap-gutter-md text-left transition-colors duration-state-change ease-state-change ${
-                                selecionado
-                                  ? 'bg-navy text-on-navy'
-                                  : 'bg-white border border-outline-light text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal dark:hover:bg-charcoal-elevated'
-                              }`}
-                            >
-                              <div className="flex flex-col min-w-0">
-                                <span className="font-title text-title-md truncate">
-                                  {item.nome}
-                                </span>
-                                <span
-                                  className={`font-body text-body-sm ${
-                                    selecionado
-                                      ? 'text-blue-light'
-                                      : 'text-offwhite-muted dark:text-on-canvas-muted'
-                                  }`}
-                                >
-                                  {item.cargaHoraria}h
-                                  {dispensado ? ' · será marcada como Dispensado' : ''}
-                                </span>
-                              </div>
-                              <span
-                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                                  selecionado
-                                    ? 'bg-blue-tint text-on-blue-tint'
-                                    : dispensado
-                                      ? 'bg-offwhite text-navy dark:bg-blue-mid dark:text-on-blue-mid'
-                                      : 'bg-offwhite text-offwhite-muted dark:bg-charcoal-elevated dark:text-on-canvas-muted'
-                                }`}
-                              >
-                                {selecionado ? (
-                                  <MaterialIcon name="check" className="text-[16px]" />
-                                ) : dispensado ? (
-                                  <MaterialIcon name="done_all" className="text-[14px]" />
-                                ) : null}
-                              </span>
-                            </button>
-                          );
-                        })}
+                        {grupo.itens.map((item) => (
+                          <OnboardingItemMatrizRow
+                            key={item.id}
+                            item={item}
+                            selecionado={selecionadosSet.has(item.id)}
+                            dispensado={dispensadosPreviewSet.has(item.id)}
+                            onToggle={alternarItemSelecionado}
+                          />
+                        ))}
                       </div>
                     );
                   })}
@@ -813,46 +813,15 @@ export function OnboardingView() {
                       <h2 className="font-label text-label-sm uppercase tracking-wider text-navy dark:text-blue-light px-1">
                         optativas
                       </h2>
-                      {itensOptativas.map((item) => {
-                        const selecionado = selecionadosSet.has(item.id);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            aria-pressed={selecionado}
-                            onClick={() => alternarItemSelecionado(item.id)}
-                            className={`rounded-xl px-gutter-lg py-3 flex items-center justify-between gap-gutter-md text-left transition-colors duration-state-change ease-state-change ${
-                              selecionado
-                                ? 'bg-navy text-on-navy'
-                                : 'bg-white border border-outline-light text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal dark:hover:bg-charcoal-elevated'
-                            }`}
-                          >
-                            <div className="flex flex-col min-w-0">
-                              <span className="font-title text-title-md truncate">{item.nome}</span>
-                              <span
-                                className={`font-body text-body-sm ${
-                                  selecionado
-                                    ? 'text-blue-light'
-                                    : 'text-offwhite-muted dark:text-on-canvas-muted'
-                                }`}
-                              >
-                                {item.cargaHoraria}h · optativa
-                              </span>
-                            </div>
-                            <span
-                              className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                                selecionado
-                                  ? 'bg-blue-tint text-on-blue-tint'
-                                  : 'bg-offwhite text-offwhite-muted dark:bg-charcoal-elevated dark:text-on-canvas-muted'
-                              }`}
-                            >
-                              {selecionado ? (
-                                <MaterialIcon name="check" className="text-[16px]" />
-                              ) : null}
-                            </span>
-                          </button>
-                        );
-                      })}
+                      {itensOptativas.map((item) => (
+                        <OnboardingItemMatrizRow
+                          key={item.id}
+                          item={item}
+                          selecionado={selecionadosSet.has(item.id)}
+                          optativa
+                          onToggle={alternarItemSelecionado}
+                        />
+                      ))}
                     </div>
                   )}
                 </section>

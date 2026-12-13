@@ -586,4 +586,66 @@ describe('historico — CR acumulado, evolução semestre a semestre e impacto d
     expect(integralizacaoAuto.obrigatorias).toBeNull();
     expect(integralizacaoAuto.optativas).toBeNull();
   });
+
+  it('classifica matérias concluídas sem vínculo com a Matriz Curricular em optativas sem inflar obrigatórias', () => {
+    const curso: Curso = {
+      faculdade: 'UFF',
+      nome: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      metaHorasComplementares: 200,
+      limiteFaltasPercentual: 25,
+      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+    };
+
+    const matriz: MatrizCurricular = {
+      origem: 'importada',
+      periodos: [{ numero: 1 }],
+      itens: [
+        {
+          id: 'item_obg_1',
+          nome: 'Cálculo I',
+          cargaHoraria: 2400,
+          periodo: 1,
+          optativa: false,
+          preRequisitos: [],
+          planejada: false,
+        },
+      ],
+      atualizadaEm: '2026-01-01T00:00:00.000Z',
+    };
+
+    const materias: Materia[] = [
+      criarMateria({
+        id: 'm_obg',
+        semestreId: 'sem_1',
+        itemMatrizId: 'item_obg_1',
+        nome: 'Cálculo I',
+        cargaHoraria: 2400,
+        situacao: 'Aprovado',
+      }),
+      criarMateria({
+        id: 'm_sem_vinculo',
+        semestreId: 'sem_1',
+        nome: 'Disciplina Avulsa',
+        cargaHoraria: 60,
+        situacao: 'Aprovado',
+      }),
+      criarMateria({
+        id: 'm_vinculo_inexistente',
+        semestreId: 'sem_1',
+        itemMatrizId: 'item_removido',
+        nome: 'Tópicos Especiais',
+        cargaHoraria: 40,
+        situacao: 'Dispensado',
+        notaFinal: null,
+      }),
+    ];
+
+    const integralizacao = calcularIntegralizacaoCurso(curso, materias, matriz, []);
+
+    expect(integralizacao.modo).toBe('detalhada');
+    expect(integralizacao.obrigatorias).toEqual({ concluidas: 2400, meta: 2400 });
+    expect(integralizacao.optativas).toEqual({ concluidas: 100, meta: 600 });
+    expect(integralizacao.horasConcluidas).toBe(2500);
+  });
 });

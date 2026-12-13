@@ -128,7 +128,7 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     // Prévia exibe metadados extraídos
     expect(await screen.findByText(/pronto para importar/i)).toBeInTheDocument();
     expect(screen.getByText('Engenharia de Software')).toBeInTheDocument();
-    expect(screen.getByText('3.200h')).toBeInTheDocument();
+    expect(screen.getByText('3200h')).toBeInTheDocument();
     expect(screen.getByText('200h')).toBeInTheDocument();
     expect(btnContinuarEtapa2).toBeEnabled();
 
@@ -182,6 +182,98 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     const semAnterior = estadoFinal.semestres.find((s) => s.arquivado)!;
     const dispensadas = estadoFinal.materias.filter((m) => m.semestreId === semAnterior.id);
     expect(dispensadas.map((m) => m.nome).sort()).toEqual(['Cálculo I', 'Programação I']);
+    expect(dispensadas.every((m) => m.situacao === 'Dispensado' && m.notaFinal === null)).toBe(
+      true,
+    );
+  });
+
+  it('Etapa 3 calcula período de referência pela moda quando há dependência de período anterior e mantém a dependência matriculada', async () => {
+    const user = userEvent.setup();
+    const { repository } = renderOnboarding('ui-onboarding-ai-retake-cutoff');
+
+    // Etapa 1
+    await user.type(await screen.findByLabelText(/faculdade/i), 'UFF');
+    await user.type(screen.getByLabelText(/^curso$/i), 'Eng. Software');
+    const inputSemestre = screen.getByLabelText(/semestre atual/i);
+    await user.clear(inputSemestre);
+    await user.type(inputSemestre, '2026.2');
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+
+    // Etapa 2
+    expect(await screen.findByText('2 / 3')).toBeInTheDocument();
+    const jsonMatriz = JSON.stringify({
+      curso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      periodos: [
+        {
+          numero: 1,
+          materias: [{ nome: 'Programação I', ch: 60, prereq: [] }],
+        },
+        {
+          numero: 2,
+          materias: [
+            { nome: 'Cálculo II', ch: 60, prereq: [] },
+            { nome: 'Álgebra Linear', ch: 60, prereq: [] },
+          ],
+        },
+        {
+          numero: 3,
+          materias: [{ nome: 'Estruturas de Dados', ch: 60, prereq: [] }],
+        },
+        {
+          numero: 4,
+          materias: [
+            { nome: 'Banco de Dados', ch: 60, prereq: [] },
+            { nome: 'Sistemas Operacionais', ch: 60, prereq: [] },
+          ],
+        },
+      ],
+    });
+
+    const textarea = screen.getByLabelText(/cole o json gerado/i);
+    await user.click(textarea);
+    await user.paste(jsonMatriz);
+    expect(await screen.findByText(/pronto para importar/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+
+    // Etapa 3: estudante do 4º período puxando Cálculo II (2º período) como dependência
+    expect(await screen.findByText('3 / 3')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Banco de Dados/i }));
+    await user.click(screen.getByRole('button', { name: /Sistemas Operacionais/i }));
+    await user.click(screen.getByRole('button', { name: /Cálculo II/i }));
+
+    // Deve sugerir 1º ao 3º período (3 matérias não selecionadas: Programação I, Álgebra Linear, Estruturas de Dados)
+    expect(screen.getByText(/1º ao 3º período \(3 matérias\)/i)).toBeInTheDocument();
+
+    const toggleAnteriores = screen.getByRole('switch', {
+      name: /períodos anteriores/i,
+    });
+    await user.click(toggleAnteriores);
+
+    await user.click(screen.getByRole('button', { name: /começar semestre/i }));
+
+    await waitFor(async () => {
+      const estado = await repository.carregarEstado();
+      expect(estado.preferencias.onboardingConcluido).toBe(true);
+    });
+
+    const estadoFinal = await repository.carregarEstado();
+    const semAtivo = estadoFinal.semestres.find((s) => s.ativo && !s.arquivado)!;
+    const matriculadas = estadoFinal.materias.filter((m) => m.semestreId === semAtivo.id);
+    expect(matriculadas.map((m) => m.nome).sort()).toEqual([
+      'Banco de Dados',
+      'Cálculo II',
+      'Sistemas Operacionais',
+    ]);
+    expect(matriculadas.every((m) => m.situacao === 'Em curso')).toBe(true);
+
+    const semAnterior = estadoFinal.semestres.find((s) => s.arquivado)!;
+    const dispensadas = estadoFinal.materias.filter((m) => m.semestreId === semAnterior.id);
+    expect(dispensadas.map((m) => m.nome).sort()).toEqual([
+      'Estruturas de Dados',
+      'Programação I',
+      'Álgebra Linear',
+    ]);
     expect(dispensadas.every((m) => m.situacao === 'Dispensado' && m.notaFinal === null)).toBe(
       true,
     );

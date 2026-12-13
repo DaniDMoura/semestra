@@ -176,7 +176,7 @@ export function calcularIntegralizacaoCurso(
   for (const materia of materias) {
     if (!SITUACOES_QUE_SOMAM_HORAS.has(materia.situacao)) continue;
     const item = materia.itemMatrizId ? itensPorId.get(materia.itemMatrizId) : undefined;
-    if (item?.optativa) {
+    if (!item || item.optativa) {
       concluidasOptativas += materia.cargaHoraria;
     } else {
       concluidasObrigatorias += materia.cargaHoraria;

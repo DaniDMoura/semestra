@@ -201,7 +201,7 @@ describe('ImportarMatrizView — fluxo de Importar com IA (BYO Chatbot)', () => 
 
     expect(await screen.findByText(/Pronto para importar/i)).toBeInTheDocument();
     expect(screen.getByText('Engenharia de Computação')).toBeInTheDocument();
-    expect(screen.getByText(/3\.600h/i)).toBeInTheDocument();
+    expect(screen.getByText(/3600h/i)).toBeInTheDocument();
     expect(screen.getByText(/240h/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Confirmar importação/i }));
