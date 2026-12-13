@@ -119,9 +119,9 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
 
     await screen.findByText('Cálculo II');
 
-    // Painel Integralização (layout Stitch v1.1) exibe horas concluídas, total e percentual
+    // Painel Integralização (layout Stitch v1.1.1) exibe horas concluídas, total e percentual
     const integralizacao = screen.getByRole('region', { name: /Integralização/i });
-    expect(within(integralizacao).getByText('120h')).toBeInTheDocument();
+    expect(within(integralizacao).getAllByText('120h').length).toBeGreaterThanOrEqual(1);
     expect(within(integralizacao).getByText(/de 3200h/i)).toBeInTheDocument();
     expect(within(integralizacao).getByText('4%')).toBeInTheDocument();
 
@@ -158,9 +158,197 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
       </MotionProvider>,
     );
 
+    await screen.findByText('2026.2');
     expect(
-      await screen.findByRole('img', { name: /Evolução do CR sem semestres concluídos/i }),
+      screen.getByRole('img', { name: /Evolução do CR sem semestres concluídos/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Nenhum semestre arquivado ainda/i)).toBeInTheDocument();
+
+    // Estado 0 períodos no gráfico deve oferecer CTAs diretos (lançar histórico rápido e fechar semestre)
+    const hero = screen.getByRole('region', { name: /CR Geral Acumulado/i });
+    expect(
+      within(hero).getByRole('button', { name: /lançar histórico rápido/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(hero).getByRole('link', { name: /fechar semestre/i }),
+    ).toHaveAttribute('href', '/semestres/fechar');
+  });
+
+  it('usa apresentação dedicada de 1 período (coluna única) com 1 semestre arquivado e muda para gráfico multi-período com 2+ semestres', async () => {
+    const user = userEvent.setup();
+    await renderHistoricoDemo('ui-historico-grafico-estados');
+
+    await screen.findByText('Cálculo II');
+    const hero = screen.getByRole('region', { name: /CR Geral Acumulado/i });
+
+    // Demo inicia com 1 semestre arquivado (2026.1) -> layout dedicado de 1 período
+    expect(within(hero).getByTestId('grafico-evolucao-1-periodo')).toBeInTheDocument();
+    expect(within(hero).queryByTestId('grafico-evolucao-multi')).not.toBeInTheDocument();
+
+    // Lança histórico em 2025.2 -> passa a ter 2 semestres arquivados -> gráfico multi-período
+    const botoesRapido = screen.getAllByRole('button', { name: /Lançar histórico rápido/i });
+    await user.click(botoesRapido[0]);
+
+    const dialog = await screen.findByRole('dialog', { name: /Lançar histórico rápido/i });
+    await user.type(within(dialog).getByLabelText(/Nome da matéria/i), 'Cálculo I');
+    await user.type(within(dialog).getByLabelText(/Semestre/i), '2025.2');
+    await user.type(within(dialog).getByLabelText(/Nota final/i), '7.5');
+    await user.click(within(dialog).getByRole('button', { name: /Salvar no histórico/i }));
+
+    expect(await within(hero).findByTestId('grafico-evolucao-multi')).toBeInTheDocument();
+    expect(within(hero).queryByTestId('grafico-evolucao-1-periodo')).not.toBeInTheDocument();
+  });
+
+  it('permite editar nome, data de início e data de término do Semestre ativo a partir do card e persiste no IndexedDB', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-historico-edit-semestre-ativo',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <HistoricoView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    await screen.findByText('Cálculo II');
+    const ativoCard = screen.getByRole('region', { name: /Semestre Ativo/i });
+    expect(within(ativoCard).getByText('2026.2')).toBeInTheDocument();
+
+    await user.click(within(ativoCard).getByRole('button', { name: /Editar semestre ativo/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Editar semestre ativo/i });
+    const nomeInput = within(dialog).getByLabelText(/Nome do semestre/i);
+    const inicioInput = within(dialog).getByLabelText(/Data de início/i);
+    const fimInput = within(dialog).getByLabelText(/Data de término/i);
+
+    await user.clear(nomeInput);
+    await user.type(nomeInput, '2026.2 (Ajustado)');
+    await user.clear(inicioInput);
+    await user.type(inicioInput, '2026-08-17');
+    await user.clear(fimInput);
+    await user.type(fimInput, '2026-12-22');
+
+    await user.click(within(dialog).getByRole('button', { name: /Salvar semestre/i }));
+
+    expect(await within(ativoCard).findByText('2026.2 (Ajustado)')).toBeInTheDocument();
+    expect(within(ativoCard).getByText(/22\/12/)).toBeInTheDocument();
+
+    // Verifica persistência real em IndexedDB
+    const persisted = await repository.carregarEstado();
+    const ativoPersistido = persisted.semestres.find((s) => s.ativo);
+    expect(ativoPersistido).toMatchObject({
+      nome: '2026.2 (Ajustado)',
+      dataInicio: '2026-08-17',
+      dataFim: '2026-12-22',
+    });
+  });
+
+  it('exibe quebra derivada de integralização (obrigatórias, optativas e complementares) com Matriz Curricular e fallback consolidado sem matriz', async () => {
+    // 1) Com Matriz Curricular + atividades complementares
+    const idbComMatriz = new IDBFactory();
+    const repoComMatriz = createSemestraRepository({
+      indexedDB: idbComMatriz,
+      dbName: 'ui-historico-integralizacao-matriz',
+    });
+    await repoComMatriz.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-01',
+      semestreFim: '2026-12-18',
+    });
+    await repoComMatriz.importarMatrizCurricular({
+      cargaHorariaTotal: 3200,
+      metaHorasComplementares: 200,
+      periodos: [
+        {
+          numero: 1,
+          materias: [
+            { nome: 'Cálculo I', ch: 1200 },
+            { nome: 'Algoritmos', ch: 1200 },
+          ],
+        },
+      ],
+      optativas: [{ nome: 'Tópicos em IA', ch: 60 }],
+    });
+    await repoComMatriz.criarAtividadeComplementar({
+      titulo: 'Monitoria',
+      categoria: 'Ensino',
+      horas: 80,
+    });
+    const estadoComMatriz = await repoComMatriz.carregarEstado();
+    const itemObg = estadoComMatriz.matrizCurricular!.itens.find((i) => i.nome === 'Cálculo I')!;
+    const itemOpt = estadoComMatriz.matrizCurricular!.itens.find((i) => i.nome === 'Tópicos em IA')!;
+    await repoComMatriz.marcarItemMatrizConcluido(itemObg.id, {
+      modo: 'cursada',
+      notaFinal: 8.5,
+      semestreNome: '2025.2',
+    });
+    await repoComMatriz.marcarItemMatrizConcluido(itemOpt.id, {
+      modo: 'cursada',
+      notaFinal: 9.0,
+      semestreNome: '2026.1',
+    });
+
+    const { unmount } = render(
+      <MotionProvider>
+        <SemestraProvider repository={repoComMatriz}>
+          <HistoricoView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    const integComMatriz = await screen.findByRole('region', { name: /Integralização/i });
+    expect(await within(integComMatriz).findByText('obrigatórias')).toBeInTheDocument();
+    expect(within(integComMatriz).getByText('1200h / 2400h')).toBeInTheDocument();
+    expect(within(integComMatriz).getByText('optativas')).toBeInTheDocument();
+    expect(within(integComMatriz).getByText('60h / 600h')).toBeInTheDocument();
+    expect(within(integComMatriz).getByText('complementares')).toBeInTheDocument();
+    expect(within(integComMatriz).getByText('80h / 200h')).toBeInTheDocument();
+
+    unmount();
+
+    // 2) Sem Matriz Curricular -> fallback consolidado limpo (sem 0h / 0h)
+    const idbSemMatriz = new IDBFactory();
+    const repoSemMatriz = createSemestraRepository({
+      indexedDB: idbSemMatriz,
+      dbName: 'ui-historico-integralizacao-sem-matriz',
+    });
+    await repoSemMatriz.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Ciência da Computação',
+      cargaHorariaTotal: 3000,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-01',
+      semestreFim: '2026-12-18',
+    });
+    await repoSemMatriz.lancarHistoricoRapido({
+      nome: 'Cálculo I',
+      semestreNome: '2026.1',
+      cargaHoraria: 60,
+      situacao: 'Aprovado',
+      notaFinal: 8.0,
+    });
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repoSemMatriz}>
+          <HistoricoView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    const integSemMatriz = await screen.findByRole('region', { name: /Integralização/i });
+    expect(await within(integSemMatriz).findByText('matérias')).toBeInTheDocument();
+    expect(within(integSemMatriz).queryByText('obrigatórias')).not.toBeInTheDocument();
+    expect(within(integSemMatriz).queryByText('optativas')).not.toBeInTheDocument();
+    expect(within(integSemMatriz).queryByText('0h / 0h')).not.toBeInTheDocument();
   });
 });

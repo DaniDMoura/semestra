@@ -23,6 +23,7 @@ import { MaterialIcon } from './MaterialIcon';
 import { GraficoEvolucaoCR } from './GraficoEvolucaoCR';
 import {
   EditarHistoricoModal,
+  EditarSemestreAtivoModal,
   LancarHistoricoRapidoModal,
 } from './HistoricoModals';
 
@@ -53,6 +54,7 @@ export function HistoricoView() {
   const {
     state,
     semestreAtivo,
+    atualizarSemestre,
     lancarHistoricoRapido,
     atualizarRegistroHistorico,
     excluirMateria,
@@ -66,8 +68,15 @@ export function HistoricoView() {
         state.materias,
         undefined,
         state.atividadesComplementares,
+        state.matrizCurricular,
       ),
-    [state.curso, state.semestres, state.materias, state.atividadesComplementares],
+    [
+      state.curso,
+      state.semestres,
+      state.materias,
+      state.atividadesComplementares,
+      state.matrizCurricular,
+    ],
   );
 
   const materiasSemestreAtivo = useMemo(
@@ -118,6 +127,55 @@ export function HistoricoView() {
   const [editSituacao, setEditSituacao] = useState<SituacaoHistorico>('Aprovado');
   const [editNota, setEditNota] = useState('');
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+
+  // Modal Editar Semestre ativo
+  const [editSemestreAberto, setEditSemestreAberto] = useState(false);
+  const [editSemestreNome, setEditSemestreNome] = useState('');
+  const [editSemestreInicio, setEditSemestreInicio] = useState('');
+  const [editSemestreFim, setEditSemestreFim] = useState('');
+  const [editSemestreErro, setEditSemestreErro] = useState<string | null>(null);
+  const [salvandoSemestre, setSalvandoSemestre] = useState(false);
+
+  function abrirEdicaoSemestreAtivo() {
+    if (!semestreAtivo) return;
+    setEditSemestreErro(null);
+    setEditSemestreNome(semestreAtivo.nome);
+    setEditSemestreInicio(semestreAtivo.dataInicio);
+    setEditSemestreFim(semestreAtivo.dataFim);
+    setEditSemestreAberto(true);
+  }
+
+  async function handleSalvarSemestreAtivo(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!semestreAtivo) return;
+    setEditSemestreErro(null);
+
+    const nomeLimpo = editSemestreNome.trim();
+    if (!nomeLimpo || !editSemestreInicio || !editSemestreFim) {
+      setEditSemestreErro('Preencha nome, data de início e data de término.');
+      return;
+    }
+    if (editSemestreFim < editSemestreInicio) {
+      setEditSemestreErro('A data de término deve ser igual ou posterior à data de início.');
+      return;
+    }
+
+    setSalvandoSemestre(true);
+    try {
+      await atualizarSemestre(semestreAtivo.id, {
+        nome: nomeLimpo,
+        dataInicio: editSemestreInicio,
+        dataFim: editSemestreFim,
+      });
+      setEditSemestreAberto(false);
+    } catch (err) {
+      setEditSemestreErro(
+        err instanceof Error ? err.message : 'Erro ao atualizar o semestre ativo.',
+      );
+    } finally {
+      setSalvandoSemestre(false);
+    }
+  }
 
   function abrirRapido() {
     setRapidoErro(null);
@@ -251,11 +309,15 @@ export function HistoricoView() {
 
         {/* Bento Metric 3: Evolução por Período (Offwhite Pill-Bar Chart) */}
         <div className="col-span-12 lg:col-span-6 flex flex-col">
-          <GraficoEvolucaoCR pontos={resumo.evolucaoCr} />
+          <GraficoEvolucaoCR
+            pontos={resumo.evolucaoCr}
+            onLancarHistorico={abrirRapido}
+            possuiSemestreAtivo={Boolean(semestreAtivo)}
+          />
         </div>
       </section>
 
-      {/* Semestre Ativo Deep Midnight Blue Card */}
+      {/* Semestre Ativo Forest Green Card */}
       <section
         aria-label="Semestre Ativo"
         className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-md"
@@ -294,9 +356,19 @@ export function HistoricoView() {
         {semestreAtivo ? (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
             <span className="font-body text-body-md text-blue-tint">
-              Termina em {formatarDataDDMM(semestreAtivo.dataFim)}
+              {formatarDataDDMM(semestreAtivo.dataInicio)} · Termina em{' '}
+              {formatarDataDDMM(semestreAtivo.dataFim)}
             </span>
             <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button
+                type="button"
+                aria-label="Editar semestre ativo"
+                onClick={abrirEdicaoSemestreAtivo}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-blue-deep text-blue-tint px-3.5 py-2 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change shrink-0"
+              >
+                <MaterialIcon name="edit" className="text-[15px]" />
+                <span>editar</span>
+              </button>
               <Link
                 href="/semestres/fechar"
                 aria-label="Fechar Semestre / Iniciar Novo"
@@ -510,30 +582,73 @@ export function HistoricoView() {
           </div>
 
           <div className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark pt-1">
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                matérias concluídas
-              </span>
-              <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
-                {resumo.totalMateriasConcluidas}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                horas faltantes
-              </span>
-              <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
-                {formatarHoras(resumo.progressoCurso.horasFaltantes)}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                carga horária total
-              </span>
-              <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
-                {formatarHoras(resumo.progressoCurso.cargaHorariaTotal)}
-              </span>
-            </div>
+            {resumo.integralizacao.modo === 'detalhada' ? (
+              <>
+                {resumo.integralizacao.obrigatorias && (
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                      obrigatórias
+                    </span>
+                    <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
+                      {formatarHoras(resumo.integralizacao.obrigatorias.concluidas)} /{' '}
+                      {formatarHoras(resumo.integralizacao.obrigatorias.meta)}
+                    </span>
+                  </div>
+                )}
+                {resumo.integralizacao.optativas && (
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                      optativas
+                    </span>
+                    <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
+                      {formatarHoras(resumo.integralizacao.optativas.concluidas)} /{' '}
+                      {formatarHoras(resumo.integralizacao.optativas.meta)}
+                    </span>
+                  </div>
+                )}
+                {resumo.integralizacao.complementares && (
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                      complementares
+                    </span>
+                    <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
+                      {formatarHoras(resumo.integralizacao.complementares.concluidas)} /{' '}
+                      {formatarHoras(resumo.integralizacao.complementares.meta)}
+                    </span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                    matérias
+                  </span>
+                  <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
+                    {formatarHoras(resumo.integralizacao.horasMaterias)}
+                  </span>
+                </div>
+                {resumo.integralizacao.complementares && (
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                      complementares
+                    </span>
+                    <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
+                      {formatarHoras(resumo.integralizacao.complementares.concluidas)} /{' '}
+                      {formatarHoras(resumo.integralizacao.complementares.meta)}
+                    </span>
+                  </div>
+                )}
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                    horas faltantes
+                  </span>
+                  <span className="font-metric tabular-nums text-metric-sm text-on-offwhite dark:text-on-charcoal">
+                    {formatarHoras(resumo.integralizacao.horasFaltantes)}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </section>
       </div>
@@ -581,6 +696,20 @@ export function HistoricoView() {
         }}
         onChangeNota={setEditNota}
         onSubmit={handleSalvarEdicao}
+      />
+
+      <EditarSemestreAtivoModal
+        aberto={editSemestreAberto}
+        nome={editSemestreNome}
+        dataInicio={editSemestreInicio}
+        dataFim={editSemestreFim}
+        erro={editSemestreErro}
+        salvando={salvandoSemestre}
+        onFechar={() => setEditSemestreAberto(false)}
+        onChangeNome={setEditSemestreNome}
+        onChangeDataInicio={setEditSemestreInicio}
+        onChangeDataFim={setEditSemestreFim}
+        onSubmit={handleSalvarSemestreAtivo}
       />
     </div>
   );

@@ -1,27 +1,48 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { PontoEvolucaoCR } from '@/domain/historico';
 import { formatarNotaPtBr } from '@/domain/formatters';
 
 interface GraficoEvolucaoCRProps {
   pontos: PontoEvolucaoCR[];
+  onLancarHistorico?: () => void;
+  possuiSemestreAtivo?: boolean;
 }
 
-const TONAL_BAR_FILLS = ['#D5D4D0', '#9DABCD', '#394764', '#22304C', '#071732'] as const;
+const TONAL_BAR_FILL_CLASSES = [
+  'fill-bar-inactive',
+  'fill-blue-soft',
+  'fill-blue-slate',
+  'fill-blue-mid',
+  'fill-navy',
+] as const;
 
-function corBarraTonal(index: number, total: number): string {
-  if (total <= 1) return '#071732';
+const SLOTS_FUTUROS_1_PERIODO = [0, 1, 2, 3] as const;
+const SLOTS_VAZIOS_0_PERIODOS = [0, 1, 2, 3, 4] as const;
+
+function classeBarraTonal(index: number, total: number): string {
+  if (total <= 1) return 'fill-navy';
   const ratio = index / (total - 1);
   const bucket = Math.min(
-    TONAL_BAR_FILLS.length - 1,
-    Math.round(ratio * (TONAL_BAR_FILLS.length - 1)),
+    TONAL_BAR_FILL_CLASSES.length - 1,
+    Math.round(ratio * (TONAL_BAR_FILL_CLASSES.length - 1)),
   );
-  return TONAL_BAR_FILLS[bucket];
+  return TONAL_BAR_FILL_CLASSES[bucket];
 }
 
-export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
+function sanitizarValorCr(valor: number): number {
+  if (!Number.isFinite(valor)) return 0;
+  return Math.min(10, Math.max(0, valor));
+}
+
+export function GraficoEvolucaoCR({
+  pontos,
+  onLancarHistorico,
+  possuiSemestreAtivo = false,
+}: GraficoEvolucaoCRProps) {
   const width = 520;
   const height = 132;
   const padX = 20;
@@ -37,7 +58,7 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
         ? pontos[0].semestreNome
         : null;
 
-  const valores = pontos.map((p) => p.crAcumulado);
+  const valores = pontos.map((p) => sanitizarValorCr(p.crAcumulado));
   const minVal = valores.length > 0 ? Math.max(0, Math.floor(Math.min(...valores) - 1.5)) : 0;
   const maxVal = 10;
   const span = Math.max(1, maxVal - minVal);
@@ -61,29 +82,108 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
 
       {pontos.length === 0 ? (
         <div
-          role="img"
-          aria-label="Evolução do CR sem semestres concluídos"
-          className="h-24 rounded-xl border border-dashed border-outline-light flex items-center justify-center px-gutter-md text-center"
+          data-testid="grafico-evolucao-vazio"
+          className="flex flex-col gap-gutter-sm pt-gutter-xs"
         >
+          <div
+            role="img"
+            aria-label="Evolução do CR sem semestres concluídos"
+            className="grid grid-cols-5 gap-2 items-end"
+          >
+            {SLOTS_VAZIOS_0_PERIODOS.map((slot) => (
+              <div
+                key={slot}
+                aria-hidden="true"
+                className="w-full h-10 rounded-full border border-dashed border-bar-inactive"
+              />
+            ))}
+          </div>
           <p className="font-body text-body-sm text-offwhite-muted">
-            Lance matérias no histórico ou feche seu semestre para ver a curva de evolução do CR.
+            Lance matérias no histórico ou feche seu semestre ativo para acompanhar a evolução do CR.
           </p>
+          {(onLancarHistorico || possuiSemestreAtivo) && (
+            <div className="flex flex-wrap items-center gap-gutter-xs pt-0.5">
+              {onLancarHistorico && (
+                <button
+                  type="button"
+                  onClick={onLancarHistorico}
+                  className="inline-flex items-center justify-center rounded-full bg-navy text-on-navy px-3 py-1.5 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+                >
+                  + lançar histórico rápido
+                </button>
+              )}
+              {possuiSemestreAtivo && (
+                <Link
+                  href="/semestres/fechar"
+                  className="inline-flex items-center justify-center rounded-full border border-outline-light bg-white dark:bg-offwhite text-navy px-3 py-1.5 font-label text-label-sm hover:bg-blue-ice transition-colors duration-state-change ease-state-change"
+                >
+                  fechar semestre
+                </Link>
+              )}
+            </div>
+          )}
         </div>
+      ) : pontos.length === 1 ? (
+        (() => {
+          const unico = pontos[0];
+          const valorSeguro = sanitizarValorCr(unico.crAcumulado);
+          const alturaPx = Math.max(40, Math.min(84, Math.round((valorSeguro / 10) * 84)));
+          return (
+            <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <div
+                role="img"
+                data-testid="grafico-evolucao-1-periodo"
+                aria-label={`Evolução do CR — 1 período concluído (${unico.semestreNome}: ${formatarNotaPtBr(valorSeguro, 2)})`}
+                className="grid grid-cols-5 gap-2 lg:gap-2.5 items-end"
+              >
+                <div className="flex flex-col items-center gap-1">
+                  <span className="font-metric tabular-nums text-label-sm font-semibold text-navy">
+                    {formatarNotaPtBr(valorSeguro, 2)}
+                  </span>
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: alturaPx }}
+                    transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                    className="w-full rounded-full bg-navy"
+                  />
+                  <span className="font-metric tabular-nums text-label-sm font-semibold text-navy">
+                    {unico.semestreNome}
+                  </span>
+                </div>
+                {SLOTS_FUTUROS_1_PERIODO.map((slot) => (
+                  <div
+                    key={slot}
+                    aria-hidden="true"
+                    className="flex flex-col items-center gap-1"
+                  >
+                    <div className="w-full h-12 rounded-full border border-dashed border-bar-inactive" />
+                    <span className="h-4" />
+                  </div>
+                ))}
+              </div>
+              <p className="font-body text-body-sm text-offwhite-muted">
+                Feche o próximo semestre ou lance outro período para comparar a tendência.
+              </p>
+            </div>
+          );
+        })()
       ) : (
         <svg
           role="img"
+          data-testid="grafico-evolucao-multi"
           aria-label="Evolução do CR acumulado semestre a semestre"
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-32 overflow-visible"
         >
           {pontos.map((ponto, idx) => {
+            const valorSeguro = sanitizarValorCr(ponto.crAcumulado);
             const isLatest = idx === pontos.length - 1;
-            const normalized = Math.max(0.18, Math.min(1, (ponto.crAcumulado - minVal) / span));
+            const normalized = Math.max(0.18, Math.min(1, (valorSeguro - minVal) / span));
             const barH = Math.max(18, normalized * innerH);
             const cx = padX + slotW * idx + slotW / 2;
             const x = cx - barW / 2;
             const y = padTop + (innerH - barH);
-            const fill = corBarraTonal(idx, pontos.length);
+            const fillClass = classeBarraTonal(idx, pontos.length);
 
             return (
               <g key={ponto.semestreId}>
@@ -97,7 +197,7 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
                     isLatest ? 'fill-navy' : 'fill-offwhite-muted'
                   }`}
                 >
-                  {formatarNotaPtBr(ponto.crAcumulado, 2)}
+                  {formatarNotaPtBr(valorSeguro, 2)}
                 </text>
 
                 <motion.rect
@@ -105,7 +205,7 @@ export function GraficoEvolucaoCR({ pontos }: GraficoEvolucaoCRProps) {
                   width={barW}
                   rx={barW / 2}
                   ry={barW / 2}
-                  fill={fill}
+                  className={fillClass}
                   initial={{ height: 0, y: padTop + innerH }}
                   animate={{ height: barH, y }}
                   transition={{
