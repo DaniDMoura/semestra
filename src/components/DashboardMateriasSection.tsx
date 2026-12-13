@@ -46,13 +46,22 @@ export function DashboardMateriasSection({
               Cadastre suas matérias para acompanhar encontros, faltas e notas em um só lugar.
             </p>
           </div>
-          <Link
-            href="/materias/nova"
-            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change"
-          >
-            <MaterialIcon name="add" className="text-[18px]" />
-            <span>Cadastrar primeira matéria</span>
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
+            <Link
+              href="/materias/nova"
+              className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change"
+            >
+              <MaterialIcon name="add" className="text-[18px]" />
+              <span>Cadastrar primeira matéria</span>
+            </Link>
+            <Link
+              href="/curso/importar"
+              className="inline-flex items-center gap-gutter-xs rounded-full bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change"
+            >
+              <MaterialIcon name="auto_awesome" className="text-[18px]" />
+              <span>Importar grade com IA</span>
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -68,6 +77,12 @@ export function DashboardMateriasSection({
             const subtituloFaltas = resumoFaltas.estourado
               ? `Limite estourado (${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)})`
               : `${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)} · restam ${formatarHoras(resumoFaltas.horasRestantes)}`;
+
+            const emRisco =
+              resumoFaltas.estourado ||
+              materia.situacao === 'Em VS' ||
+              materia.situacao === 'Reprovado por nota' ||
+              materia.situacao === 'Reprovado por falta';
 
             return (
               <li key={materia.id}>
@@ -87,13 +102,21 @@ export function DashboardMateriasSection({
                       <span className="font-title text-title-md text-on-offwhite truncate">
                         {materia.nome}
                       </span>
-                      <span className="font-body text-body-sm text-offwhite-muted truncate">
+                      <span
+                        className={`font-body text-body-sm truncate ${
+                          emRisco ? 'text-danger-light font-medium' : 'text-offwhite-muted'
+                        }`}
+                      >
                         {subtituloFaltas} · {materia.situacao}
                       </span>
                     </div>
                   </div>
 
-                  <span className="font-metric text-metric-lg tabular-nums text-navy shrink-0">
+                  <span
+                    className={`font-metric text-metric-lg tabular-nums shrink-0 ${
+                      emRisco ? 'text-danger-light' : 'text-navy'
+                    }`}
+                  >
                     {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
                   </span>
                 </Link>
@@ -138,6 +161,12 @@ export function DashboardMateriasSection({
             ? `${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)} · estourado`
             : `${formatarHoras(resumoFaltas.horasFaltadas)} / ${formatarHoras(resumoFaltas.limiteHoras)}`;
 
+          const emRisco =
+            resumoFaltas.estourado ||
+            materia.situacao === 'Em VS' ||
+            materia.situacao === 'Reprovado por nota' ||
+            materia.situacao === 'Reprovado por falta';
+
           return (
             <li key={materia.id}>
               <Link
@@ -153,13 +182,25 @@ export function DashboardMateriasSection({
                   />
                   <div className="flex flex-col min-w-0">
                     <span className="font-body text-body-md truncate">{materia.nome}</span>
-                    <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
+                    <span
+                      className={`font-body text-body-sm truncate ${
+                        emRisco
+                          ? 'text-danger-light dark:text-danger font-medium'
+                          : 'text-offwhite-muted dark:text-on-canvas-muted'
+                      }`}
+                    >
                       {faltasTexto} · {materia.situacao}
                     </span>
                   </div>
                 </div>
 
-                <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint shrink-0">
+                <span
+                  className={`font-metric tabular-nums text-metric-sm shrink-0 ${
+                    emRisco
+                      ? 'text-danger-light dark:text-danger'
+                      : 'text-navy dark:text-blue-tint'
+                  }`}
+                >
                   {mediaAtual !== null ? formatarNotaPtBr(mediaAtual) : '—'}
                 </span>
               </Link>
