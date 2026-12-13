@@ -1,4 +1,4 @@
-export type TemaPreferencia = 'light' | 'dark' | 'system';
+export type TemaPreferencia = 'light' | 'dark';
 
 export type SituacaoMateria =
   | 'Em curso'
@@ -435,3 +435,22 @@ export const PREFERENCIAS_PADRAO: Preferencias = {
   tema: 'dark',
   onboardingConcluido: false,
 };
+
+export function normalizarTemaPreferencia(
+  valor: unknown,
+  prefersLight?: boolean,
+): TemaPreferencia {
+  if (valor === 'light' || valor === 'dark') {
+    return valor;
+  }
+  if (valor === 'system') {
+    if (typeof prefersLight === 'boolean') {
+      return prefersLight ? 'light' : 'dark';
+    }
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    return 'dark';
+  }
+  return PREFERENCIAS_PADRAO.tema;
+}

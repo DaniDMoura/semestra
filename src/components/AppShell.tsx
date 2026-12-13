@@ -311,7 +311,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setQuickMenuOpen(false);
                   router.push('/materias/nova');
                 }}
-                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <span className="w-10 h-10 rounded-full bg-navy text-on-navy flex items-center justify-center shrink-0">
                   <MaterialIcon name="menu_book" className="text-[20px]" />
@@ -330,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setQuickMenuOpen(false);
                   router.push('/grade?tab=agenda&nova=1');
                 }}
-                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <span className="w-10 h-10 rounded-full bg-blue-mid text-on-blue-mid flex items-center justify-center shrink-0">
                   <MaterialIcon name="event_note" className="text-[20px]" />
@@ -348,7 +348,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => abrirSeletorSemestre(true)}
-                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <span className="w-10 h-10 rounded-full bg-blue-slate text-on-blue-slate flex items-center justify-center shrink-0">
                   <MaterialIcon name="calendar_add_on" className="text-[20px]" />

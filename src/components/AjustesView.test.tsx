@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
+import {
+  openSemestraDatabase,
+  STORE_META,
+  transactionComplete,
+} from '@/storage/indexeddb-adapter';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider, TEMA_STORAGE_KEY } from '@/context/SemestraProvider';
 import { MotionProvider } from './MotionProvider';
@@ -115,35 +120,33 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     });
   });
 
-  it('edita nome e datas do Semestre Ativo e mantém link para Fechar Semestre / Iniciar Novo', async () => {
-    const user = userEvent.setup();
-    const { repository } = await renderAjustesComDemo('ui-ajustes-semestre');
+  it('organiza Ajustes no layout enxuto (meu curso, aparência & dados, novidades) sem o card de edição do Semestre ativo', async () => {
+    await renderAjustesComDemo('ui-ajustes-layout-enxuto');
 
-    const linkFechar = screen.getByRole('link', { name: /Fechar Semestre \/ Iniciar Novo/i });
-    expect(linkFechar).toHaveAttribute('href', '/semestres/fechar');
+    expect(screen.getByRole('heading', { name: /^meu curso$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^regras de aprovação$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^aparência & dados$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^novidades$/i })).toBeInTheDocument();
 
-    const nomeSemestreInput = screen.getByLabelText(/Nome do semestre/i);
-    await user.clear(nomeSemestreInput);
-    await user.type(nomeSemestreInput, '2026.2-Retificado');
+    // Card de Semestre ativo foi movido para Histórico & CR
+    expect(screen.queryByRole('heading', { name: /^semestre ativo$/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Nome do semestre/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Salvar semestre/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Fechar Semestre \/ Iniciar Novo/i }),
+    ).not.toBeInTheDocument();
 
-    const fimSemestreInput = screen.getByLabelText(/Término do semestre/i);
-    fireEvent.change(fimSemestreInput, { target: { value: '2026-12-23' } });
-
-    await user.click(screen.getByRole('button', { name: /Salvar semestre/i }));
-
-    expect(await screen.findByText(/Semestre atualizado/i)).toBeInTheDocument();
-
-    await waitFor(async () => {
-      const persisted = await repository.carregarEstado();
-      const ativo = persisted.semestres.find((s) => s.ativo);
-      expect(ativo?.nome).toBe('2026.2-Retificado');
-      expect(ativo?.dataFim).toBe('2026-12-23');
-    });
+    // Sem bloco separado de zona de perigo
+    expect(screen.queryByRole('heading', { name: /zona de perigo/i })).not.toBeInTheDocument();
   });
 
-  it('alterna tema (Claro / Escuro / Sistema) aplicando classe dark imediatamente e persistindo no IndexedDB e localStorage', async () => {
+  it('alterna tema (Claro | Escuro) sem opção Sistema, aplicando classe dark imediatamente e persistindo no IndexedDB e localStorage', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-tema');
+
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(2);
+    expect(screen.queryByRole('radio', { name: /Sistema/i })).not.toBeInTheDocument();
 
     const escuroBtn = screen.getByRole('radio', { name: /Escuro/i });
     await user.click(escuroBtn);
@@ -166,6 +169,40 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
       const persisted = await repository.carregarEstado();
       expect(persisted.preferencias.tema).toBe('light');
     });
+  });
+
+  it('normaliza preferência legada "system" ao carregar Ajustes no SemestraProvider', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'ui-ajustes-legacy-system-theme';
+    const repository = createSemestraRepository({ indexedDB: idb, dbName });
+    await repository.carregarDadosDemonstracao();
+
+    const db = await openSemestraDatabase({ indexedDB: idb, dbName });
+    try {
+      const tx = db.transaction([STORE_META], 'readwrite');
+      tx.objectStore(STORE_META).put({
+        key: 'preferencias',
+        value: { tema: 'system', onboardingConcluido: true },
+      });
+      await transactionComplete(tx);
+    } finally {
+      db.close();
+    }
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <AjustesView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    await screen.findByDisplayValue('Universidade Federal Fluminense');
+
+    const escuroBtn = screen.getByRole('radio', { name: /Escuro/i });
+    expect(escuroBtn).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(window.localStorage.getItem(TEMA_STORAGE_KEY)).toBe('dark');
   });
 
   it('rejeita arquivo JSON inválido com mensagem clara e restaura backup válido após resumo de confirmação', async () => {
@@ -258,12 +295,12 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-reset');
 
-    expect(screen.getByText(/Matérias salvas/i)).toBeInTheDocument();
-    expect(screen.getByText(/Histórico registrado/i)).toBeInTheDocument();
+    expect(screen.getByText(/matérias/i)).toBeInTheDocument();
+    expect(screen.getByText(/semestres/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Apagar todos os dados/i }));
+    await user.click(screen.getByRole('button', { name: /Limpar todos os dados/i }));
 
-    const dialog = await screen.findByRole('dialog', { name: /Apagar todos os dados locais/i });
+    const dialog = await screen.findByRole('dialog', { name: /Limpar todos os dados locais/i });
     expect(dialog).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Confirmar exclusão/i }));
@@ -351,12 +388,6 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     expect(screen.queryByText(/usar prova substitutiva/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/usar prova final/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-  });
-
-  it('exibe resumo de progresso do Semestre Ativo com matérias e horas em andamento', async () => {
-    await renderAjustesComDemo('ui-ajustes-semestre-progresso');
-
-    expect(screen.getByText(/em andamento/i)).toBeInTheDocument();
   });
 
   it('restaura backup v2 com metaHorasComplementares, matrizCurricular e atividadesComplementares', async () => {
