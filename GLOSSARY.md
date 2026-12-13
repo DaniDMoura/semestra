@@ -81,7 +81,7 @@ Visão recorrente dos **Encontros** fixos da semana (segunda a sábado) do **Sem
 _Avoid_: Quadro de horários, cronograma semanal
 
 **Agenda**:
-Visão calendário (mês interativo + lista cronológica agrupada) que reúne datas de **Encontros**, **Avaliações**, **Trabalhos** e **Tarefas** do **Semestre** ativo.
+Visão cronológica em cards bento que destaca a próxima avaliação e reúne as próximas datas de **Avaliações**, **Trabalhos** e **Tarefas** do **Semestre** ativo.
 _Avoid_: Calendário acadêmico, cronograma
 
 **Tarefa**:
