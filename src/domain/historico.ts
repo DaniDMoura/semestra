@@ -3,6 +3,7 @@ import {
   Curso,
   FecharSemestreMateriaInput,
   Materia,
+  MatrizCurricular,
   REGRAS_APROVACAO_PADRAO,
   RegrasAprovacao,
   Semestre,
@@ -11,7 +12,11 @@ import {
   SituacaoHistorico,
   SituacaoMateria,
 } from './types';
-import { calcularProgressoCurso, ProgressoCurso } from './calculations';
+import {
+  calcularProgressoComplementares,
+  calcularProgressoCurso,
+  ProgressoCurso,
+} from './calculations';
 import { calcularCR, calcularMediaFinalMateria } from './notas';
 
 const SITUACOES_SEM_NOTA: ReadonlySet<SituacaoMateria> = new Set(['Trancado', 'Dispensado']);
@@ -32,12 +37,30 @@ export interface ResumoSemestreArquivado {
   totalMaterias: number;
 }
 
+export interface CategoriaIntegralizacao {
+  concluidas: number;
+  meta: number;
+}
+
+export interface IntegralizacaoCurso {
+  modo: 'detalhada' | 'consolidada';
+  horasConcluidas: number;
+  cargaHorariaTotal: number;
+  horasFaltantes: number;
+  percentualConcluido: number;
+  horasMaterias: number;
+  obrigatorias: CategoriaIntegralizacao | null;
+  optativas: CategoriaIntegralizacao | null;
+  complementares: CategoriaIntegralizacao | null;
+}
+
 export interface ResumoHistorico {
   crGeral: number | null;
   variacaoCrAnterior: number | null;
   semestreAnteriorNome: string | null;
   totalMateriasConcluidas: number;
   progressoCurso: ProgressoCurso;
+  integralizacao: IntegralizacaoCurso;
   evolucaoCr: PontoEvolucaoCR[];
   semestresArquivados: ResumoSemestreArquivado[];
 }
@@ -97,12 +120,101 @@ function obterNotaParaCR(materia: Materia, regras: RegrasAprovacao): number | nu
   return calcularMediaFinalMateria(materia, regras);
 }
 
+export function calcularIntegralizacaoCurso(
+  curso: Curso | null,
+  materias: Materia[],
+  matrizCurricular: MatrizCurricular | null = null,
+  atividadesComplementares: AtividadeComplementar[] = [],
+): IntegralizacaoCurso {
+  const progresso = calcularProgressoCurso(curso, materias, atividadesComplementares);
+  const progressoComp = calcularProgressoComplementares(curso, atividadesComplementares);
+
+  const complementares: CategoriaIntegralizacao | null =
+    progressoComp.metaHoras > 0 || progressoComp.horasContabilizadas > 0
+      ? {
+          concluidas: progressoComp.horasContabilizadas,
+          meta: progressoComp.metaHoras,
+        }
+      : null;
+
+  if (
+    !matrizCurricular ||
+    matrizCurricular.origem === 'auto' ||
+    matrizCurricular.itens.length === 0
+  ) {
+    return {
+      modo: 'consolidada',
+      horasConcluidas: progresso.horasConcluidas,
+      cargaHorariaTotal: progresso.cargaHorariaTotal,
+      horasFaltantes: progresso.horasFaltantes,
+      percentualConcluido: progresso.percentualConcluido,
+      horasMaterias: progresso.horasMaterias,
+      obrigatorias: null,
+      optativas: null,
+      complementares,
+    };
+  }
+
+  const itensPorId = new Map(matrizCurricular.itens.map((item) => [item.id, item]));
+  const metaObrigatorias = matrizCurricular.itens
+    .filter((item) => !item.optativa)
+    .reduce((acc, item) => acc + Math.max(0, item.cargaHoraria), 0);
+
+  const metaOptativasRestante = Math.max(
+    0,
+    progresso.cargaHorariaTotal - metaObrigatorias - progressoComp.metaHoras,
+  );
+  const somaOptativasMatriz = matrizCurricular.itens
+    .filter((item) => item.optativa)
+    .reduce((acc, item) => acc + Math.max(0, item.cargaHoraria), 0);
+  const metaOptativas =
+    progresso.cargaHorariaTotal > 0 ? metaOptativasRestante : somaOptativasMatriz;
+
+  let concluidasObrigatorias = 0;
+  let concluidasOptativas = 0;
+
+  for (const materia of materias) {
+    if (!SITUACOES_QUE_SOMAM_HORAS.has(materia.situacao)) continue;
+    const item = materia.itemMatrizId ? itensPorId.get(materia.itemMatrizId) : undefined;
+    if (item?.optativa) {
+      concluidasOptativas += materia.cargaHoraria;
+    } else {
+      concluidasObrigatorias += materia.cargaHoraria;
+    }
+  }
+
+  const obrigatorias: CategoriaIntegralizacao | null =
+    metaObrigatorias > 0 || concluidasObrigatorias > 0
+      ? { concluidas: concluidasObrigatorias, meta: metaObrigatorias }
+      : null;
+
+  const optativas: CategoriaIntegralizacao | null =
+    metaOptativas > 0 || concluidasOptativas > 0
+      ? { concluidas: concluidasOptativas, meta: metaOptativas }
+      : null;
+
+  const temDetalhes = obrigatorias !== null || optativas !== null || complementares !== null;
+
+  return {
+    modo: temDetalhes ? 'detalhada' : 'consolidada',
+    horasConcluidas: progresso.horasConcluidas,
+    cargaHorariaTotal: progresso.cargaHorariaTotal,
+    horasFaltantes: progresso.horasFaltantes,
+    percentualConcluido: progresso.percentualConcluido,
+    horasMaterias: progresso.horasMaterias,
+    obrigatorias,
+    optativas,
+    complementares,
+  };
+}
+
 export function calcularResumoHistorico(
   curso: Curso | null,
   semestres: Semestre[],
   materias: Materia[],
   regras: RegrasAprovacao = curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO,
   atividadesComplementares: AtividadeComplementar[] = [],
+  matrizCurricular: MatrizCurricular | null = null,
 ): ResumoHistorico {
   const semestreAtivo = semestres.find((s) => s.ativo) ?? null;
   const arquivadosCronologicos = semestres
@@ -185,6 +297,12 @@ export function calcularResumoHistorico(
   }, 0);
 
   const progressoCurso = calcularProgressoCurso(curso, materias, atividadesComplementares);
+  const integralizacao = calcularIntegralizacaoCurso(
+    curso,
+    materias,
+    matrizCurricular,
+    atividadesComplementares,
+  );
 
   return {
     crGeral,
@@ -192,6 +310,7 @@ export function calcularResumoHistorico(
     semestreAnteriorNome,
     totalMateriasConcluidas,
     progressoCurso,
+    integralizacao,
     evolucaoCr,
     semestresArquivados: [...resumosCronologicos].reverse(),
   };
