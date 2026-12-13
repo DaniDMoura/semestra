@@ -276,10 +276,16 @@ export interface SemestraBackup {
 export interface OnboardingInput {
   faculdade: string;
   nomeCurso: string;
-  cargaHorariaTotal: number;
+  cargaHorariaTotal?: number;
+  metaHorasComplementares?: number;
+  limiteFaltasPercentual?: number;
+  regrasAprovacao?: Partial<RegrasAprovacao>;
   semestreNome: string;
-  semestreInicio: string;
-  semestreFim: string;
+  semestreInicio?: string;
+  semestreFim?: string;
+  matrizCurricularJson?: string;
+  itensMatrizMatriculadosIds?: string[];
+  itensMatrizDispensadosIds?: string[];
 }
 
 export interface NovoSemestreInput {

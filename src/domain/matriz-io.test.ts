@@ -79,6 +79,26 @@ describe('matriz-io — validação, parsing, revinculação e exportação limp
     const prog1 = resultado.matriz!.itens.find((i) => i.nome === 'Programação I')!;
     const ed = resultado.matriz!.itens.find((i) => i.nome === 'Estruturas de Dados')!;
     expect(ed.preRequisitos).toEqual([prog1.id]);
+    expect(resultado.cursoMetadados).toEqual({ nome: 'Engenharia de Software' });
+  });
+
+  it('preserva retrocompatibilidade com JSON mínimo contendo apenas periodos (sem metadados do curso)', () => {
+    const jsonSomentePeriodos = JSON.stringify({
+      periodos: [
+        {
+          numero: 1,
+          materias: [{ nome: 'Algoritmos', ch: 60 }],
+        },
+      ],
+    });
+
+    const resultado = analisarJsonMatrizCurricular(jsonSomentePeriodos);
+    expect(resultado.valido).toBe(true);
+    expect(resultado.cursoMetadados).toBeUndefined();
+    expect(resultado.preview?.cursoNome).toBeUndefined();
+    expect(resultado.preview?.cargaHorariaTotal).toBeUndefined();
+    expect(resultado.preview?.metaHorasComplementares).toBeUndefined();
+    expect(resultado.preview?.totalMaterias).toBe(1);
   });
 
   it('suporta campos opcionais (optativas, cargaHorariaTotal, metaHorasComplementares) e bloco markdown ```json', () => {
@@ -104,10 +124,14 @@ describe('matriz-io — validação, parsing, revinculação e exportação limp
     const resultado = analisarJsonMatrizCurricular(markdownJson);
     expect(resultado.valido).toBe(true);
     expect(resultado.cursoMetadados).toEqual({
+      nome: 'Ciência da Computação',
       cargaHorariaTotal: 3200,
       metaHorasComplementares: 200,
     });
     expect(resultado.preview).toMatchObject({
+      cursoNome: 'Ciência da Computação',
+      cargaHorariaTotal: 3200,
+      metaHorasComplementares: 200,
       totalMaterias: 2,
       totalPeriodos: 1,
       totalOptativas: 1,
