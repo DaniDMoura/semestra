@@ -179,6 +179,22 @@ export function HorasComplementaresPanel() {
 
           <p className="font-body text-body-sm text-blue-light">{textoResumoMeta}</p>
 
+          {progresso.metaHoras === 0 && !editandoMeta && (
+            <div className="rounded-xl bg-blue-deep p-gutter-md flex flex-col gap-gutter-sm">
+              <p className="font-body text-body-sm text-blue-tint">
+                Meta em 0h: atividades cadastradas só entram na integralização do curso depois que
+                você informar a meta exigida.
+              </p>
+              <button
+                type="button"
+                onClick={abrirEdicaoMeta}
+                className="self-start rounded-full bg-offwhite text-on-offwhite px-4 py-2 font-label text-label-sm hover:bg-white transition-colors duration-state-change ease-state-change"
+              >
+                Definir meta
+              </button>
+            </div>
+          )}
+
           {editandoMeta && (
             <form
               onSubmit={handleSalvarMeta}
@@ -217,7 +233,7 @@ export function HorasComplementaresPanel() {
                 </button>
               </div>
               {erroMeta && (
-                <p role="alert" className="font-body text-body-sm text-dark-error">
+                <p role="alert" className="font-body text-body-sm text-danger">
                   {erroMeta}
                 </p>
               )}
@@ -232,8 +248,8 @@ export function HorasComplementaresPanel() {
           </h2>
           <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
             {progresso.metaHoras > 0
-              ? `até ${formatarHoras(progresso.metaHoras)} complementares somam ao progresso total do curso.`
-              : 'defina uma meta para contabilizar horas complementares na integralização do curso.'}
+              ? `horas registradas contam imediatamente; até ${formatarHoras(progresso.metaHoras)} somam ao progresso total do curso.`
+              : 'defina uma meta para que suas horas registradas somem na integralização do curso.'}
           </p>
         </section>
 
@@ -283,19 +299,54 @@ export function HorasComplementaresPanel() {
         </div>
 
         {atividadesOrdenadas.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl">
-            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
-              Nenhuma atividade complementar registrada ainda.
-            </p>
+          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-md">
+            <div className="flex flex-col gap-1.5">
+              <h3 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                Nenhuma atividade complementar registrada ainda.
+              </h3>
+              <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+                Registre extensão, monitoria, iniciação científica, eventos ou cursos livres. Cada
+                hora registrada conta imediatamente para sua meta.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={abrirNovaAtividade}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-5 py-2.5 font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+              >
+                <MaterialIcon name="add" className="text-[16px]" />
+                <span>Registrar primeira atividade</span>
+              </button>
+              {progresso.metaHoras === 0 && !editandoMeta && (
+                <button
+                  type="button"
+                  onClick={abrirEdicaoMeta}
+                  className="inline-flex items-center justify-center rounded-full border border-outline-light dark:border-outline-dark px-4 py-2.5 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+                >
+                  Configurar meta de horas
+                </button>
+              )}
+            </div>
           </div>
         ) : atividadesFiltradas.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl">
+          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl flex flex-col items-start gap-gutter-sm">
             <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
               Nenhuma atividade registrada na categoria {categoriaSelecionada}.
             </p>
+            <button
+              type="button"
+              onClick={() => setCategoriaSelecionada('Todas')}
+              className="font-label text-label-sm text-navy dark:text-blue-tint underline"
+            >
+              Mostrar todas as categorias
+            </button>
           </div>
         ) : (
-          <ul className="flex flex-col gap-gutter-sm">
+          <ul
+            aria-label="Atividades complementares registradas"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm"
+          >
             {atividadesFiltradas.map((atividade) => {
               const urlCertificado = atividade.linkCertificado
                 ? normalizarUrlExterna(atividade.linkCertificado)
@@ -303,68 +354,71 @@ export function HorasComplementaresPanel() {
               return (
                 <li
                   key={atividade.id}
-                  className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm"
+                  className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col justify-between gap-gutter-md"
                 >
-                  <div className="flex items-start justify-between gap-gutter-md">
-                    <div className="flex flex-col gap-1.5 min-w-0">
+                  <div className="flex flex-col gap-gutter-sm">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <span className="rounded-full bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-label text-label-sm">
+                        {atividade.categoria}
+                      </span>
+                      <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-blue-tint shrink-0">
+                        {formatarHoras(atividade.horas)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1 min-w-0">
                       <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
                         {atividade.titulo}
                       </span>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="rounded-full bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-label text-label-sm">
-                          {atividade.categoria}
-                        </span>
-                        {atividade.data && (
-                          <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                            {formatarDataDDMMYYYY(atividade.data)}
-                          </span>
-                        )}
-                        {urlCertificado && (
-                          <a
-                            href={urlCertificado}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-label text-label-sm text-navy dark:text-blue-light hover:underline"
-                          >
-                            <MaterialIcon name="open_in_new" className="text-[14px]" />
-                            <span>Certificado</span>
-                          </a>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-blue-tint">
-                        {formatarHoras(atividade.horas)}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirEdicaoAtividade(atividade)}
-                          aria-label={`Editar ${atividade.titulo}`}
-                          title="Editar atividade"
-                          className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
-                        >
-                          <MaterialIcon name="edit" className="text-[16px]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleExcluirAtividade(atividade.id)}
-                          aria-label={`Excluir ${atividade.titulo}`}
-                          title="Excluir atividade"
-                          className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
-                        >
-                          <MaterialIcon name="delete" className="text-[16px]" />
-                        </button>
-                      </div>
+                      {atividade.observacao && (
+                        <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                          {atividade.observacao}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  {atividade.observacao && (
-                    <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted border-t border-outline-light dark:border-outline-dark pt-gutter-sm">
-                      {atividade.observacao}
-                    </p>
-                  )}
+                  <div className="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-light dark:border-outline-dark">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      {atividade.data && (
+                        <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                          {formatarDataDDMMYYYY(atividade.data)}
+                        </span>
+                      )}
+                      {urlCertificado && (
+                        <a
+                          href={urlCertificado}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-label text-label-sm text-navy dark:text-blue-light hover:underline"
+                        >
+                          <MaterialIcon name="open_in_new" className="text-[14px]" />
+                          <span>Certificado</span>
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => abrirEdicaoAtividade(atividade)}
+                        aria-label={`Editar ${atividade.titulo}`}
+                        title="Editar atividade"
+                        className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="edit" className="text-[16px]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExcluirAtividade(atividade.id)}
+                        aria-label={`Excluir ${atividade.titulo}`}
+                        title="Excluir atividade"
+                        className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="delete" className="text-[16px]" />
+                      </button>
+                    </div>
+                  </div>
                 </li>
               );
             })}

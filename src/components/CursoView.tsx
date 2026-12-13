@@ -257,7 +257,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
       <div
         role="tablist"
         aria-label="Seções do Curso"
-        className="grid grid-cols-2 p-1 rounded-full bg-offwhite dark:bg-charcoal lg:inline-grid lg:self-start"
+        className="grid grid-cols-2 p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal lg:inline-grid lg:self-start"
       >
         <button
           type="button"
@@ -353,7 +353,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
         >
           {!possuiMatriz ? (
             <div className="flex flex-col gap-gutter-md">
-              {/* Hero AI Import Card (Navy #071732) */}
+              {/* Hero AI Import Card (Forest Green) */}
               <section className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-blue-deep text-blue-tint px-3 py-1 font-label text-label-sm">
