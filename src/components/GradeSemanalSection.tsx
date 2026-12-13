@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
-import { BlocoGrade, DiaGradeSemanal, ItemAgenda } from '@/domain/agenda';
+import { BlocoGrade, DiaGradeSemanal, organizarGradeBento } from '@/domain/agenda';
 import { formatarDataDDMM, formatarHoras } from '@/domain/formatters';
+import { Materia } from '@/domain/types';
 import { MaterialIcon } from './MaterialIcon';
 
 export interface BlocoSelecionado {
@@ -20,7 +21,8 @@ export interface ToastFalta {
 
 interface GradeSemanalSectionProps {
   gradeSemanal: DiaGradeSemanal[];
-  proximasEntregas: ItemAgenda[];
+  materiasAtivas: Materia[];
+  totalEncontrosSemana: number;
   blocoSelecionado: BlocoSelecionado | null;
   toastFalta: ToastFalta | null;
   onSelecionarBloco: (selecao: BlocoSelecionado | null) => void;
@@ -35,231 +37,284 @@ const SURFACE_TRANSITION = {
 
 export function GradeSemanalSection({
   gradeSemanal,
-  proximasEntregas,
+  materiasAtivas,
+  totalEncontrosSemana,
   blocoSelecionado,
   toastFalta,
   onSelecionarBloco,
   onMarcarFaltaNoBloco,
   onDesfazerFalta,
 }: GradeSemanalSectionProps) {
-  const destaqueEntrega = proximasEntregas[0] ?? null;
-  const demaisEntregas = proximasEntregas.slice(1, 5);
+  const { diaHoje, paresDias, diaSolo } = useMemo(
+    () => organizarGradeBento(gradeSemanal),
+    [gradeSemanal],
+  );
+
+  function renderCompactDayCard(dia: DiaGradeSemanal, variant: 'offwhite' | 'charcoal') {
+    const isCharcoal = variant === 'charcoal';
+    const cardClass = isCharcoal
+      ? 'bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal'
+      : 'bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite';
+    const titleClass = isCharcoal
+      ? 'text-on-offwhite dark:text-on-charcoal'
+      : 'text-on-offwhite';
+    const mutedClass = isCharcoal
+      ? 'text-offwhite-muted dark:text-on-canvas-muted'
+      : 'text-offwhite-muted';
+    const timeClass = isCharcoal
+      ? 'text-navy dark:text-blue-light'
+      : 'text-navy';
+    const dividerClass = isCharcoal
+      ? 'divide-outline-light dark:divide-outline-dark'
+      : 'divide-outline-light';
+
+    return (
+      <article
+        key={dia.diaSemana}
+        data-testid={`grade-dia-${dia.diaSemana}`}
+        className={`rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full transition-colors duration-state-change ease-state-change ${cardClass}`}
+      >
+        <header className="flex items-center justify-between gap-2">
+          <h3 className={`font-title text-title-md lowercase ${titleClass}`}>{dia.nomeDia}</h3>
+          <span className={`font-metric text-body-sm tabular-nums ${mutedClass}`}>
+            {dia.totalHoras > 0 ? formatarHoras(dia.totalHoras) : 'livre'}
+          </span>
+        </header>
+
+        {dia.blocos.length === 0 ? (
+          <p className={`font-body text-body-sm ${mutedClass}`}>Sem encontros neste dia.</p>
+        ) : (
+          <ul className={`flex flex-col divide-y ${dividerClass}`}>
+            {dia.blocos.map((bloco, index) => (
+              <li key={bloco.encontro.id} className={index === 0 ? 'pb-2 first:last:pb-0' : 'pt-2 pb-2 last:pb-0'}>
+                <button
+                  type="button"
+                  data-testid="grade-bloco"
+                  onClick={() => onSelecionarBloco({ dia, bloco })}
+                  className="w-full text-left flex flex-col lg:flex-row lg:items-baseline lg:justify-between gap-0.5 lg:gap-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className={`font-metric text-metric-sm tabular-nums lg:hidden ${timeClass}`}>
+                      {bloco.encontro.horarioInicio}
+                    </span>
+                    <span className={`font-body text-body-sm font-medium truncate ${titleClass}`}>
+                      {bloco.materia.nome}
+                    </span>
+                    <span className={`font-body text-body-sm truncate ${mutedClass}`}>
+                      {bloco.localExibicao} · {formatarHoras(bloco.encontro.duracaoHoras)}
+                    </span>
+                  </div>
+                  <span
+                    className={`hidden lg:inline font-metric text-metric-sm tabular-nums shrink-0 ${timeClass}`}
+                  >
+                    {bloco.encontro.horarioInicio}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+    );
+  }
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        {/* Left 8 cols on desktop (full width on mobile): Weekly schedule timeline rows */}
-        <section
-          aria-label="Grade Semanal"
-          className="lg:col-span-8 flex flex-col gap-gutter-sm"
-        >
-          <div className="hidden lg:flex items-center justify-between px-1">
-            <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
-              grade semanal
-            </h2>
-            <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-              segunda a sábado
-            </span>
-          </div>
+      <section aria-label="Grade Semanal" className="flex flex-col gap-gutter-sm">
+        <header className="hidden lg:flex items-center justify-between px-1">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+            grade semanal
+          </h2>
+          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+            segunda a sábado
+          </span>
+        </header>
 
-          <div className="flex flex-col gap-gutter-xs lg:gap-2">
-            {gradeSemanal.map((dia) => {
-              const ehHoje = dia.ehHoje;
-              return (
-                <article
-                  key={dia.diaSemana}
-                  data-testid={`grade-dia-${dia.diaSemana}`}
-                  className={`p-gutter-lg flex flex-col lg:flex-row lg:items-center gap-gutter-sm lg:gap-gutter-lg transition-colors duration-state-change ease-state-change ${
-                    ehHoje
-                      ? 'rounded-2xl bg-navy text-on-navy'
-                      : 'rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite'
-                  }`}
-                >
-                  {/* Day header / left timeline column */}
-                  <div className="flex items-center justify-between lg:flex-col lg:items-start lg:justify-center lg:w-28 shrink-0 gap-gutter-xs">
-                    <div className="flex items-center gap-gutter-sm lg:flex-col lg:items-start lg:gap-1">
-                      {ehHoje && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-mid text-on-blue-mid px-3 py-1">
-                          <MaterialIcon name="flare" className="text-[14px] text-blue-tint" />
-                          <span className="font-label text-label-sm">HOJE</span>
-                        </span>
-                      )}
-                      <h2
-                        className={`font-title text-title-md ${
-                          ehHoje ? 'text-on-navy' : 'text-on-offwhite'
-                        }`}
-                      >
-                        {dia.nomeDia}
-                      </h2>
-                    </div>
-                    <span
-                      className={`font-metric text-body-sm tabular-nums ${
-                        ehHoje ? 'text-blue-light' : 'text-offwhite-muted'
-                      }`}
-                    >
-                      {dia.totalHoras > 0 ? formatarHoras(dia.totalHoras) : 'Livre'}
-                    </span>
-                  </div>
-
-                  {/* Day meeting blocks */}
-                  <div className="flex-1 min-w-0">
-                    {dia.blocos.length === 0 ? (
-                      <p
-                        className={`font-body text-body-sm py-1 ${
-                          ehHoje ? 'text-blue-light' : 'text-offwhite-muted'
-                        }`}
-                      >
-                        Sem encontros neste dia.
-                      </p>
-                    ) : (
-                      <ul
-                        className={
-                          ehHoje
-                            ? `flex flex-col divide-y divide-blue-mid lg:divide-y-0 lg:grid lg:gap-gutter-sm ${
-                                dia.blocos.length > 1 ? 'lg:grid-cols-2' : 'lg:grid-cols-1'
-                              }`
-                            : 'flex flex-col divide-y divide-outline-light'
-                        }
-                      >
-                        {dia.blocos.map((bloco) => (
-                          <li key={bloco.encontro.id}>
-                            <button
-                              type="button"
-                              data-testid="grade-bloco"
-                              onClick={() => onSelecionarBloco({ dia, bloco })}
-                              className={`w-full text-left flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change ${
-                                ehHoje
-                                  ? 'py-gutter-sm lg:p-3.5 lg:rounded-xl lg:bg-blue-deep hover:bg-blue-mid/60 lg:hover:bg-blue-mid text-on-navy'
-                                  : 'py-gutter-sm hover:opacity-80 text-on-offwhite'
-                              }`}
-                            >
-                              <div className="flex items-center gap-gutter-md min-w-0">
-                                <span
-                                  className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${
-                                    ehHoje
-                                      ? 'bg-blue-deep lg:bg-blue-mid text-blue-tint'
-                                      : 'bg-blue-tint text-navy'
-                                  }`}
-                                >
-                                  <MaterialIcon name={bloco.materia.icone} className="text-[18px]" />
-                                </span>
-                                <div className="flex flex-col min-w-0">
-                                  <span
-                                    className={`font-title text-title-md truncate ${
-                                      ehHoje ? 'text-on-navy' : 'text-on-offwhite'
-                                    }`}
-                                  >
-                                    {bloco.materia.nome}
-                                  </span>
-                                  <span
-                                    className={`font-body text-body-sm truncate ${
-                                      ehHoje ? 'text-blue-light' : 'text-offwhite-muted'
-                                    }`}
-                                  >
-                                    {bloco.localExibicao}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex flex-col items-end shrink-0">
-                                <span
-                                  className={`font-metric text-metric-sm tabular-nums ${
-                                    ehHoje ? 'text-blue-tint' : 'text-navy'
-                                  }`}
-                                >
-                                  {bloco.encontro.horarioInicio}
-                                </span>
-                                <span
-                                  className={`font-metric text-body-sm tabular-nums ${
-                                    ehHoje ? 'text-blue-light' : 'text-offwhite-muted'
-                                  }`}
-                                >
-                                  {formatarHoras(bloco.encontro.duracaoHoras)}
-                                </span>
-                              </div>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Right 4 cols on desktop: Próximos trabalhos feed (Stitch desktop layout) */}
-        <aside
-          aria-label="Próximos trabalhos"
-          className="hidden lg:flex lg:col-span-4 flex-col gap-gutter-sm"
-        >
-          <div className="flex items-center justify-between px-1">
-            <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
-              próximos trabalhos
-            </h2>
-            <span className="font-metric tabular-nums text-body-sm text-navy dark:text-blue-light">
-              {proximasEntregas.length}{' '}
-              {proximasEntregas.length === 1 ? 'evento' : 'eventos'}
-            </span>
-          </div>
-
-          {!destaqueEntrega ? (
-            <div className="rounded-2xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal p-gutter-lg">
-              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                Nenhuma avaliação, trabalho ou tarefa futura prevista.
-              </p>
+        {totalEncontrosSemana === 0 ? (
+          <div
+            data-testid="grade-empty-state"
+            className="rounded-2xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-start gap-gutter-md">
+              <div className="w-11 h-11 shrink-0 rounded-full bg-blue-tint dark:bg-navy flex items-center justify-center text-navy dark:text-blue-tint">
+                <MaterialIcon name="calendar_view_week" className="text-[22px]" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="font-title text-title-lg text-on-offwhite dark:text-on-charcoal">
+                  {materiasAtivas.length === 0
+                    ? 'nenhuma matéria no semestre ativo'
+                    : 'nenhum encontro semanal configurado'}
+                </h3>
+                <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+                  {materiasAtivas.length === 0
+                    ? 'Cadastre suas matérias ou importe a matriz curricular com IA para montar sua grade semanal.'
+                    : 'Adicione os dias e horários dos encontros nas suas matérias para visualizar a semana e marcar faltas rapidamente.'}
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="flex flex-col gap-gutter-xs">
-              <Link
-                href={`/materias/${destaqueEntrega.materiaId}`}
-                className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex items-start justify-between gap-gutter-md hover:bg-offwhite dark:hover:bg-white transition-colors duration-state-change ease-state-change"
-              >
-                <div className="flex flex-col gap-1 min-w-0">
-                  {destaqueEntrega.data && (
-                    <span className="font-label text-label-sm bg-blue-tint text-navy px-2.5 py-0.5 rounded-full self-start font-metric tabular-nums">
-                      {formatarDataDDMM(destaqueEntrega.data)}
-                    </span>
-                  )}
-                  <span className="font-title text-title-md text-on-offwhite pt-1 truncate">
-                    {destaqueEntrega.titulo}
-                  </span>
-                  <span className="font-body text-body-sm text-offwhite-muted truncate">
-                    {destaqueEntrega.materiaNome} · {destaqueEntrega.detalhe}
-                  </span>
-                </div>
-                <MaterialIcon name="arrow_forward" className="text-[18px] text-navy shrink-0 mt-1" />
-              </Link>
 
-              {demaisEntregas.length > 0 && (
-                <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal px-gutter-lg py-1 flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
-                  {demaisEntregas.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/materias/${item.materiaId}`}
-                      className="py-3.5 flex items-center justify-between gap-gutter-sm hover:opacity-80 transition-opacity duration-state-change ease-state-change"
-                    >
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
-                          {item.titulo}
-                        </span>
-                        <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
-                          {item.materiaNome}
-                        </span>
-                      </div>
-                      {item.data && (
-                        <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light shrink-0">
-                          {formatarDataDDMM(item.data)}
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              {materiasAtivas.length === 0 ? (
+                <>
+                  <Link
+                    href="/materias/nova"
+                    className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+                  >
+                    <MaterialIcon name="add" className="text-[18px]" />
+                    <span>Adicionar matéria</span>
+                  </Link>
+                  <Link
+                    href="/curso/importar"
+                    className="inline-flex items-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-lg py-gutter-sm font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:opacity-85 transition-opacity duration-state-change ease-state-change"
+                  >
+                    <MaterialIcon name="auto_awesome" className="text-[18px]" />
+                    <span>Importar matriz com IA</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={`/materias/${materiasAtivas[0].id}/editar`}
+                    className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+                  >
+                    <MaterialIcon name="schedule" className="text-[18px]" />
+                    <span>Configurar encontros</span>
+                  </Link>
+                  <Link
+                    href="/materias/nova"
+                    className="inline-flex items-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-lg py-gutter-sm font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:opacity-85 transition-opacity duration-state-change ease-state-change"
+                  >
+                    <MaterialIcon name="add" className="text-[18px]" />
+                    <span>Adicionar matéria</span>
+                  </Link>
+                </>
               )}
             </div>
-          )}
-        </aside>
-      </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-gutter-xs">
+            {/* Forest Green Highlighted Today Card */}
+            {diaHoje && (
+              <article
+                data-testid={`grade-dia-${diaHoje.diaSemana}`}
+                className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm"
+              >
+                <header className="flex items-center justify-between gap-2">
+                  <h3 className="font-title text-title-md text-on-navy lowercase">
+                    {diaHoje.nomeDia} · hoje
+                  </h3>
+                  <span className="font-metric text-body-sm tabular-nums text-blue-light">
+                    {diaHoje.totalHoras > 0 ? formatarHoras(diaHoje.totalHoras) : 'livre'}
+                  </span>
+                </header>
+
+                {diaHoje.blocos.length === 0 ? (
+                  <p className="font-body text-body-sm text-blue-light py-1">
+                    Sem encontros hoje.
+                  </p>
+                ) : (
+                  <ul
+                    className={`grid grid-cols-1 gap-2 ${
+                      diaHoje.blocos.length > 1 ? 'lg:grid-cols-2 lg:gap-gutter-xs' : ''
+                    }`}
+                  >
+                    {diaHoje.blocos.map((bloco) => (
+                      <li key={bloco.encontro.id}>
+                        <button
+                          type="button"
+                          data-testid="grade-bloco"
+                          onClick={() => onSelecionarBloco({ dia: diaHoje, bloco })}
+                          className="w-full text-left rounded-xl bg-blue-deep p-3 lg:p-3.5 flex items-center justify-between gap-3 hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-9 h-9 rounded-full bg-navy flex items-center justify-center shrink-0 text-blue-tint">
+                              <MaterialIcon name={bloco.materia.icone} className="text-[18px]" />
+                            </span>
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-title text-title-md text-on-navy truncate">
+                                {bloco.materia.nome}
+                              </span>
+                              <span className="font-body text-body-sm text-blue-light truncate">
+                                {bloco.localExibicao} · {formatarHoras(bloco.encontro.duracaoHoras)}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="font-metric text-metric-sm tabular-nums text-blue-tint shrink-0">
+                            {bloco.encontro.horarioInicio}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            )}
+
+            {/* 2-Column Bento Day Pairs */}
+            {paresDias.map(([diaEsquerda, diaDireita], pairIndex) => (
+              <div
+                key={`${diaEsquerda.diaSemana}-${diaDireita.diaSemana}`}
+                data-testid="grade-bento-pair"
+                className="grid grid-cols-2 gap-gutter-xs items-stretch"
+              >
+                {renderCompactDayCard(diaEsquerda, pairIndex === 0 ? 'offwhite' : 'charcoal')}
+                {renderCompactDayCard(diaDireita, 'offwhite')}
+              </div>
+            ))}
+
+            {/* Full-width Solo Day (e.g. Sábado) */}
+            {diaSolo && (
+              <article
+                data-testid={`grade-dia-${diaSolo.diaSemana}`}
+                className="rounded-xl bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-sm"
+              >
+                <header className="flex items-center justify-between gap-2">
+                  <h3 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal lowercase">
+                    {diaSolo.nomeDia}
+                  </h3>
+                  <span className="font-metric text-body-sm tabular-nums text-offwhite-muted dark:text-on-canvas-muted">
+                    {diaSolo.totalHoras > 0 ? formatarHoras(diaSolo.totalHoras) : 'livre'}
+                  </span>
+                </header>
+
+                {diaSolo.blocos.length === 0 ? (
+                  <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                    Sem encontros neste dia.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+                    {diaSolo.blocos.map((bloco, index) => (
+                      <li
+                        key={bloco.encontro.id}
+                        className={index === 0 ? 'pb-2 first:last:pb-0' : 'pt-2 pb-2 last:pb-0'}
+                      >
+                        <button
+                          type="button"
+                          data-testid="grade-bloco"
+                          onClick={() => onSelecionarBloco({ dia: diaSolo, bloco })}
+                          className="w-full text-left flex items-center justify-between gap-gutter-md hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+                        >
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal truncate">
+                              {bloco.materia.nome}
+                            </span>
+                            <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
+                              {bloco.localExibicao} · {formatarHoras(bloco.encontro.duracaoHoras)}
+                            </span>
+                          </div>
+                          <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-blue-light shrink-0">
+                            {bloco.encontro.horarioInicio}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Quick Action Bottom Sheet / Dialog para Bloco da Grade Semanal */}
       <AnimatePresence>
@@ -287,7 +342,10 @@ export function GradeSemanalSection({
               <div className="flex items-start justify-between gap-gutter-md">
                 <div className="flex items-center gap-gutter-md min-w-0">
                   <div className="w-10 h-10 shrink-0 rounded-full bg-blue-tint dark:bg-blue-mid flex items-center justify-center text-navy dark:text-blue-tint">
-                    <MaterialIcon name={blocoSelecionado.bloco.materia.icone} className="text-[20px]" />
+                    <MaterialIcon
+                      name={blocoSelecionado.bloco.materia.icone}
+                      className="text-[20px]"
+                    />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <h2 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal truncate">
@@ -332,7 +390,7 @@ export function GradeSemanalSection({
                 <button
                   type="button"
                   onClick={() => void onMarcarFaltaNoBloco()}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-lg py-gutter-md font-label text-label-lg text-light-error dark:text-dark-error hover:bg-light-error-container/30 dark:hover:bg-dark-error-container/30 transition-colors duration-state-change ease-state-change"
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-lg py-gutter-md font-label text-label-lg text-danger-light dark:text-danger hover:bg-light-error-container/30 dark:hover:bg-dark-error-container/30 transition-colors duration-state-change ease-state-change"
                 >
                   <MaterialIcon name="event_busy" className="text-[20px]" />
                   <span>Marcar falta neste dia</span>
