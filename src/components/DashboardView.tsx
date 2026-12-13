@@ -19,6 +19,7 @@ import { DashboardBentoHeader, DashboardStatusStrip } from './DashboardBentoHead
 import { DashboardSuaSemanaCard } from './DashboardSuaSemanaCard';
 import { DashboardFocusCard } from './DashboardFocusCard';
 import { DashboardMateriasSection } from './DashboardMateriasSection';
+import { MaterialIcon } from './MaterialIcon';
 
 type AbaInicio = 'visao-geral' | 'materias';
 
@@ -239,77 +240,82 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                 totalAlertas={alertasFoco.length}
               />
 
-              {/* Asymmetric Bento Grid (Mobile: 5/7 + 5/7 + Focus; Desktop: 7-col Left / 5-col Right) */}
-              <div className="grid grid-cols-12 gap-gutter-xs items-stretch lg:items-start">
-                {/* Left 7 Cols on Desktop / Flattened via contents on Mobile */}
-                <div className="contents lg:flex lg:flex-col lg:gap-gutter-xs lg:col-span-7">
-                  <div className="contents lg:grid lg:grid-cols-12 lg:gap-gutter-xs lg:items-stretch">
-                    <DashboardBentoHeader
-                      curso={state.curso}
-                      progressoCurso={progressoCurso}
-                      resumoCR={resumoCR}
-                    />
-
-                    <DashboardSuaSemanaCard
-                      gradeSemanal={gradeSemanal}
-                      className="col-span-7 lg:col-span-6 order-4"
-                    />
-
-                    {/* Próximas Avaliações */}
-                    <section
-                      aria-label="Próximas Avaliações"
-                      className="col-span-12 lg:col-span-6 order-6 lg:order-5 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full"
-                    >
-                      <header className="flex items-center justify-between gap-2">
-                        <h2 className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                          próximas avaliações
-                        </h2>
-                        <Link
-                          href="/grade?tab=agenda"
-                          className="font-label text-label-sm text-navy dark:text-blue-light hover:text-blue-mid dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change shrink-0"
-                        >
-                          ver agenda
-                        </Link>
-                      </header>
-
-                      {proximasAvaliacoes.length === 0 ? (
-                        <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm">
-                          Nenhuma avaliação ou trabalho futuro agendado neste semestre.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
-                          {proximasAvaliacoes.slice(0, 6).map((item) => (
-                            <li key={item.id} data-testid="proxima-avaliacao-item">
-                              <Link
-                                href={`/materias/${item.materiaId}`}
-                                className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
-                              >
-                                <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
-                                  {item.titulo} · {item.materiaNome}
-                                </span>
-                                <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light shrink-0">
-                                  {formatarDataDDMM(item.data)}
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
+              {/* Guided Fallback Banner when Curso is not configured or Semestre has no Matérias */}
+              {(!state.curso || materiasAtivas.length === 0) && (
+                <section
+                  aria-label="Primeiros passos"
+                  className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md"
+                >
+                  <div className="flex items-start gap-gutter-md min-w-0">
+                    <span className="w-10 h-10 shrink-0 rounded-full bg-navy text-on-navy flex items-center justify-center">
+                      <MaterialIcon name="auto_awesome" className="text-[20px]" />
+                    </span>
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                        {!state.curso
+                          ? 'Configure seu curso para destravar o painel'
+                          : 'Adicione suas matérias deste semestre'}
+                      </h2>
+                      <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                        {!state.curso
+                          ? 'Importe sua Matriz Curricular com IA, cadastre sua primeira matéria ou defina a carga horária do curso.'
+                          : 'Importe sua Matriz Curricular com IA ou cadastre manualmente sua primeira matéria para acompanhar faltas, notas e encontros.'}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Matérias em Curso (Quick Overview List) */}
-                  <DashboardMateriasSection
-                    materiasAtivas={materiasAtivas}
-                    regrasAprovacao={state.curso?.regrasAprovacao}
-                    variant="overview"
-                    onExpandir={() => setAbaAtiva('materias')}
-                    className="col-span-12 order-7 lg:order-none"
+                  <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+                    <Link
+                      href="/curso/importar"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change"
+                    >
+                      <MaterialIcon name="auto_awesome" className="text-[16px]" />
+                      <span>Importar grade com IA</span>
+                    </Link>
+                    <Link
+                      href="/materias/nova"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change"
+                    >
+                      <MaterialIcon name="add" className="text-[16px]" />
+                      <span>Cadastrar primeira matéria</span>
+                    </Link>
+                    {!state.curso && (
+                      <Link
+                        href="/ajustes"
+                        className="inline-flex items-center gap-1.5 rounded-full px-gutter-md py-gutter-sm font-label text-label-sm text-navy dark:text-blue-light underline underline-offset-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+                      >
+                        Configurar curso
+                      </Link>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {/* Asymmetric Bento Grid — Forest · Metrics Top (Mobile: stacked; Desktop: 7-col 2x2 Metrics Left / 5-col Focus Right) */}
+              <div className="grid grid-cols-12 gap-gutter-xs items-stretch">
+                {/* Left 7 Cols on Desktop / Top on Mobile: 2x2 Asymmetric 5/7 Metrics */}
+                <div className="col-span-12 lg:col-span-7 grid grid-cols-12 gap-gutter-xs items-stretch">
+                  <DashboardBentoHeader
+                    curso={state.curso}
+                    progressoCurso={progressoCurso}
+                    resumoCR={resumoCR}
+                  />
+
+                  <DashboardSuaSemanaCard
+                    gradeSemanal={gradeSemanal}
+                    ctaHref={
+                      materiasAtivas.length === 0
+                        ? '/materias/nova'
+                        : materiasAtivas.length === 1
+                          ? `/materias/${materiasAtivas[0].id}/editar`
+                          : '/grade'
+                    }
+                    className="col-span-7"
                   />
                 </div>
 
-                {/* Right 5 Cols on Desktop / Row 3 on Mobile: Deep Midnight Blue Focus Card */}
-                <div className="col-span-12 lg:col-span-5 order-5 lg:order-none">
+                {/* Right 5 Cols on Desktop / Below Metrics on Mobile: Forest Green Focus Card */}
+                <div className="col-span-12 lg:col-span-5">
                   <DashboardFocusCard
                     aulasDeHoje={aulasDeHoje}
                     encontrosPendentesHoje={encontrosPendentesHoje}
@@ -320,6 +326,59 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                     onFalteiDiaTodo={handleFalteiDiaTodo}
                   />
                 </div>
+              </div>
+
+              {/* Lower Row: Próximas Avaliações + Matérias em Curso */}
+              <div className="grid grid-cols-12 gap-gutter-xs items-start">
+                <section
+                  aria-label="Próximas Avaliações"
+                  className="col-span-12 lg:col-span-5 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+                >
+                  <header className="flex items-center justify-between gap-2">
+                    <h2 className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                      próximas avaliações
+                    </h2>
+                    <Link
+                      href="/grade?tab=agenda"
+                      className="font-label text-label-sm text-navy dark:text-blue-light hover:text-blue-mid dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change shrink-0"
+                    >
+                      ver agenda
+                    </Link>
+                  </header>
+
+                  {proximasAvaliacoes.length === 0 ? (
+                    <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm">
+                      Nenhuma avaliação ou trabalho futuro agendado neste semestre.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+                      {proximasAvaliacoes.slice(0, 6).map((item) => (
+                        <li key={item.id} data-testid="proxima-avaliacao-item">
+                          <Link
+                            href={`/materias/${item.materiaId}`}
+                            className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+                          >
+                            <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
+                              {item.titulo} · {item.materiaNome}
+                            </span>
+                            <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light shrink-0">
+                              {formatarDataDDMM(item.data)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {/* Matérias em Curso (Quick Overview List) */}
+                <DashboardMateriasSection
+                  materiasAtivas={materiasAtivas}
+                  regrasAprovacao={state.curso?.regrasAprovacao}
+                  variant="overview"
+                  onExpandir={() => setAbaAtiva('materias')}
+                  className="col-span-12 lg:col-span-7"
+                />
               </div>
             </section>
           </motion.div>
