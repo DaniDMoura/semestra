@@ -11,6 +11,7 @@ import {
   ToastFalta,
 } from './GradeSemanalSection';
 import { AgendaSection } from './AgendaSection';
+import { DesktopHeaderSlot } from './AppShell';
 
 type AbaGradeAgenda = 'grade' | 'agenda';
 
@@ -91,54 +92,55 @@ export function GradeAgendaView({
 
   return (
     <div className="flex flex-col gap-gutter-sm">
-      {/* Mobile Segmented Pill Switcher + Desktop Weekly Summary Pill */}
-      <div className="flex items-center justify-between gap-gutter-sm">
-        <div
-          role="tablist"
-          aria-label="Visualização de Grade e Agenda"
-          className="grid grid-cols-2 w-full lg:hidden p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal"
-        >
-          {(
-            [
-              { id: 'grade', label: 'grade semanal' },
-              { id: 'agenda', label: 'agenda' },
-            ] as const
-          ).map((tab) => {
-            const ativa = abaAtiva === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={ativa}
-                aria-controls={`panel-${tab.id}`}
-                onClick={() => setAbaAtiva(tab.id)}
-                className={`relative rounded-full py-2.5 px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
-                  ativa
-                    ? 'text-on-navy dark:text-on-offwhite'
-                    : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
-                }`}
-              >
-                {ativa && (
-                  <motion.span
-                    layoutId="grade-agenda-tab-indicator"
-                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <span className="hidden lg:inline-flex lg:ml-auto items-center rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-navy dark:text-blue-light px-4 py-2 font-label text-label-sm font-metric tabular-nums">
+      {/* Desktop Inline Summary Pill projected into AppShell header */}
+      <DesktopHeaderSlot>
+        <span className="inline-flex items-center rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-navy dark:text-on-charcoal px-4 py-2 font-label text-label-sm font-metric tabular-nums whitespace-nowrap">
           {totalEncontrosSemana}{' '}
           {totalEncontrosSemana === 1 ? 'encontro semanal' : 'encontros semanais'} ·{' '}
           {materiasAtivas.length}{' '}
           {materiasAtivas.length === 1 ? 'matéria' : 'matérias'}
         </span>
+      </DesktopHeaderSlot>
+
+      {/* Mobile Segmented Pill Switcher */}
+      <div
+        role="tablist"
+        aria-label="Visualização de Grade e Agenda"
+        className="grid grid-cols-2 w-full lg:hidden p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal"
+      >
+        {(
+          [
+            { id: 'grade', label: 'grade semanal' },
+            { id: 'agenda', label: 'agenda' },
+          ] as const
+        ).map((tab) => {
+          const ativa = abaAtiva === tab.id;
+          return (
+            <button
+              key={tab.id}
+              id={`tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              aria-controls={`panel-${tab.id}`}
+              onClick={() => setAbaAtiva(tab.id)}
+              className={`relative rounded-full py-2.5 px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
+                ativa
+                  ? 'text-on-navy dark:text-on-offwhite'
+                  : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
+              }`}
+            >
+              {ativa && (
+                <motion.span
+                  layoutId="grade-agenda-tab-indicator"
+                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                  className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Responsive Bento Split: Tabbed on Mobile, 8/4 Side-by-Side on Desktop */}
