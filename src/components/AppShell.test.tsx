@@ -458,21 +458,16 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     expect(within(header).queryByRole('button', { name: /exportar matriz/i })).not.toBeInTheDocument();
   });
 
-  it('sincroniza document.title conforme a aba ativa, mantendo apenas "Semestra" no Início', async () => {
-    const casos: Array<[string, string]> = [
-      ['/', 'Semestra'],
-      ['/grade', 'Semestra - Grade & Agenda'],
-      ['/curso', 'Semestra - Curso'],
-      ['/historico', 'Semestra - Histórico'],
-      ['/ajustes', 'Semestra - Ajustes'],
-    ];
-
+  async function verificarTitulosPorRota(
+    casos: Array<[string, string]>,
+    prefixoDb: string,
+  ) {
     for (const [rota, tituloEsperado] of casos) {
       mockPathname = rota;
       const idb = new IDBFactory();
       const repository = createSemestraRepository({
         indexedDB: idb,
-        dbName: `ui-test-title-${rota}`,
+        dbName: `${prefixoDb}-${rota}`,
       });
       await repository.carregarDadosDemonstracao();
 
@@ -490,6 +485,19 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
       });
       unmount();
     }
+  }
+
+  it('sincroniza document.title conforme a aba ativa, mantendo apenas "Semestra" no Início', async () => {
+    await verificarTitulosPorRota(
+      [
+        ['/', 'Semestra'],
+        ['/grade', 'Semestra - Grade & Agenda'],
+        ['/curso', 'Semestra - Curso'],
+        ['/historico', 'Semestra - Histórico'],
+        ['/ajustes', 'Semestra - Ajustes'],
+      ],
+      'ui-test-title',
+    );
   });
 
   it('mantém document.title como "Semestra" durante o Onboarding mesmo em outra rota', async () => {
@@ -503,37 +511,45 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
   });
 
   it('sincroniza document.title nas rotas secundárias e exibe o nome da matéria em /materias/[id]', async () => {
-    const casos: Array<[string, string]> = [
-      ['/curso/importar', 'Semestra - Importar Matriz'],
-      ['/materias/nova', 'Semestra - Nova Matéria'],
-      ['/materias/mat_demo_ed2', 'Semestra - Estruturas de Dados II'],
-      ['/materias/inexistente', 'Semestra - Matéria'],
-      ['/materias/mat_demo_ed2/editar', 'Semestra - Editar Matéria'],
-      ['/semestres/fechar', 'Semestra - Fechar Semestre'],
-    ];
+    await verificarTitulosPorRota(
+      [
+        ['/curso/importar', 'Semestra - Importar Matriz'],
+        ['/materias/nova', 'Semestra - Nova Matéria'],
+        ['/materias/mat_demo_ed2', 'Semestra - Estruturas de Dados II'],
+        ['/materias/inexistente', 'Semestra - Matéria'],
+        ['/materias/mat_demo_ed2/editar', 'Semestra - Editar Matéria'],
+        ['/semestres/fechar', 'Semestra - Fechar Semestre'],
+      ],
+      'ui-test-secondary-title',
+    );
+  });
 
-    for (const [rota, tituloEsperado] of casos) {
-      mockPathname = rota;
-      const idb = new IDBFactory();
-      const repository = createSemestraRepository({
-        indexedDB: idb,
-        dbName: `ui-test-secondary-title-${rota}`,
-      });
-      await repository.carregarDadosDemonstracao();
+  it('restaura o título dinâmico caso o <title> no head seja sobrescrito tardiamente (ex.: streaming metadata)', async () => {
+    mockPathname = '/materias/mat_demo_ed2';
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-title-overwrite',
+    });
+    await repository.carregarDadosDemonstracao();
 
-      const { unmount } = render(
-        <SemestraProvider repository={repository}>
-          <AppShell>
-            <div>Rota {rota}</div>
-          </AppShell>
-        </SemestraProvider>,
-      );
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <div>Detalhe da matéria</div>
+        </AppShell>
+      </SemestraProvider>,
+    );
 
-      expect(await screen.findByText(`Rota ${rota}`)).toBeInTheDocument();
-      await waitFor(() => {
-        expect(document.title).toBe(tituloEsperado);
-      });
-      unmount();
-    }
+    expect(await screen.findByText('Detalhe da matéria')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.title).toBe('Semestra - Estruturas de Dados II');
+    });
+
+    // Simula metadata estática da rota sobrescrevendo <title> após hidratação
+    document.title = 'Semestra - Matéria';
+    await waitFor(() => {
+      expect(document.title).toBe('Semestra - Estruturas de Dados II');
+    });
   });
 });

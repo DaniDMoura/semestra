@@ -38,7 +38,7 @@ function decodificarSegmentoSeguro(valor: string): string {
   }
 }
 
-export function formatPageTitle(subtitulo?: string | null): string {
+function formatPageTitle(subtitulo?: string | null): string {
   const limpo = subtitulo?.trim();
   return limpo ? `${APP_TITLE} - ${limpo}` : APP_TITLE;
 }
@@ -70,7 +70,8 @@ export function resolveDocumentTitle(
   if (detalheMateriaMatch) {
     const materiaId = decodificarSegmentoSeguro(detalheMateriaMatch[1]);
     const materia = options?.materias?.find((m) => m.id === materiaId);
-    return formatPageTitle(materia?.nome || ROUTE_TITLES.detalheMateria);
+    const nomeMateria = materia?.nome.trim();
+    return formatPageTitle(nomeMateria || ROUTE_TITLES.detalheMateria);
   }
 
   return APP_TITLE;

@@ -95,10 +95,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (loading) {
       return;
     }
-    document.title = resolveDocumentTitle(pathname, {
+
+    const expectedTitle = resolveDocumentTitle(pathname, {
       onboardingConcluido: state.preferencias.onboardingConcluido,
       materias: state.materias,
     });
+
+    const syncTitle = () => {
+      if (document.title !== expectedTitle) {
+        document.title = expectedTitle;
+      }
+    };
+
+    syncTitle();
+
+    if (typeof MutationObserver === 'undefined' || !document.head) {
+      return;
+    }
+
+    const observer = new MutationObserver(syncTitle);
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    return () => observer.disconnect();
   }, [loading, pathname, state.preferencias.onboardingConcluido, state.materias]);
 
   if (loading) {
