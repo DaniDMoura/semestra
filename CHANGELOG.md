@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.2.0](https://github.com/DaniDMoura/semestra/compare/v1.1.0...v1.2.0) (2026-12-14)
+
+
+### Features
+
+* **ajustes:** align /ajustes with Stitch v1.1.1 and fix mobile toast centering ([#47](https://github.com/DaniDMoura/semestra/issues/47)) ([eb51b33](https://github.com/DaniDMoura/semestra/commit/eb51b33eab7f86aaea6a048fb721a01987027e6b))
+* **curso:** adopt Horas Complementares bento layout and guided empty states ([#36](https://github.com/DaniDMoura/semestra/issues/36)) ([bec14d1](https://github.com/DaniDMoura/semestra/commit/bec14d129c64f9a0d5bc583dbf691cb506867312))
+* **curso:** finish Stitch v1.1.1 alignment and visual polish for /curso and /curso/importar ([#45](https://github.com/DaniDMoura/semestra/issues/45)) ([d5a735b](https://github.com/DaniDMoura/semestra/commit/d5a735b7550583a8449b2873cf13c8c05419eded))
+* **fechar-semestre:** align /semestres/fechar to Stitch single-screen layout ([#48](https://github.com/DaniDMoura/semestra/issues/48)) ([f88ee33](https://github.com/DaniDMoura/semestra/commit/f88ee339a135f7de93c99c6af5e43d191d52623c))
+* **grade,agenda:** redesign Grade & Agenda Bento without monthly calendar ([#35](https://github.com/DaniDMoura/semestra/issues/35)) ([78435b1](https://github.com/DaniDMoura/semestra/commit/78435b123d7d3c9d8a4a66614f6e73439f44043a))
+* **grade:** align Grade & Agenda (/grade) with Stitch v1.1.1 ([#44](https://github.com/DaniDMoura/semestra/issues/44)) ([3253ca1](https://github.com/DaniDMoura/semestra/commit/3253ca19b9a86ac011fab7ac102963f7dbee3762))
+* **historico:** add 0/1/2+ CR chart states, derived integralizacao, and active semester edit ([#37](https://github.com/DaniDMoura/semestra/issues/37)) ([7c256de](https://github.com/DaniDMoura/semestra/commit/7c256ded2b3b52d4315d772fd0385f1e975885b9))
+* **historico:** align /historico to Stitch v1.1.1 Dark + White Mode ([#46](https://github.com/DaniDMoura/semestra/issues/46)) ([e9265ed](https://github.com/DaniDMoura/semestra/commit/e9265ed7db21473e01816766db74bcf535fecd91))
+* **inicio:** align Início (/) with Stitch v1.1.1 ([#43](https://github.com/DaniDMoura/semestra/issues/43)) ([dc6be8b](https://github.com/DaniDMoura/semestra/commit/dc6be8b90f01f248c238465e763d25caeb69a2e1))
+* **inicio:** redesign Início to Forest · Metrics Top with guided fallbacks ([#34](https://github.com/DaniDMoura/semestra/issues/34)) ([31cb9b6](https://github.com/DaniDMoura/semestra/commit/31cb9b67375539e680c78b66f66d55626702cd2b))
+* **materias:** align Detalhe da Matéria (/materias/[id]) to Stitch v1.1.1 ([#41](https://github.com/DaniDMoura/semestra/issues/41)) ([e75652a](https://github.com/DaniDMoura/semestra/commit/e75652a08fb9122217947782d80a814128a865c1))
+* **materias:** align MateriaForm with Stitch v1.1.1 open-canvas design ([#42](https://github.com/DaniDMoura/semestra/issues/42)) ([8b0271c](https://github.com/DaniDMoura/semestra/commit/8b0271c85f317d3a5bfbcd6c4b3eb89f6e1f9154))
+* **onboarding:** align 3-step flow with Stitch v1.1.1 ([#40](https://github.com/DaniDMoura/semestra/issues/40)) ([f04fcf2](https://github.com/DaniDMoura/semestra/commit/f04fcf257b1fc41f413c853839e9b2deccfd3058))
+* **onboarding:** unify AI import metadata and implement 3-step onboarding ([#33](https://github.com/DaniDMoura/semestra/issues/33)) ([7e76859](https://github.com/DaniDMoura/semestra/commit/7e768593c8b7955cbb9c60c22a4474fdb5187eec))
+* prefactor shell header, desktop slot, pt-BR hours and planned banner ([#39](https://github.com/DaniDMoura/semestra/issues/39)) ([390a006](https://github.com/DaniDMoura/semestra/commit/390a006d1281fb4eb5dad3bb4fa54659f48be326))
+* **pwa,docs:** update Forest Green icons, manifest, and v1.1.1 READMEs ([#32](https://github.com/DaniDMoura/semestra/issues/32)) ([23d39b2](https://github.com/DaniDMoura/semestra/commit/23d39b2dfef1b49fb9681720361748206f4e21ac))
+* **theme,ajustes:** migrate to Forest Green + White Mode and lean Ajustes ([#31](https://github.com/DaniDMoura/semestra/issues/31)) ([5c3fcce](https://github.com/DaniDMoura/semestra/commit/5c3fcceea8e87373619ddbbb6bb82906cd0cb9aa))
+* **ui:** sync page title with active tab and route ([fd17c28](https://github.com/DaniDMoura/semestra/commit/fd17c2849a944ab795d6a8c50e5f21c20659a066))
+* **v1.1.1:** Forest Green + White Mode, 3-step onboarding, Bento views, icons & README ([8bb1486](https://github.com/DaniDMoura/semestra/commit/8bb1486804d79a2c330c2a198e64940dfa2921cf))
+
+
+### Bug Fixes
+
+* **review:** address Spec [#30](https://github.com/DaniDMoura/semestra/issues/30) code review findings ([955cd10](https://github.com/DaniDMoura/semestra/commit/955cd10631bee0cdc7bb63f5da19216812e82db9))
+* **review:** address Stitch alignment ([#39](https://github.com/DaniDMoura/semestra/issues/39)-[#48](https://github.com/DaniDMoura/semestra/issues/48)) code review findings ([5ad08b0](https://github.com/DaniDMoura/semestra/commit/5ad08b0e839e6a615eb8ff2dfbcd6f2a683ed889))
+* **review:** harden dynamic title sync and simplify editar route ([ee88178](https://github.com/DaniDMoura/semestra/commit/ee88178cf6fc00c1296eff04f028e8f99ddc33a7))
+* **ui:** honor MaterialIcon Tailwind size utilities across circles and header buttons ([6bf87ef](https://github.com/DaniDMoura/semestra/commit/6bf87ef7b69e4ec93db6028333d0c82b1e198677))
+* **ui:** remove dark-mode outlines from charcoal cards and pills ([36ab963](https://github.com/DaniDMoura/semestra/commit/36ab96390b2cceacb8d8df6f00ae71dd10c77206))
+
 ## [1.1.0](https://github.com/DaniDMoura/semestra/compare/v1.0.0...v1.1.0) (2026-12-08)
 
 
