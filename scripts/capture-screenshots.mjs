@@ -394,6 +394,7 @@ async function captureAppScreenshots() {
         ['/historico', 'historico-mobile.png'],
         ['/ajustes', 'ajustes-mobile.png'],
         ['/materias/nova', 'materia-nova-mobile.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-mobile.png'],
       ]) {
         await setViewport(390, 844, true);
         await gotoRoute(route);
@@ -407,6 +408,7 @@ async function captureAppScreenshots() {
         ['/curso', 'curso-desktop.png'],
         ['/historico', 'historico-desktop.png'],
         ['/materias/nova', 'materia-nova-desktop.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-desktop.png'],
         ['/ajustes', 'ajustes-desktop.png'],
       ]) {
         await setViewport(1280, 900, false);
@@ -435,6 +437,7 @@ async function captureAppScreenshots() {
         ['/curso', 'curso-mobile-light.png'],
         ['/historico', 'historico-mobile-light.png'],
         ['/materias/nova', 'materia-nova-mobile-light.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-mobile-light.png'],
       ]) {
         await setViewport(390, 844, true);
         await gotoRoute(route);
@@ -450,6 +453,7 @@ async function captureAppScreenshots() {
       for (const [route, file] of [
         ['/', 'inicio-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
       ]) {
         await setViewport(1280, 900, false);
         await gotoRoute(route);

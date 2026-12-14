@@ -82,4 +82,45 @@ describe('DetalheMateriaPage — sub-aba via query param (?tab=)', () => {
     await user.click(screen.getByRole('tab', { name: 'Tarefas & Info' }));
     expect(await screen.findByRole('region', { name: /Checklist da Matéria/i })).toBeInTheDocument();
   });
+
+  it('exibe topo aberto com encontros resumidos, situação em texto limpo e pill tátil registrar falta integrado à persistência', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-detalhe-pill-tactile',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    // mat_demo_ed2: Seg e Qua · 08:00 · Bloco B, Sala 304 · 60h; 8h / 15h; Em VS; encontros de 2h
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <DetalheMateriaPage />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Estruturas de Dados II' })).toBeInTheDocument();
+    expect(screen.getByText(/Seg e Qua · 08:00/i)).toBeInTheDocument();
+
+    const situacaoEl = screen.getByText('Em VS');
+    expect(situacaoEl.className).toContain('text-danger');
+    expect(situacaoEl.className).not.toContain('bg-');
+
+    const statusStrip = screen.getByRole('region', { name: /Resumo da Matéria/i });
+    expect(statusStrip).toHaveTextContent('8h / 15h');
+
+    const pillFalta = screen.getByRole('region', { name: /Registro rápido de falta/i });
+    expect(pillFalta).toHaveTextContent(/registrar falta/i);
+    expect(pillFalta).toHaveTextContent(/1 encontro = 2h/i);
+
+    // Clicar em + registra uma falta de 2h (8h -> 10h)
+    await user.click(within(pillFalta).getByRole('button', { name: /Registrar falta de 2h/i }));
+    expect(await within(statusStrip).findByText('10h / 15h')).toBeInTheDocument();
+
+    // Clicar em − desfaz a última falta (10h -> 8h)
+    await user.click(within(pillFalta).getByRole('button', { name: /Desfazer última falta/i }));
+    expect(await within(statusStrip).findByText('8h / 15h')).toBeInTheDocument();
+  });
 });

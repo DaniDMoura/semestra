@@ -1,4 +1,4 @@
-import { DiaSemana, SituacaoMateria } from './types';
+import { DiaSemana, Encontro, SituacaoMateria } from './types';
 
 export const DIAS_SEMANA_OPTIONS: {
   id: DiaSemana;
@@ -16,6 +16,53 @@ export const DIAS_SEMANA_OPTIONS: {
 
 export function nomeDiaSemana(dia: DiaSemana): string {
   return DIAS_SEMANA_OPTIONS.find((d) => d.id === dia)?.completo ?? '';
+}
+
+export function nomeDiaSemanaCurto(dia: DiaSemana): string {
+  return DIAS_SEMANA_OPTIONS.find((d) => d.id === dia)?.curto ?? '';
+}
+
+export function formatarResumoEncontros(encontros: Encontro[]): string | null {
+  if (encontros.length === 0) return null;
+
+  const ordenados = [...encontros].sort((a, b) => {
+    if (a.diaSemana !== b.diaSemana) return a.diaSemana - b.diaSemana;
+    return a.horarioInicio.localeCompare(b.horarioInicio);
+  });
+
+  const horariosUnicos = new Set(ordenados.map((e) => e.horarioInicio));
+  if (horariosUnicos.size === 1) {
+    const horario = ordenados[0].horarioInicio;
+    const dias = Array.from(new Set(ordenados.map((e) => nomeDiaSemanaCurto(e.diaSemana)))).filter(
+      Boolean,
+    );
+    const diasFormatados =
+      dias.length === 1
+        ? dias[0]
+        : dias.length === 2
+          ? `${dias[0]} e ${dias[1]}`
+          : `${dias.slice(0, -1).join(', ')} e ${dias[dias.length - 1]}`;
+    return `${diasFormatados} · ${horario}`;
+  }
+
+  return ordenados
+    .map((e) => `${nomeDiaSemanaCurto(e.diaSemana)} ${e.horarioInicio}`)
+    .join(' · ');
+}
+
+export function formatarPrazoRelativo(
+  isoDate: string | undefined,
+  referencia: Date = new Date(),
+): string | null {
+  if (!isoDate) return null;
+  const alvo = parseIsoLocal(isoDate);
+  if (!alvo) return null;
+  const hoje = new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate());
+  const diffDias = Math.round((alvo.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDias < 0) return null;
+  if (diffDias === 0) return 'hoje';
+  if (diffDias === 1) return 'amanhã';
+  return `em ${diffDias} dias`;
 }
 
 export function formatarNotaPtBr(valor: number, casasDecimais = 1): string {
@@ -96,6 +143,23 @@ export function formatarHoras(horas: number): string {
     ? FORMATADOR_HORAS_INTEIRO.format(horas)
     : FORMATADOR_HORAS_DECIMAL.format(horas);
   return `${formatado}h`;
+}
+
+export function classesTextoSituacao(situacao: SituacaoMateria): string {
+  switch (situacao) {
+    case 'Aprovado':
+    case 'Aprovado via VS':
+    case 'Dispensado':
+      return 'text-light-success dark:text-blue-light';
+    case 'Em VS':
+    case 'Reprovado por nota':
+    case 'Reprovado por falta':
+      return 'text-danger-light dark:text-danger';
+    case 'Em curso':
+    case 'Trancado':
+    default:
+      return 'text-offwhite-muted dark:text-on-canvas-muted';
+  }
 }
 
 export function classesBadgeSituacao(situacao: SituacaoMateria): string {
