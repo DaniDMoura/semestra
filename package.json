@@ -10,7 +10,7 @@
     "lint": "next lint",
     "lint:conventions": "node scripts/check-conventions.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --reporter=dot",
     "test:watch": "vitest",
     "screenshot": "node scripts/capture-screenshots.mjs",
     "worktree:bootstrap": "node scripts/bootstrap-worktree.mjs",

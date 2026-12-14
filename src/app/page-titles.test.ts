@@ -1,5 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import type { Metadata } from 'next';
+import { resolveDocumentTitle } from '@/lib/page-title';
 import { metadata as rootMetadata } from './layout';
 import * as inicioPage from './page';
 import * as gradePage from './grade/page';
@@ -14,6 +18,31 @@ import * as fecharSemestrePage from './semestres/fechar/page';
 
 function getMetadata(mod: Record<string, unknown>): Metadata | undefined {
   return mod.metadata as Metadata | undefined;
+}
+
+function collectPageFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectPageFiles(full));
+    } else if (entry.isFile() && entry.name === 'page.tsx') {
+      results.push(full);
+    }
+  }
+  return results.sort();
+}
+
+function pageFileToSampleRoute(appDir: string, filePath: string): string {
+  const relDir = path.relative(appDir, path.dirname(filePath));
+  if (!relDir) {
+    return '/';
+  }
+  const normalized = relDir
+    .split(path.sep)
+    .map((segment) => (segment.startsWith('[') && segment.endsWith(']') ? 'sample-id' : segment))
+    .join('/');
+  return `/${normalized}`;
 }
 
 describe('Metadados de título das rotas Next.js', () => {
@@ -39,5 +68,32 @@ describe('Metadados de título das rotas Next.js', () => {
     expect(getMetadata(detalheMateriaPage)?.title).toBe('Matéria');
     expect(getMetadata(editarMateriaPage)?.title).toBe('Editar Matéria');
     expect(getMetadata(fecharSemestrePage)?.title).toBe('Fechar Semestre');
+  });
+
+  it('garante que toda página não-raiz em src/app/**/page.tsx exporta metadata.title e resolve subtítulo no cliente', async () => {
+    const appDir = path.resolve(process.cwd(), 'src/app');
+    const pageFiles = collectPageFiles(appDir);
+
+    expect(pageFiles.length).toBeGreaterThan(1);
+
+    for (const filePath of pageFiles) {
+      const sampleRoute = pageFileToSampleRoute(appDir, filePath);
+      if (sampleRoute === '/') {
+        continue;
+      }
+
+      const mod = (await import(pathToFileURL(filePath).href)) as Record<string, unknown>;
+      const title = getMetadata(mod)?.title;
+      expect(
+        typeof title === 'string' && title.trim().length > 0,
+        `${path.relative(process.cwd(), filePath)} deve exportar metadata.title não vazio`,
+      ).toBe(true);
+
+      const resolved = resolveDocumentTitle(sampleRoute, { onboardingConcluido: true });
+      expect(
+        resolved,
+        `resolveDocumentTitle("${sampleRoute}") deve corresponder ao metadata.title`,
+      ).toBe(`Semestra - ${String(title)}`);
+    }
   });
 });
