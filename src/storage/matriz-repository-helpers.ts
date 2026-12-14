@@ -306,15 +306,25 @@ export function createMatrizAndAtividadesHelpers(ctx: MatrizRepositoryContext) {
       agoraIso,
     );
 
-    const cursoAtualizado: Curso | null =
-      estadoAtual.curso && analise.cursoMetadados
+    const metadados = analise.cursoMetadados;
+    const cursoAtualizado: Curso | null = !estadoAtual.curso
+      ? {
+          faculdade: '',
+          nome: metadados?.nome ?? 'Meu Curso',
+          cargaHorariaTotal: metadados?.cargaHorariaTotal ?? 3200,
+          metaHorasComplementares: metadados?.metaHorasComplementares ?? 0,
+          limiteFaltasPercentual: 25,
+          regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+        }
+      : metadados
         ? {
             ...estadoAtual.curso,
-            ...(analise.cursoMetadados.cargaHorariaTotal !== undefined
-              ? { cargaHorariaTotal: analise.cursoMetadados.cargaHorariaTotal }
+            ...(metadados.nome !== undefined ? { nome: metadados.nome } : {}),
+            ...(metadados.cargaHorariaTotal !== undefined
+              ? { cargaHorariaTotal: metadados.cargaHorariaTotal }
               : {}),
-            ...(analise.cursoMetadados.metaHorasComplementares !== undefined
-              ? { metaHorasComplementares: analise.cursoMetadados.metaHorasComplementares }
+            ...(metadados.metaHorasComplementares !== undefined
+              ? { metaHorasComplementares: metadados.metaHorasComplementares }
               : {}),
           }
         : null;

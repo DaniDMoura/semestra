@@ -1,20 +1,12 @@
-'use client';
+import type { Metadata } from 'next';
+import React from 'react';
+import { ROUTE_TITLES } from '@/lib/page-title';
+import { CursoPageClient } from './CursoPageClient';
 
-import React, { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { CursoView } from '@/components/CursoView';
-
-function CursoPageContent() {
-  const searchParams = useSearchParams();
-  const tab = searchParams.get('tab');
-
-  return <CursoView abaInicial={tab === 'complementares' ? 'complementares' : 'grade'} />;
-}
+export const metadata: Metadata = {
+  title: ROUTE_TITLES.curso,
+};
 
 export default function CursoPage() {
-  return (
-    <Suspense fallback={null}>
-      <CursoPageContent />
-    </Suspense>
-  );
+  return <CursoPageClient />;
 }

@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import {
   FecharSemestreMateriaInput,
@@ -17,12 +16,14 @@ import {
   situacaoAceitaNotaFinal,
   sugerirProximoSemestre,
 } from '@/domain/historico';
-import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import {
+  classesBadgeSituacao,
+  formatarHoras,
+  formatarNotaPtBr,
+} from '@/domain/formatters';
 import { obterItensPlanejadosMatriz } from '@/domain/matriz';
 import { MaterialIcon } from './MaterialIcon';
 import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
-
-type PassoWizard = 1 | 2 | 3;
 
 interface ItemFormularioFechamento {
   materiaId: string;
@@ -30,21 +31,11 @@ interface ItemFormularioFechamento {
   notaTexto: string;
 }
 
-const STEP_TRANSITION = {
-  duration: 0.18,
-  ease: [0.2, 0, 0, 1] as const,
-};
+const INPUT_SURFACE_CLASS =
+  'w-full rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-2 font-metric tabular-nums text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change dark:[color-scheme:dark]';
 
-const INPUT_OFFWHITE_CLASS =
-  'rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-3 py-2.5 font-metric tabular-nums text-body-md text-on-offwhite focus:border-navy focus:outline-none transition-colors duration-state-change ease-state-change';
-
-const LABEL_OFFWHITE_CLASS = 'font-label text-label-sm text-navy';
-
-const STEP_PILLS: { step: PassoWizard; label: string }[] = [
-  { step: 1, label: '1. notas' },
-  { step: 2, label: '2. impacto cr' },
-  { step: 3, label: '3. próximo' },
-];
+const LABEL_SURFACE_CLASS =
+  'font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted';
 
 function parseNotaOpcional(raw: string): number | null {
   const normalized = raw.trim().replace(',', '.');
@@ -59,11 +50,9 @@ function formatarVariacao(variacao: number): string {
   return `${sinal}${formatarNotaPtBr(Math.abs(variacao), 2)}`;
 }
 
-const SUBTITULOS_PASSO: Record<PassoWizard, string> = {
-  1: 'Passo 1 de 3 · Notas finais',
-  2: 'Passo 2 de 3 · Impacto no CR',
-  3: 'Passo 3 de 3 · Próximo semestre',
-};
+function isSituacaoReprovada(situacao: SituacaoHistorico): boolean {
+  return situacao === 'Reprovado por nota' || situacao === 'Reprovado por falta';
+}
 
 export function FecharSemestreWizard() {
   const { state, semestreAtivo, fecharSemestre } = useSemestra();
@@ -79,7 +68,7 @@ export function FecharSemestreWizard() {
     [state.materias, semestreAtivo],
   );
 
-  const [passo, setPasso] = useState<PassoWizard>(1);
+  const [materiaExpandidaId, setMateriaExpandidaId] = useState<string | null>(null);
   const [edicoesPorMateria, setEdicoesPorMateria] = useState<
     Record<string, { situacao?: SituacaoHistorico; notaTexto?: string }>
   >({});
@@ -181,6 +170,10 @@ export function FecharSemestreWizard() {
     }));
   }
 
+  function toggleMateriaExpandida(materiaId: string) {
+    setMateriaExpandidaId((atual) => (atual === materiaId ? null : materiaId));
+  }
+
   async function handleConfirmarFechamento(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!semestreAtivo) return;
@@ -214,15 +207,15 @@ export function FecharSemestreWizard() {
 
   if (!semestreAtivo) {
     return (
-      <div className="max-w-2xl mx-auto w-full flex flex-col gap-gutter-lg">
-        <header className="flex items-center justify-between gap-gutter-md border-b border-outline-light dark:border-outline-dark pb-gutter-md">
-          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-offwhite dark:text-on-canvas">
+      <div className="max-w-2xl mx-auto w-full flex flex-col gap-gutter-lg px-gutter-xs lg:px-0">
+        <header className="flex items-center justify-between gap-gutter-md">
+          <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-offwhite dark:text-on-canvas tracking-tight">
             fechar semestre
           </h1>
           <Link
             href="/historico"
             aria-label="Voltar para Histórico"
-            className="w-9 h-9 rounded-full bg-offwhite dark:bg-charcoal-elevated flex items-center justify-center text-on-offwhite dark:text-on-charcoal-elevated"
+            className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-offwhite text-on-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal-elevated dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
           >
             <MaterialIcon name="close" className="text-[18px]" />
           </Link>
@@ -238,12 +231,15 @@ export function FecharSemestreWizard() {
     .filter(Boolean)
     .join(' · ');
 
-  const percentualBarraCurso = impacto ? Math.min(100, Math.max(0, impacto.percentualDepois)) : 0;
+  const nomeProximoExibido = proximoNome.trim() || sugestaoProximo.nome;
 
   return (
-    <div className="max-w-2xl mx-auto w-full flex flex-col gap-gutter-lg">
-      {/* Contextual Wizard Header (Stitch v1.1) */}
-      <header className="flex items-center justify-between gap-gutter-md border-b border-outline-light dark:border-outline-dark pb-gutter-md">
+    <form
+      onSubmit={handleConfirmarFechamento}
+      className="max-w-2xl mx-auto w-full flex flex-col gap-gutter-lg px-gutter-xs lg:px-0"
+    >
+      {/* Contextual Header (Stitch v1.1 — sem border-b) */}
+      <header className="flex items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-0.5 min-w-0">
           <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
             {subtituloHeader}
@@ -251,394 +247,280 @@ export function FecharSemestreWizard() {
           <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-offwhite dark:text-on-canvas tracking-tight">
             fechar semestre
           </h1>
-          <span className="font-label text-label-sm text-navy dark:text-blue-light">
-            {SUBTITULOS_PASSO[passo]}
-          </span>
         </div>
 
         <Link
           href="/historico"
           aria-label="Voltar para Histórico"
-          className="w-9 h-9 shrink-0 rounded-full bg-offwhite dark:bg-charcoal-elevated text-on-offwhite dark:text-on-charcoal-elevated hover:bg-blue-tint dark:hover:bg-blue-mid flex items-center justify-center transition-colors duration-state-change ease-state-change"
+          className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-offwhite text-on-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal-elevated dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
         >
           <MaterialIcon name="close" className="text-[18px]" />
         </Link>
       </header>
 
-      {/* 3-step Pill Indicator (1. notas → 2. impacto cr → 3. próximo) */}
-      <ol
-        aria-label={`Progresso do assistente: passo ${passo} de 3`}
-        className="grid grid-cols-3 p-1 rounded-full bg-offwhite dark:bg-charcoal border border-outline-light dark:border-outline-dark"
-      >
-        {STEP_PILLS.map((item) => {
-          const ativo = item.step === passo;
-          const concluido = item.step < passo;
-          return (
-            <li
-              key={item.step}
-              aria-current={ativo ? 'step' : undefined}
-              className={`rounded-full py-2 px-2 text-center font-label text-label-sm transition-colors duration-state-change ease-state-change ${
-                ativo
-                  ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
-                  : concluido
-                    ? 'text-navy dark:text-blue-light'
-                    : 'text-offwhite-muted dark:text-on-canvas-muted'
-              }`}
-            >
-              {item.label}
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* Step Content with subtle motion entrance */}
-      {/* Passo 1: Confirmar notas e Situação da Matéria */}
-      {passo === 1 && (
-        <motion.section
-          key="passo-1"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={STEP_TRANSITION}
-          className="flex flex-col gap-gutter-lg"
+      {/* Clean Open Metrics Strip (Stitch v1.1) */}
+      {impacto && (
+        <section
+          aria-label="Impacto no seu histórico"
+          className="grid grid-cols-2 border-y border-outline-light dark:border-outline-dark py-gutter-md"
         >
-            {/* Clean Open Metrics Strip (Stitch v1.1 live preview) */}
-            {impacto && (
-              <div className="grid grid-cols-2 border-y border-outline-light dark:border-outline-dark py-gutter-md">
-                <div className="flex flex-col pr-gutter-md border-r border-outline-light dark:border-outline-dark">
-                  <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                    novo cr estimado
-                  </span>
-                  <div className="flex items-baseline gap-2 pt-1">
-                    <span className="font-metric text-metric-xl-mobile tabular-nums text-on-offwhite dark:text-on-canvas">
-                      {impacto.crDepois !== null ? formatarNotaPtBr(impacto.crDepois, 2) : '—'}
-                    </span>
-                    {impacto.variacaoCr !== null && (
-                      <span className="font-body text-body-sm font-metric tabular-nums text-navy dark:text-blue-light">
-                        {formatarVariacao(impacto.variacaoCr)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-col pl-gutter-lg">
-                  <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                    carga integralizada
-                  </span>
-                  <div className="flex items-baseline gap-2 pt-1">
-                    <span className="font-metric text-metric-xl-mobile tabular-nums text-on-offwhite dark:text-on-canvas">
-                      {formatarHoras(impacto.horasDepois)}
-                    </span>
-                    <span className="font-body text-body-sm font-metric tabular-nums text-navy dark:text-blue-light">
-                      {impacto.percentualDepois}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-baseline justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-canvas">
-                  Confirme as notas de {semestreAtivo.nome}
-                </h2>
-                <span className="font-body text-body-sm text-navy dark:text-blue-light shrink-0">
-                  {itens.length} {itens.length === 1 ? 'matéria' : 'matérias'}
-                </span>
-              </div>
-              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                Revise ou ajuste a nota final e a situação de cada matéria antes de arquivar o
-                semestre.
-              </p>
-            </div>
-
-            {itens.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-xl text-center">
-                <p className="font-body text-body-md text-offwhite-muted">
-                  Nenhuma matéria cadastrada em {semestreAtivo.nome}. Você pode avançar para iniciar
-                  o próximo semestre.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite divide-y divide-outline-light">
-                {itens.map((item) => {
-                  const materia = materiasPorId.get(item.materiaId);
-                  if (!materia) return null;
-                  const aceitaNota = situacaoAceitaNotaFinal(item.situacao);
-                  const sitId = `fechar-sit-${materia.id}`;
-                  const notaId = `fechar-nota-${materia.id}`;
-
-                  return (
-                    <div
-                      key={materia.id}
-                      data-testid={`fechar-materia-${materia.id}`}
-                      className="p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
-                    >
-                      <div className="flex items-center gap-gutter-md min-w-0 flex-1">
-                        <span className="w-9 h-9 shrink-0 rounded-full bg-navy text-blue-tint flex items-center justify-center">
-                          <MaterialIcon name={materia.icone} className="text-[18px]" />
-                        </span>
-                        <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-title text-title-md text-on-offwhite truncate">
-                            {materia.nome}
-                          </span>
-                          <span className="font-metric tabular-nums text-body-sm text-offwhite-muted">
-                            {formatarHoras(materia.cargaHoraria)}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-end gap-gutter-sm shrink-0">
-                        <div className="flex flex-col gap-1">
-                          <label htmlFor={sitId} className={LABEL_OFFWHITE_CLASS}>
-                            Situação
-                          </label>
-                          <select
-                            id={sitId}
-                            value={item.situacao}
-                            onChange={(e) =>
-                              atualizarSituacao(materia.id, e.target.value as SituacaoHistorico)
-                            }
-                            className="rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-3 py-2 font-body text-body-sm text-on-offwhite focus:border-navy focus:outline-none"
-                          >
-                            {SITUACOES_HISTORICO.map((sit) => (
-                              <option key={sit} value={sit}>
-                                {sit}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="flex flex-col gap-1 w-20">
-                          <label htmlFor={notaId} className={LABEL_OFFWHITE_CLASS}>
-                            Nota final
-                          </label>
-                          <input
-                            id={notaId}
-                            type="number"
-                            step="0.1"
-                            min={0}
-                            max={10}
-                            disabled={!aceitaNota}
-                            placeholder={aceitaNota ? '0,0' : '—'}
-                            value={item.notaTexto}
-                            onChange={(e) => atualizarNota(materia.id, e.target.value)}
-                            className="w-full rounded-xl border border-outline-light bg-canvas-light dark:bg-white px-3 py-2 font-metric tabular-nums text-body-md text-right text-navy disabled:opacity-50 focus:border-navy focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setPasso(2)}
-              className="w-full rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-6 py-3.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
-            >
-              Ver impacto no CR
-            </button>
-          </motion.section>
-        )}
-
-      {/* Passo 2: Impacto no CR e Conclusão do Curso */}
-      {passo === 2 && impacto && (
-        <motion.section
-          key="passo-2"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={STEP_TRANSITION}
-          className="flex flex-col gap-gutter-lg"
-        >
-            <div className="flex flex-col gap-0.5">
-              <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-canvas">
-                Impacto no seu histórico
-              </h2>
-              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                Pré-visualização do seu CR geral acumulado e do progresso do curso após arquivar{' '}
-                {semestreAtivo.nome}.
-              </p>
-            </div>
-
-            <section
-              aria-label="Impacto no seu histórico"
-              className="rounded-2xl bg-navy text-on-navy p-gutter-xl flex flex-col gap-gutter-lg"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
-                <div className="flex flex-col gap-1">
-                  <span className="font-body text-body-sm text-blue-light">Novo CR Geral</span>
-                  <div className="flex items-baseline gap-gutter-sm flex-wrap">
-                    <span className="font-metric tabular-nums text-metric-xl text-on-navy">
-                      {impacto.crDepois !== null ? formatarNotaPtBr(impacto.crDepois, 2) : '—'}
-                    </span>
-                    {impacto.variacaoCr !== null && (
-                      <span
-                        className={`rounded-full px-3 py-0.5 font-metric tabular-nums text-label-sm ${
-                          impacto.variacaoCr >= 0
-                            ? 'bg-blue-tint text-navy'
-                            : 'bg-blue-mid text-blue-tint'
-                        }`}
-                      >
-                        {formatarVariacao(impacto.variacaoCr)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1 sm:border-l sm:border-blue-mid sm:pl-gutter-lg">
-                  <span className="font-body text-body-sm text-blue-light">Conclusão do Curso</span>
-                  <div className="flex items-baseline gap-gutter-sm">
-                    <span className="font-metric tabular-nums text-metric-xl text-on-navy">
-                      {impacto.percentualDepois}%
-                    </span>
-                    <span className="font-metric tabular-nums text-body-sm text-blue-light">
-                      (antes: {impacto.percentualAntes}%)
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2 pt-gutter-md border-t border-blue-mid">
-                <div
-                  role="progressbar"
-                  aria-label="Progresso estimado do curso"
-                  aria-valuenow={impacto.percentualDepois}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="w-full h-2 rounded-full bg-blue-deep overflow-hidden"
+          <div className="flex flex-col pr-gutter-md border-r border-outline-light dark:border-outline-dark">
+            <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+              novo cr estimado
+            </span>
+            <div className="flex items-baseline gap-2 pt-1 flex-wrap">
+              <span className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite dark:text-on-canvas">
+                {impacto.crDepois !== null ? formatarNotaPtBr(impacto.crDepois, 2) : '—'}
+              </span>
+              {impacto.variacaoCr !== null && (
+                <span
+                  className={`font-metric tabular-nums text-body-sm ${
+                    impacto.variacaoCr >= 0
+                      ? 'text-navy dark:text-blue-light'
+                      : 'text-danger-light dark:text-danger'
+                  }`}
                 >
-                  <motion.div
-                    initial={false}
-                    animate={{ width: `${percentualBarraCurso}%` }}
-                    transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
-                    className="h-full rounded-full bg-blue-tint"
-                  />
-                </div>
-                <div className="font-metric tabular-nums text-body-sm text-blue-tint">
-                  {formatarHoras(impacto.horasDepois)} / {formatarHoras(impacto.cargaHorariaTotal)}{' '}
-                  concluídas (+{formatarHoras(impacto.horasGanhas)} neste semestre)
-                </div>
-              </div>
-            </section>
-
-            <div className="grid grid-cols-2 gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setPasso(1)}
-                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-5 py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
-              >
-                Voltar
-              </button>
-              <button
-                type="button"
-                onClick={() => setPasso(3)}
-                className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-5 py-3 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
-              >
-                Próximo semestre
-              </button>
-            </div>
-          </motion.section>
-        )}
-
-      {/* Passo 3: Configurar e iniciar próximo semestre */}
-      {passo === 3 && (
-        <motion.form
-          key="passo-3"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={STEP_TRANSITION}
-          onSubmit={handleConfirmarFechamento}
-          className="flex flex-col gap-gutter-lg"
-        >
-            <div className="flex flex-col gap-0.5">
-              <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-canvas">
-                Iniciar próximo semestre
-              </h2>
-              <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                Ao confirmar, {semestreAtivo.nome} será arquivado no histórico e o novo semestre
-                será ativado automaticamente.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-xl flex flex-col gap-gutter-md">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="wizard-proximo-nome" className={LABEL_OFFWHITE_CLASS}>
-                  Nome do novo semestre
-                </label>
-                <input
-                  id="wizard-proximo-nome"
-                  type="text"
-                  required
-                  placeholder="Ex.: 2027.1"
-                  value={proximoNome}
-                  onChange={(e) => setProximoNomeEditado(e.target.value)}
-                  className={INPUT_OFFWHITE_CLASS}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-gutter-md">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="wizard-proximo-inicio" className={LABEL_OFFWHITE_CLASS}>
-                    Início
-                  </label>
-                  <input
-                    id="wizard-proximo-inicio"
-                    type="date"
-                    required
-                    value={proximoInicio}
-                    onChange={(e) => setProximoInicioEditado(e.target.value)}
-                    className={INPUT_OFFWHITE_CLASS}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="wizard-proximo-fim" className={LABEL_OFFWHITE_CLASS}>
-                    Término
-                  </label>
-                  <input
-                    id="wizard-proximo-fim"
-                    type="date"
-                    required
-                    value={proximoFim}
-                    onChange={(e) => setProximoFimEditado(e.target.value)}
-                    className={INPUT_OFFWHITE_CLASS}
-                  />
-                </div>
-              </div>
-
-              <MatriculaPlanejadasBanner
-                itensPlanejados={itensPlanejados}
-                matricular={matricularPlanejadas}
-                onToggle={setMatricularPlanejadas}
-                inputId="wizard-matricular-planejadas"
-              />
-
-              {erro && (
-                <p className="font-body text-body-sm text-light-error">
-                  {erro}
-                </p>
+                  {formatarVariacao(impacto.variacaoCr)}
+                </span>
               )}
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setPasso(2)}
-                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-5 py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
-              >
-                Voltar
-              </button>
-              <button
-                type="submit"
-                disabled={salvando}
-                className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-5 py-3 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
-              >
-                {salvando ? 'Arquivando...' : 'Arquivar e iniciar'}
-              </button>
+          <div className="flex flex-col pl-gutter-lg">
+            <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+              carga integralizada
+            </span>
+            <div className="flex items-baseline gap-2 pt-1 flex-wrap">
+              <span className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite dark:text-on-canvas">
+                {formatarHoras(impacto.horasDepois)}
+              </span>
+              <span className="font-metric tabular-nums text-body-sm text-navy dark:text-blue-light">
+                {impacto.percentualDepois}%
+              </span>
             </div>
-        </motion.form>
+            {impacto.cargaHorariaTotal > 0 && (
+              <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted pt-0.5">
+                {formatarHoras(impacto.horasDepois)} / {formatarHoras(impacto.cargaHorariaTotal)}
+              </span>
+            )}
+          </div>
+        </section>
       )}
-    </div>
+
+      {/* Conferência Final das Matérias */}
+      <section className="flex flex-col gap-gutter-sm">
+        <header className="flex items-center justify-between gap-gutter-sm">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+            conferência final
+          </h2>
+          <span className="font-body text-body-sm text-navy dark:text-blue-light shrink-0">
+            {itens.length} {itens.length === 1 ? 'matéria' : 'matérias'}
+          </span>
+        </header>
+
+        {itens.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl text-center">
+            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+              Nenhuma matéria cadastrada em {semestreAtivo.nome}. Você já pode arquivar e iniciar o
+              próximo semestre.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal px-gutter-lg py-1 flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+            {itens.map((item) => {
+              const materia = materiasPorId.get(item.materiaId);
+              if (!materia) return null;
+
+              const aceitaNota = situacaoAceitaNotaFinal(item.situacao);
+              const notaNumerica = aceitaNota ? parseNotaOpcional(item.notaTexto) : null;
+              const notaFormatada = notaNumerica !== null ? formatarNotaPtBr(notaNumerica, 1) : '—';
+              const reprovada = isSituacaoReprovada(item.situacao);
+              const expandida = materiaExpandidaId === materia.id;
+              const sitId = `fechar-sit-${materia.id}`;
+              const notaId = `fechar-nota-${materia.id}`;
+
+              return (
+                <div
+                  key={materia.id}
+                  data-testid={`fechar-materia-${materia.id}`}
+                  className="flex flex-col"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={expandida}
+                    onClick={() => toggleMateriaExpandida(materia.id)}
+                    className="w-full py-3 flex items-center justify-between gap-2 text-left transition-colors duration-state-change ease-state-change"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <MaterialIcon
+                        name={materia.icone}
+                        className="text-[18px] text-navy dark:text-blue-light shrink-0"
+                      />
+                      <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
+                        {materia.nome}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`font-metric tabular-nums text-metric-sm ${
+                          reprovada
+                            ? 'text-danger-light dark:text-danger'
+                            : 'text-on-offwhite dark:text-on-charcoal'
+                        }`}
+                      >
+                        {notaFormatada}
+                      </span>
+                      <span
+                        className={`font-label text-label-sm px-2.5 py-0.5 rounded-full whitespace-nowrap ${classesBadgeSituacao(
+                          item.situacao,
+                        )}`}
+                      >
+                        {item.situacao}
+                      </span>
+                      <MaterialIcon
+                        name="expand_more"
+                        className={`text-[16px] text-offwhite-muted dark:text-on-canvas-muted transition-transform duration-state-change ease-state-change ${
+                          expandida ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {expandida && (
+                    <div className="pb-3 pt-1 flex flex-col sm:flex-row sm:items-end gap-gutter-sm">
+                      <div className="flex flex-col gap-1 flex-1 min-w-0">
+                        <label htmlFor={sitId} className={LABEL_SURFACE_CLASS}>
+                          Situação
+                        </label>
+                        <select
+                          id={sitId}
+                          value={item.situacao}
+                          onChange={(e) =>
+                            atualizarSituacao(materia.id, e.target.value as SituacaoHistorico)
+                          }
+                          className="w-full rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-2 font-body text-body-sm text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change"
+                        >
+                          {SITUACOES_HISTORICO.map((sit) => (
+                            <option key={sit} value={sit}>
+                              {sit}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex flex-col gap-1 w-full sm:w-28 shrink-0">
+                        <label htmlFor={notaId} className={LABEL_SURFACE_CLASS}>
+                          Nota final
+                        </label>
+                        <input
+                          id={notaId}
+                          type="number"
+                          step="0.1"
+                          min={0}
+                          max={10}
+                          disabled={!aceitaNota}
+                          placeholder={aceitaNota ? '0,0' : '—'}
+                          value={item.notaTexto}
+                          onChange={(e) => atualizarNota(materia.id, e.target.value)}
+                          className="w-full rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-2 font-metric tabular-nums text-body-md text-right text-navy dark:text-blue-light disabled:opacity-50 focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Próximo Semestre & Planejadas */}
+      <section className="flex flex-col gap-gutter-sm">
+        <header className="flex items-center justify-between gap-gutter-sm">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+            próximo semestre
+          </h2>
+          <span className="font-metric tabular-nums text-body-sm text-navy dark:text-blue-light shrink-0">
+            {nomeProximoExibido}
+          </span>
+        </header>
+
+        <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-md">
+            <div className="flex flex-col gap-1 col-span-2 sm:col-span-1">
+              <label htmlFor="wizard-proximo-nome" className={LABEL_SURFACE_CLASS}>
+                Nome do novo semestre
+              </label>
+              <input
+                id="wizard-proximo-nome"
+                type="text"
+                required
+                placeholder="Ex.: 2027.1"
+                value={proximoNome}
+                onChange={(e) => setProximoNomeEditado(e.target.value)}
+                className={INPUT_SURFACE_CLASS}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="wizard-proximo-inicio" className={LABEL_SURFACE_CLASS}>
+                Início
+              </label>
+              <input
+                id="wizard-proximo-inicio"
+                type="date"
+                required
+                value={proximoInicio}
+                onChange={(e) => setProximoInicioEditado(e.target.value)}
+                className={INPUT_SURFACE_CLASS}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="wizard-proximo-fim" className={LABEL_SURFACE_CLASS}>
+                Término
+              </label>
+              <input
+                id="wizard-proximo-fim"
+                type="date"
+                required
+                value={proximoFim}
+                onChange={(e) => setProximoFimEditado(e.target.value)}
+                className={INPUT_SURFACE_CLASS}
+              />
+            </div>
+          </div>
+
+          <MatriculaPlanejadasBanner
+            itensPlanejados={itensPlanejados}
+            matricular={matricularPlanejadas}
+            onToggle={setMatricularPlanejadas}
+            inputId="wizard-matricular-planejadas"
+          />
+
+          {erro && (
+            <p className="font-body text-body-sm text-danger-light dark:text-danger">{erro}</p>
+          )}
+        </div>
+      </section>
+
+      {/* Confirm Close Footer */}
+      <footer className="flex flex-col gap-gutter-sm pt-gutter-xs">
+        <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted text-center">
+          O semestre {semestreAtivo.nome} será arquivado no histórico e as médias entrarão no cálculo
+          do CR.
+        </p>
+        <button
+          type="submit"
+          disabled={salvando}
+          className="w-full rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite py-3.5 px-6 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
+        >
+          {salvando
+            ? 'arquivando...'
+            : `arquivar ${semestreAtivo.nome} e iniciar ${nomeProximoExibido}`}
+        </button>
+      </footer>
+    </form>
   );
 }

@@ -10,7 +10,7 @@ export function MaterialIcon({ name, filled = false, className = '' }: MaterialI
   return (
     <span
       aria-hidden="true"
-      className={`material-symbols-outlined select-none leading-none ${
+      className={`material-icon select-none leading-none ${
         filled ? 'icon-filled' : ''
       } ${className}`.trim()}
     >

@@ -73,43 +73,49 @@ export function MateriaMatrizPicker({
       : [];
 
   return (
-    <section className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md">
+    <section className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-outline-light dark:border-outline-dark">
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="materia-item-matriz"
           className="font-label text-label-sm text-navy dark:text-blue-light"
         >
-          Item da Matriz Curricular (opcional)
+          item da matriz curricular (opcional)
         </label>
-        <select
-          id="materia-item-matriz"
-          value={selectedItemId ?? ''}
-          onChange={handleChange}
-          className="rounded-xl border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-canvas px-4 py-3 font-body text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:border-blue-light focus:outline-none transition-colors duration-state-change ease-state-change"
-        >
-          <option value="">Matéria avulsa (não vinculada à matriz)</option>
-          {gruposPeriodos.map((grupo) => (
-            <optgroup key={grupo.key} label={grupo.label}>
-              {grupo.itens.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {formatarOpcao(item)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-          {optativas.length > 0 && (
-            <optgroup label="Optativas">
-              {optativas.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {formatarOpcao(item)}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
+        <div className="relative">
+          <select
+            id="materia-item-matriz"
+            value={selectedItemId ?? ''}
+            onChange={handleChange}
+            className="w-full appearance-none rounded-xl border border-outline-light dark:border-0 bg-white dark:bg-charcoal pl-4 pr-10 py-3 font-body text-body-md text-on-offwhite dark:text-on-charcoal focus:border-navy dark:focus:ring-1 dark:focus:ring-blue-light focus:outline-none transition-colors duration-state-change ease-state-change"
+          >
+            <option value="">Matéria avulsa (não vinculada à matriz)</option>
+            {gruposPeriodos.map((grupo) => (
+              <optgroup key={grupo.key} label={grupo.label}>
+                {grupo.itens.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {formatarOpcao(item)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {optativas.length > 0 && (
+              <optgroup label="Optativas">
+                {optativas.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {formatarOpcao(item)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+          <MaterialIcon
+            name="expand_more"
+            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[20px] text-offwhite-muted dark:text-on-canvas-muted"
+          />
+        </div>
         <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
           Selecione um item da matriz para preencher nome e carga horária automaticamente, ou deixe
-          como matéria avulsa para cadastrar livremente.
+          como matéria avulsa.
         </p>
       </div>
 

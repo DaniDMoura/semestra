@@ -29,8 +29,8 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     const hero = await screen.findByRole('region', { name: /Progresso do Curso/i });
     expect(within(hero).getByText('Engenharia de Software')).toBeInTheDocument();
     expect(within(hero).getByText('4%')).toBeInTheDocument();
-    expect(within(hero).getByText(/120h \/ 3200h/i)).toBeInTheDocument();
-    expect(within(hero).getByText(/Faltam 3080h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/120h \/ 3\.200h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/Faltam 3\.080h/i)).toBeInTheDocument();
     expect(within(hero).getByText(/2026\.2/)).toBeInTheDocument();
     expect(within(hero).getByText(/10\/08 a 18\/12/)).toBeInTheDocument();
     expect(within(hero).getByText('88%')).toBeInTheDocument();
@@ -49,9 +49,8 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     expect(aulasItems[1]).toHaveTextContent('Bloco A, Sala 201');
     expect(aulasItems[1]).toHaveTextContent('4h');
 
-    // Seção Minhas Matérias (3 ativas em 2026.2)
+    // Seção Minhas Matérias (3 ativas em 2026.2 em cards individuais)
     const materiasSection = screen.getByRole('region', { name: /Minhas Matérias/i });
-    expect(within(materiasSection).getByText(/3 ativas/i)).toBeInTheDocument();
 
     const linkEd2 = within(materiasSection).getByRole('link', { name: /Estruturas de Dados II/i });
     expect(linkEd2).toHaveAttribute('href', '/materias/mat_demo_ed2');
@@ -70,24 +69,6 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
 
     const aulasSection = await screen.findByRole('region', { name: /Aulas de Hoje/i });
     expect(within(aulasSection).getByText(/Nenhuma aula agendada para hoje/i)).toBeInTheDocument();
-  });
-
-  it('exibe Próximas Avaliações ordenadas por data com link direto para a Agenda', async () => {
-    // 2026-12-02: 04/12 Modelagem ER & SQL (BD), 08/12 P2 (ED2), 10/12 P2 (BD)
-    await renderDashboardDemo('ui-test-dashboard-proximas', new Date(2026, 11, 2, 9, 0));
-
-    const proximasSection = await screen.findByRole('region', { name: /Próximas Avaliações/i });
-    const verAgendaLink = within(proximasSection).getByRole('link', { name: /Ver agenda/i });
-    expect(verAgendaLink).toHaveAttribute('href', '/grade?tab=agenda');
-
-    const itens = within(proximasSection).getAllByTestId('proxima-avaliacao-item');
-    expect(itens).toHaveLength(3);
-    expect(itens[0]).toHaveTextContent('Modelagem ER & SQL · Banco de Dados');
-    expect(itens[0]).toHaveTextContent('04/12');
-    expect(itens[1]).toHaveTextContent('P2 · Estruturas de Dados II');
-    expect(itens[1]).toHaveTextContent('08/12');
-    expect(itens[2]).toHaveTextContent('P2 · Banco de Dados');
-    expect(itens[2]).toHaveTextContent('10/12');
   });
 
   it('exibe Progresso do Curso combinado com Atividades Complementares respeitando o teto da meta e detalhamento explícito', async () => {
@@ -119,8 +100,8 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
 
     const hero = await screen.findByRole('region', { name: /Progresso do Curso/i });
     expect(within(hero).getByText('10%')).toBeInTheDocument();
-    expect(within(hero).getByText(/320h \/ 3200h/i)).toBeInTheDocument();
-    expect(within(hero).getByText(/Faltam 2880h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/320h \/ 3\.200h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/Faltam 2\.880h/i)).toBeInTheDocument();
     expect(within(hero).getByText(/120h matérias \+ 200h compl\./i)).toBeInTheDocument();
   });
 
@@ -156,11 +137,6 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     // Volta para Visão geral
     await user.click(tabVisaoGeral);
     expect(await screen.findByRole('region', { name: /Aulas de Hoje/i })).toBeInTheDocument();
-
-    // Atalho Expandir dentro de Minhas Matérias também abre a aba Matérias
-    const materiasOverview = screen.getByRole('region', { name: /Minhas Matérias/i });
-    await user.click(within(materiasOverview).getByRole('button', { name: /Expandir/i }));
-    expect(tabMaterias).toHaveAttribute('aria-selected', 'true');
   });
 
   it('não renderiza heading h1 duplicado porque o AppShell já renderiza o título resumo', async () => {

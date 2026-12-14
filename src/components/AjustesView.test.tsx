@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
+import {
+  openSemestraDatabase,
+  STORE_META,
+  transactionComplete,
+} from '@/storage/indexeddb-adapter';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider, TEMA_STORAGE_KEY } from '@/context/SemestraProvider';
 import { MotionProvider } from './MotionProvider';
@@ -37,45 +42,53 @@ async function renderAjustesComDemo(dbName: string) {
 }
 
 describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset', () => {
-  it('edita dados do Curso e Regras de Aprovação salvando no IndexedDB', async () => {
+  it('edita os 5 campos compactos de meu curso e Regras de Aprovação preservando datas existentes no IndexedDB', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-curso');
 
-    const faculdadeInput = screen.getByLabelText(/Nome da faculdade/i);
+    const estadoInicial = await repository.carregarEstado();
+    expect(estadoInicial.curso?.inicioCurso).toBeTruthy();
+    expect(estadoInicial.curso?.previsaoTermino).toBeTruthy();
+
+    // Sem inputs de data na UI
+    expect(screen.queryByLabelText(/Início do curso/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Previsão de término/i)).not.toBeInTheDocument();
+
+    // Metadado conciso v1.1 PWA (sem "Armazenamento local")
+    expect(screen.getByText(/^v\d+\.\d+ PWA$/)).toBeInTheDocument();
+    expect(screen.queryByText(/Armazenamento local/i)).not.toBeInTheDocument();
+
+    const faculdadeInput = screen.getByLabelText(/^faculdade$/i);
     await user.clear(faculdadeInput);
     await user.type(faculdadeInput, 'UFRJ');
 
-    const cursoInput = screen.getByLabelText(/Nome do curso/i);
+    const cursoInput = screen.getByLabelText(/^curso$/i);
     await user.clear(cursoInput);
     await user.type(cursoInput, 'Ciência da Computação');
 
-    const inicioInput = screen.getByLabelText(/Início do curso/i);
-    fireEvent.change(inicioInput, { target: { value: '2024-03-01' } });
-
-    const terminoInput = screen.getByLabelText(/Previsão de término/i);
-    fireEvent.change(terminoInput, { target: { value: '2028-12-15' } });
-
-    const cargaInput = screen.getByLabelText(/Carga horária total/i);
+    const cargaInput = screen.getByLabelText(/^carga horária$/i);
+    expect(cargaInput).toHaveValue('3.200h');
     await user.clear(cargaInput);
-    await user.type(cargaInput, '3600');
+    await user.type(cargaInput, '3.600h');
 
-    const faltasInput = screen.getByLabelText(/Limite de faltas/i);
+    const faltasInput = screen.getByLabelText(/^limite de faltas$/i);
+    expect(faltasInput).toHaveValue('25%');
     await user.clear(faltasInput);
-    await user.type(faltasInput, '20');
+    await user.type(faltasInput, '20%');
 
-    const mediaDiretaInput = screen.getByLabelText(/Média direta/i);
+    const mediaDiretaInput = screen.getByLabelText(/média/i);
     await user.clear(mediaDiretaInput);
-    await user.type(mediaDiretaInput, '7');
+    await user.type(mediaDiretaInput, '7,0');
 
-    const faixaVsMinInput = screen.getByLabelText(/Mínimo para VS/i);
+    const faixaVsMinInput = screen.getByLabelText(/mínimo vs/i);
     await user.clear(faixaVsMinInput);
-    await user.type(faixaVsMinInput, '5');
+    await user.type(faixaVsMinInput, '5,0');
 
-    const notaMinimaVsInput = screen.getByLabelText(/Nota mínima na VS/i);
+    const notaMinimaVsInput = screen.getByLabelText(/nota na vs/i);
     await user.clear(notaMinimaVsInput);
-    await user.type(notaMinimaVsInput, '6');
+    await user.type(notaMinimaVsInput, '6,0');
 
-    await user.click(screen.getByRole('button', { name: /Salvar configurações/i }));
+    await user.click(screen.getByRole('button', { name: 'salvar configurações' }));
 
     expect(await screen.findByText(/Configurações do Curso salvas/i)).toBeInTheDocument();
 
@@ -84,8 +97,8 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
       expect(persisted.curso).toMatchObject({
         faculdade: 'UFRJ',
         nome: 'Ciência da Computação',
-        inicioCurso: '2024-03-01',
-        previsaoTermino: '2028-12-15',
+        inicioCurso: estadoInicial.curso?.inicioCurso,
+        previsaoTermino: estadoInicial.curso?.previsaoTermino,
         cargaHorariaTotal: 3600,
         limiteFaltasPercentual: 20,
         regrasAprovacao: {
@@ -97,55 +110,102 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     });
   });
 
-  it('configura Meta de horas complementares (h) em Meu Curso salvando no IndexedDB', async () => {
+  it('configura meta de horas complementares com unidade inline h e preserva separador de milhar pt-BR (3.200h, 1.920h, 200h) no IndexedDB', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-meta-comp');
 
-    const metaInput = screen.getByLabelText(/Meta de horas complementares/i);
+    // Label sem "(h)" e valor formatado com sufixo inline "h"
+    expect(screen.queryByLabelText(/meta de horas complementares \(h\)/i)).not.toBeInTheDocument();
+    const metaInput = screen.getByLabelText(/^meta de horas complementares$/i);
+    expect(metaInput).toHaveValue('200h');
+
+    // Digitar valores formatados em pt-BR com ponto de milhar não pode corromper 3.200h -> 3.2
+    const cargaInput = screen.getByLabelText(/^carga horária$/i);
+    await user.clear(cargaInput);
+    await user.type(cargaInput, '3.200h');
+    await user.tab();
+    expect(cargaInput).toHaveValue('3.200h');
+
     await user.clear(metaInput);
-    await user.type(metaInput, '200');
+    await user.type(metaInput, '200h');
+    await user.tab();
+    expect(metaInput).toHaveValue('200h');
 
     await user.click(screen.getByRole('button', { name: /Salvar configurações/i }));
-
     expect(await screen.findByText(/Configurações do Curso salvas/i)).toBeInTheDocument();
 
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.cargaHorariaTotal).toBe(3200);
       expect(persisted.curso?.metaHorasComplementares).toBe(200);
     });
-  });
 
-  it('edita nome e datas do Semestre Ativo e mantém link para Fechar Semestre / Iniciar Novo', async () => {
-    const user = userEvent.setup();
-    const { repository } = await renderAjustesComDemo('ui-ajustes-semestre');
+    // Também aceita 1.920h e número puro sem sufixo (ex.: 150 -> 150h)
+    await user.clear(cargaInput);
+    await user.type(cargaInput, '1.920h');
+    await user.clear(metaInput);
+    await user.type(metaInput, '150');
+    await user.tab();
+    expect(metaInput).toHaveValue('150h');
 
-    const linkFechar = screen.getByRole('link', { name: /Fechar Semestre \/ Iniciar Novo/i });
-    expect(linkFechar).toHaveAttribute('href', '/semestres/fechar');
-
-    const nomeSemestreInput = screen.getByLabelText(/Nome do semestre/i);
-    await user.clear(nomeSemestreInput);
-    await user.type(nomeSemestreInput, '2026.2-Retificado');
-
-    const fimSemestreInput = screen.getByLabelText(/Término do semestre/i);
-    fireEvent.change(fimSemestreInput, { target: { value: '2026-12-23' } });
-
-    await user.click(screen.getByRole('button', { name: /Salvar semestre/i }));
-
-    expect(await screen.findByText(/Semestre atualizado/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Salvar configurações/i }));
 
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();
-      const ativo = persisted.semestres.find((s) => s.ativo);
-      expect(ativo?.nome).toBe('2026.2-Retificado');
-      expect(ativo?.dataFim).toBe('2026-12-23');
+      expect(persisted.curso?.cargaHorariaTotal).toBe(1920);
+      expect(persisted.curso?.metaHorasComplementares).toBe(150);
     });
   });
 
-  it('alterna tema (Claro / Escuro / Sistema) aplicando classe dark imediatamente e persistindo no IndexedDB e localStorage', async () => {
+  it('organiza Ajustes no layout enxuto Stitch (meu curso, regras de aprovação pt-BR sem preview, aparência & dados limpa, novidades)', async () => {
+    await renderAjustesComDemo('ui-ajustes-layout-enxuto');
+
+    expect(screen.getByRole('heading', { name: /^meu curso$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^regras de aprovação$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^aparência & dados$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^novidades$/i })).toBeInTheDocument();
+
+    // Regras de aprovação em pt-BR sem parágrafo de preview abaixo
+    expect(screen.getByLabelText(/^média$/i)).toHaveValue('6,0');
+    expect(screen.getByLabelText(/^mínimo vs$/i)).toHaveValue('4,0');
+    expect(screen.getByLabelText(/^nota na vs$/i)).toHaveValue('6,0');
+    expect(screen.queryByText(/Aprovado direto/i)).not.toBeInTheDocument();
+
+    // Aparência & dados sem contador em KB, sem ícones sol/lua no toggle e sem resumo de armazenamento
+    expect(screen.queryByText(/\bKB\b|\bMB\b/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/concluídas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('light_mode')).not.toBeInTheDocument();
+    expect(screen.queryByText('dark_mode')).not.toBeInTheDocument();
+
+    // Labels e CTAs em lowercase consistente
+    expect(screen.getByRole('radio', { name: 'claro' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'escuro' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'exportar backup json' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'importar backup json' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'salvar configurações' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ver novidades' })).toBeInTheDocument();
+
+    // Card de Semestre ativo foi movido para Histórico & CR
+    expect(screen.queryByRole('heading', { name: /^semestre ativo$/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Nome do semestre/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Salvar semestre/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Fechar Semestre \/ Iniciar Novo/i }),
+    ).not.toBeInTheDocument();
+
+    // Sem bloco separado de zona de perigo
+    expect(screen.queryByRole('heading', { name: /zona de perigo/i })).not.toBeInTheDocument();
+  });
+
+  it('alterna tema (claro | escuro) sem opção Sistema, exibe toast centralizado sem translate-x conflitante e persiste no IndexedDB e localStorage', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-tema');
 
-    const escuroBtn = screen.getByRole('radio', { name: /Escuro/i });
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(2);
+    expect(screen.queryByRole('radio', { name: /Sistema/i })).not.toBeInTheDocument();
+
+    const escuroBtn = screen.getByRole('radio', { name: 'escuro' });
     await user.click(escuroBtn);
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
@@ -156,16 +216,58 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
       expect(persisted.preferencias.tema).toBe('dark');
     });
 
-    const claroBtn = screen.getByRole('radio', { name: /Claro/i });
+    const claroBtn = screen.getByRole('radio', { name: 'claro' });
     await user.click(claroBtn);
 
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(window.localStorage.getItem(TEMA_STORAGE_KEY)).toBe('light');
 
+    await waitFor(() => {
+      const toast = screen.getByRole('status');
+      expect(toast).toHaveTextContent(/Aparência alterada para claro/i);
+      expect(toast.className).not.toContain('-translate-x-1/2');
+      expect(toast.parentElement?.className).toContain('inset-x-0');
+      expect(toast.parentElement?.className).toContain('justify-center');
+    });
+
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();
       expect(persisted.preferencias.tema).toBe('light');
     });
+  });
+
+  it('normaliza preferência legada "system" ao carregar Ajustes no SemestraProvider', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'ui-ajustes-legacy-system-theme';
+    const repository = createSemestraRepository({ indexedDB: idb, dbName });
+    await repository.carregarDadosDemonstracao();
+
+    const db = await openSemestraDatabase({ indexedDB: idb, dbName });
+    try {
+      const tx = db.transaction([STORE_META], 'readwrite');
+      tx.objectStore(STORE_META).put({
+        key: 'preferencias',
+        value: { tema: 'system', onboardingConcluido: true },
+      });
+      await transactionComplete(tx);
+    } finally {
+      db.close();
+    }
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <AjustesView />
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    await screen.findByDisplayValue('Universidade Federal Fluminense');
+
+    const escuroBtn = screen.getByRole('radio', { name: /Escuro/i });
+    expect(escuroBtn).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(window.localStorage.getItem(TEMA_STORAGE_KEY)).toBe('dark');
   });
 
   it('rejeita arquivo JSON inválido com mensagem clara e restaura backup válido após resumo de confirmação', async () => {
@@ -254,16 +356,19 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     });
   });
 
-  it('exibe resumo de armazenamento local e limpa todos os dados após confirmação explícita', async () => {
+  it('mantém link discreto limpar dados fora do card de aparência & dados e limpa todos os dados após confirmação explícita', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-reset');
 
-    expect(screen.getByText(/Matérias salvas/i)).toBeInTheDocument();
-    expect(screen.getByText(/Histórico registrado/i)).toBeInTheDocument();
+    const limparBtn = screen.getByRole('button', { name: 'limpar dados' });
+    const aparenciaHeading = screen.getByRole('heading', { name: /^aparência & dados$/i });
+    const aparenciaSection = aparenciaHeading.closest('section');
+    expect(aparenciaSection).not.toBeNull();
+    expect(aparenciaSection?.contains(limparBtn)).toBe(false);
 
-    await user.click(screen.getByRole('button', { name: /Apagar todos os dados/i }));
+    await user.click(limparBtn);
 
-    const dialog = await screen.findByRole('dialog', { name: /Apagar todos os dados locais/i });
+    const dialog = await screen.findByRole('dialog', { name: /Limpar todos os dados locais/i });
     expect(dialog).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Confirmar exclusão/i }));
@@ -351,12 +456,6 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     expect(screen.queryByText(/usar prova substitutiva/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/usar prova final/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-  });
-
-  it('exibe resumo de progresso do Semestre Ativo com matérias e horas em andamento', async () => {
-    await renderAjustesComDemo('ui-ajustes-semestre-progresso');
-
-    expect(screen.getByText(/em andamento/i)).toBeInTheDocument();
   });
 
   it('restaura backup v2 com metaHorasComplementares, matrizCurricular e atividadesComplementares', async () => {
@@ -454,11 +553,13 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
       </MotionProvider>,
     );
 
-    const faculdadeInput = await screen.findByLabelText(/Nome da faculdade/i);
+    const faculdadeInput = await screen.findByLabelText(/faculdade/i);
     await user.type(faculdadeInput, 'UFF');
-    await user.type(screen.getByLabelText(/Nome do curso/i), 'Engenharia de Software');
+    await user.type(screen.getByLabelText(/^curso$/i), 'Engenharia de Software');
 
-    await user.click(screen.getByRole('button', { name: /Começar no Semestra/i }));
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+    await user.click(await screen.findByRole('button', { name: /Adicionar matérias depois/i }));
+    await user.click(screen.getByRole('button', { name: /começar semestre/i }));
 
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();

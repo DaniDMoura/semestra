@@ -1,9 +1,9 @@
 # Semestra
 
-[![GitHub Release](https://img.shields.io/github/v/release/DaniDMoura/semestra?color=071732)](https://github.com/DaniDMoura/semestra/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/DaniDMoura/semestra?color=0A291E)](https://github.com/DaniDMoura/semestra/releases)
 [![CI](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DaniDMoura/semestra/actions/workflows/ci.yml)
-[![Live App](https://img.shields.io/badge/App-semestra.danilomoura.me-071732)](https://semestra.danilomoura.me)
-[![License: MIT](https://img.shields.io/badge/License-MIT-071732)](LICENSE)
+[![Live App](https://img.shields.io/badge/App-semestra.danilomoura.me-0A291E)](https://semestra.danilomoura.me)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0A291E)](LICENSE)
 
 **English** | [Português (BR)](README.pt-BR.md)
 
@@ -14,9 +14,9 @@ Built as an installable Progressive Web App (PWA), Semestra works completely off
 <br />
 
 <p align="center">
-  <img src="assets/dashboard.png" width="32%" alt="Semestra Dashboard showing course progress, current and projected CR, today's classes, and active subjects" />
-  <img src="assets/agenda.png" width="32%" alt="Semestra Weekly Schedule and Agenda showing monthly calendar and upcoming classes, exams, assignments, and tasks" />
-  <img src="assets/history.png" width="32%" alt="Semestra Academic History showing cumulative CR evolution chart and archived semesters" />
+  <img src="assets/dashboard.png" width="32%" alt="Semestra Dashboard in Forest Green bento layout showing current and projected CR, course progress, weekly load, focus card, and active subjects" />
+  <img src="assets/agenda.png" width="32%" alt="Semestra Bento Weekly Schedule and Chronological Agenda showing today's classes, weekday bento cards, and upcoming exams, assignments, and tasks" />
+  <img src="assets/historico.png" width="32%" alt="Semestra Academic History showing cumulative CR evolution chart, degree completion breakdown, active semester controls, and archived semesters" />
 </p>
 
 <br />
@@ -32,13 +32,17 @@ Built as an installable Progressive Web App (PWA), Semestra works completely off
 
 ## Features
 
-### Dashboard & GPA (CR) Tracking
+### 3-Step Onboarding & AI Curriculum Import
 
-Monitor completed course hours, **Current CR** (0–10 scale), **Projected CR** (combining completed subjects with in-progress averages), active semester progress, and automatic academic risk alerts.
+Start in minutes with a guided 3-step setup: configure your course, active semester, and absence limit; import your **Curriculum Matrix** via your favorite AI chatbot (BYO-chatbot prompt + validated JSON preview) or add subjects later; and select your current semester's subjects grouped by period — with an option to mark earlier periods as already completed, plus quick shortcuts for **Demo Mode** and JSON backup restore.
+
+### Dashboard, GPA (CR) & Native White Mode
+
+Monitor completed course hours, **Current CR** (0–10 scale), **Projected CR** (combining completed subjects with in-progress averages), weekly class load, and automatic academic risk alerts in the **Nocturne Bento & Forest Green** dark theme or the native **White Mode** (`claro | escuro` switcher in Settings).
 
 ### Today's Classes & Quick Attendance Logging
 
-View scheduled class blocks for the day and log an individual absence (`+ Falta`) or a full-day absence (`Faltei o dia todo`) in one tap.
+View scheduled class blocks for the day in the focus card and log an individual absence (`+ Falta`) or a full-day absence (`Faltei o dia todo`) in one tap.
 
 ### Subject Management
 
@@ -47,13 +51,17 @@ View scheduled class blocks for the day and log an individual absence (`+ Falta`
 - **Hour-Based Attendance Limits**: Track absences in hours against each subject's percentage cap (default 25%), automatically updating subject status when exceeded.
 - **Per-Subject Tasks**: Lightweight checklists with optional due dates linked to each subject, decoupled from CR calculations.
 
-### Weekly Schedule & Interactive Agenda
+### Bento Weekly Schedule & Chronological Agenda
 
-Switch between a recurring Monday–Saturday class grid and an interactive monthly calendar with a chronological agenda unifying classes, exams, assignments, and tasks.
+Switch between a bento **Weekly Schedule** (Forest Green today card paired with compact 2-column weekday cards from Monday to Saturday) and a chronological **Agenda** led by the Next Exam hero card followed by upcoming exams, assignments, and tasks — shown side by side on desktop.
 
-### Academic History & Semester Closing
+### Curriculum Matrix & Complementary Hours
 
-Track semester-by-semester CR evolution, close and archive completed semesters through a guided workflow, or backfill past semesters directly into your academic record.
+Manage your full degree **Curriculum Matrix** (`Curso`) with AI JSON import/export, period progress, prerequisite unlock tracking, and a dedicated bento panel for **Complementary Hours** toward your degree goal.
+
+### Academic History, Degree Completion & Semester Closing
+
+Track semester-by-semester CR evolution, inspect degree completion across mandatory, elective, and complementary hours, edit the active semester inline, close and archive completed semesters through a guided workflow, or backfill past semesters directly into your academic record.
 
 ## Use & Install
 

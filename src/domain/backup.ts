@@ -15,8 +15,8 @@ import {
   Materia,
   MatrizCurricular,
   ModoMedia,
+  normalizarTemaPreferencia,
   OrigemMatrizCurricular,
-  PREFERENCIAS_PADRAO,
   PeriodoMatriz,
   REGRAS_APROVACAO_PADRAO,
   RegistroVR,
@@ -59,8 +59,6 @@ const SITUACOES_VALIDAS: ReadonlySet<string> = new Set<SituacaoMateria>([
   'Reprovado por falta',
   'Trancado',
 ]);
-
-const TEMAS_VALIDOS: ReadonlySet<string> = new Set<TemaPreferencia>(['light', 'dark', 'system']);
 
 const MODOS_MEDIA_VALIDOS: ReadonlySet<string> = new Set<ModoMedia>(['simples', 'ponderada']);
 
@@ -622,10 +620,7 @@ export function validarBackupJson(payload: unknown): SemestraBackup {
   let materias = data.materias.map((m, idx) => validarMateria(m, idx));
 
   const prefRaw = isRecord(data.preferencias) ? data.preferencias : {};
-  const tema: TemaPreferencia =
-    typeof prefRaw.tema === 'string' && TEMAS_VALIDOS.has(prefRaw.tema)
-      ? (prefRaw.tema as TemaPreferencia)
-      : PREFERENCIAS_PADRAO.tema;
+  const tema: TemaPreferencia = normalizarTemaPreferencia(prefRaw.tema);
   const onboardingConcluido =
     typeof prefRaw.onboardingConcluido === 'boolean'
       ? prefRaw.onboardingConcluido

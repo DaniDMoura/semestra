@@ -1,26 +1,12 @@
-'use client';
+import type { Metadata } from 'next';
+import React from 'react';
+import { ROUTE_TITLES } from '@/lib/page-title';
+import { GradePageClient } from './GradePageClient';
 
-import React, { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { GradeAgendaView } from '@/components/GradeAgendaView';
-
-function GradePageContent() {
-  const searchParams = useSearchParams();
-  const tab = searchParams.get('tab');
-  const nova = searchParams.get('nova');
-
-  return (
-    <GradeAgendaView
-      abaInicial={tab === 'agenda' ? 'agenda' : 'grade'}
-      abrirNovaTarefaInicial={nova === '1'}
-    />
-  );
-}
+export const metadata: Metadata = {
+  title: ROUTE_TITLES.grade,
+};
 
 export default function GradePage() {
-  return (
-    <Suspense fallback={null}>
-      <GradePageContent />
-    </Suspense>
-  );
+  return <GradePageClient />;
 }

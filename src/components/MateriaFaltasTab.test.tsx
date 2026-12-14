@@ -45,8 +45,10 @@ describe('MateriaFaltasTab — Sub-aba Faltas no Detalhe da Matéria', () => {
     const progressbar = within(consumoSection).getByRole('progressbar');
     expect(progressbar).toHaveAttribute('aria-valuenow', '53');
 
-    // Abre formulário "+ Registrar falta"
-    await user.click(within(consumoSection).getByRole('button', { name: /\+ Registrar falta/i }));
+    // Abre formulário "Registrar falta" (sem ícone "+" duplicado no texto)
+    const btnRegistrar = within(consumoSection).getByRole('button', { name: /^Registrar falta$/i });
+    expect(btnRegistrar).not.toHaveTextContent('+ Registrar falta');
+    await user.click(btnRegistrar);
 
     // Seleciona modo "Horas avulsas"
     await user.click(screen.getByRole('button', { name: /Horas avulsas/i }));
@@ -71,14 +73,16 @@ describe('MateriaFaltasTab — Sub-aba Faltas no Detalhe da Matéria', () => {
     expect(consumoSection).toHaveTextContent('16h / 15h');
     expect(consumoSection).toHaveTextContent(/Reprovado por falta/i);
 
-    // Histórico exibe o registro datado com observação
+    // Histórico exibe o registro datado com observação, sem botões CRUD expostos antes do toque
     const historicoSection = screen.getByRole('region', { name: /Histórico de Faltas/i });
+    expect(within(historicoSection).queryByRole('button', { name: /^Editar$/i })).not.toBeInTheDocument();
     const itemNovo = within(historicoSection).getByText('Viagem acadêmica').closest('li')!;
     expect(itemNovo).toHaveTextContent('25/11/2026');
     expect(itemNovo).toHaveTextContent('8h');
 
-    // Edita o registro de 8h para 4h (total 12h <= 15h -> volta para Em curso)
-    await user.click(within(itemNovo).getByRole('button', { name: /Editar/i }));
+    // Toca no registro para abrir ações e edita 8h -> 4h (total 12h <= 15h -> volta para Em curso)
+    await user.click(within(itemNovo).getByRole('button', { name: /25\/11\/2026/i }));
+    await user.click(within(itemNovo).getByRole('button', { name: /^Editar$/i }));
 
     const editHoras = within(itemNovo).getByLabelText(/Horas/i);
     await user.clear(editHoras);
@@ -96,10 +100,11 @@ describe('MateriaFaltasTab — Sub-aba Faltas no Detalhe da Matéria', () => {
     expect(consumoSection).toHaveTextContent('12h / 15h');
     expect(within(historicoSection).getByText('Faltei apenas um bloco')).toBeInTheDocument();
 
-    // Desfaz o registro editado (volta para 8h / 15h)
+    // Toca no registro editado e desfaz (volta para 8h / 15h)
     const itemEditado = within(historicoSection)
       .getByText('Faltei apenas um bloco')
       .closest('li')!;
+    await user.click(within(itemEditado).getByRole('button', { name: /25\/11\/2026/i }));
     await user.click(within(itemEditado).getByRole('button', { name: /Desfazer/i }));
 
     expect(await within(consumoSection).findByText(/8h \/ 15h/i)).toBeInTheDocument();
@@ -126,7 +131,7 @@ describe('MateriaFaltasTab — Sub-aba Faltas no Detalhe da Matéria', () => {
     expect(consumoSection).toHaveTextContent('0h / 15h');
     expect(consumoSection).toHaveTextContent(/3 encontros/i);
 
-    await user.click(within(consumoSection).getByRole('button', { name: /\+ Registrar falta/i }));
+    await user.click(within(consumoSection).getByRole('button', { name: /^Registrar falta$/i }));
 
     // Por padrão abre em "Por encontro" já selecionando o encontro de 4h
     await user.click(screen.getByRole('button', { name: /Salvar falta/i }));

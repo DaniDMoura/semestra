@@ -1,12 +1,18 @@
-'use client';
-
+import type { Metadata } from 'next';
 import React from 'react';
-import { useParams } from 'next/navigation';
+import { ROUTE_TITLES } from '@/lib/page-title';
 import { MateriaForm } from '@/components/MateriaForm';
 
-export default function EditarMateriaPage() {
-  const params = useParams<{ id: string }>();
-  const materiaId = typeof params?.id === 'string' ? params.id : '';
+export const metadata: Metadata = {
+  title: ROUTE_TITLES.editarMateria,
+};
 
-  return <MateriaForm materiaId={materiaId} />;
+export default async function EditarMateriaPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  return <MateriaForm materiaId={id} />;
 }

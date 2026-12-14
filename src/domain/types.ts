@@ -1,4 +1,4 @@
-export type TemaPreferencia = 'light' | 'dark' | 'system';
+export type TemaPreferencia = 'light' | 'dark';
 
 export type SituacaoMateria =
   | 'Em curso'
@@ -49,8 +49,16 @@ export type IconeMateria =
   | 'assignment'
   | 'lan'
   | 'code'
+  | 'science'
+  | 'psychology'
+  | 'terminal'
+  | 'memory'
+  | 'security'
+  | 'cloud'
+  | 'calculate'
   | 'menu_book'
-  | 'science';
+  | 'bug_report'
+  | 'design_services';
 
 export type DiaSemana = 1 | 2 | 3 | 4 | 5 | 6; // 1 = Segunda .. 6 = Sábado
 
@@ -276,10 +284,16 @@ export interface SemestraBackup {
 export interface OnboardingInput {
   faculdade: string;
   nomeCurso: string;
-  cargaHorariaTotal: number;
+  cargaHorariaTotal?: number;
+  metaHorasComplementares?: number;
+  limiteFaltasPercentual?: number;
+  regrasAprovacao?: Partial<RegrasAprovacao>;
   semestreNome: string;
-  semestreInicio: string;
-  semestreFim: string;
+  semestreInicio?: string;
+  semestreFim?: string;
+  matrizCurricularJson?: string;
+  itensMatrizMatriculadosIds?: string[];
+  itensMatrizDispensadosIds?: string[];
 }
 
 export interface NovoSemestreInput {
@@ -421,8 +435,16 @@ export const ICONES_MATERIA: { id: IconeMateria; label: string }[] = [
   { id: 'assignment', label: 'Gestão / Projeto' },
   { id: 'lan', label: 'Redes / Sistemas' },
   { id: 'code', label: 'Programação' },
-  { id: 'menu_book', label: 'Teoria / Leitura' },
   { id: 'science', label: 'Laboratório / Ciência' },
+  { id: 'psychology', label: 'Inteligência Artificial' },
+  { id: 'terminal', label: 'Sistemas / Terminal' },
+  { id: 'memory', label: 'Arquitetura / Hardware' },
+  { id: 'security', label: 'Segurança' },
+  { id: 'cloud', label: 'Nuvem / Infraestrutura' },
+  { id: 'calculate', label: 'Estatística / Cálculo Numérico' },
+  { id: 'menu_book', label: 'Teoria / Leitura' },
+  { id: 'bug_report', label: 'Qualidade / Testes' },
+  { id: 'design_services', label: 'Design / UX' },
 ];
 
 export const REGRAS_APROVACAO_PADRAO: RegrasAprovacao = {
@@ -435,3 +457,22 @@ export const PREFERENCIAS_PADRAO: Preferencias = {
   tema: 'dark',
   onboardingConcluido: false,
 };
+
+export function normalizarTemaPreferencia(
+  valor: unknown,
+  prefersLight?: boolean,
+): TemaPreferencia {
+  if (valor === 'light' || valor === 'dark') {
+    return valor;
+  }
+  if (valor === 'system') {
+    if (typeof prefersLight === 'boolean') {
+      return prefersLight ? 'light' : 'dark';
+    }
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    return 'dark';
+  }
+  return PREFERENCIAS_PADRAO.tema;
+}

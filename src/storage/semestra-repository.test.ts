@@ -65,6 +65,85 @@ describe('SemestraRepository (IndexedDB local-first)', () => {
     expect(reloaded.preferencias.onboardingConcluido).toBe(true);
   });
 
+  it('salva Onboarding completo com regras personalizadas, Matriz Curricular via IA, matérias matriculadas e períodos anteriores dispensados', async () => {
+    const idb = new IDBFactory();
+    const dbName = 'semestra-test-onboarding-3step';
+    const repo = createSemestraRepository({ indexedDB: idb, dbName });
+
+    const matrizJson = JSON.stringify({
+      curso: 'Engenharia de Software',
+      cargaHorariaTotal: 3400,
+      metaHorasComplementares: 200,
+      periodos: [
+        {
+          numero: 1,
+          materias: [
+            { nome: 'Programação I', ch: 60, prereq: [] },
+            { nome: 'Cálculo I', ch: 60, prereq: [] },
+          ],
+        },
+        {
+          numero: 2,
+          materias: [
+            { nome: 'Estruturas de Dados', ch: 60, prereq: ['Programação I'] },
+            { nome: 'Banco de Dados', ch: 60, prereq: ['Programação I'] },
+          ],
+        },
+      ],
+    });
+
+    const saved = await repo.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Eng. Software',
+      limiteFaltasPercentual: 20,
+      regrasAprovacao: {
+        mediaDireta: 7,
+        faixaVsMin: 5,
+        notaMinimaVs: 7,
+      },
+      semestreNome: '2026.2',
+      matrizCurricularJson: matrizJson,
+      itensMatrizMatriculadosIds: ['item_imp_3', 'item_imp_4'],
+      itensMatrizDispensadosIds: ['item_imp_1', 'item_imp_2'],
+    });
+
+    expect(saved.preferencias.onboardingConcluido).toBe(true);
+    expect(saved.curso).toMatchObject({
+      faculdade: 'UFF',
+      nome: 'Engenharia de Software',
+      cargaHorariaTotal: 3400,
+      metaHorasComplementares: 200,
+      limiteFaltasPercentual: 20,
+      regrasAprovacao: {
+        mediaDireta: 7,
+        faixaVsMin: 5,
+        notaMinimaVs: 7,
+      },
+    });
+    expect(saved.matrizCurricular?.origem).toBe('importada');
+    expect(saved.matrizCurricular?.itens).toHaveLength(4);
+
+    const semAtivo = saved.semestres.find((s) => s.ativo && !s.arquivado)!;
+    expect(semAtivo.nome).toBe('2026.2');
+    expect(semAtivo.dataInicio).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(semAtivo.dataFim).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const matriculadas = saved.materias.filter((m) => m.semestreId === semAtivo.id);
+    expect(matriculadas).toHaveLength(2);
+    expect(matriculadas.map((m) => m.nome).sort()).toEqual([
+      'Banco de Dados',
+      'Estruturas de Dados',
+    ]);
+    expect(matriculadas.every((m) => m.situacao === 'Em curso' && m.encontros.length === 0 && m.limiteFaltasPercentual === 20)).toBe(true);
+
+    const semAnterior = saved.semestres.find((s) => s.arquivado)!;
+    expect(semAnterior).toBeDefined();
+    const dispensadas = saved.materias.filter((m) => m.semestreId === semAnterior.id);
+    expect(dispensadas).toHaveLength(2);
+    expect(dispensadas.map((m) => m.nome).sort()).toEqual(['Cálculo I', 'Programação I']);
+    expect(dispensadas.every((m) => m.situacao === 'Dispensado' && m.notaFinal === null)).toBe(true);
+  });
+
   it('permite pular o Onboarding marcando-o como concluído com um Semestre ativo padrão', async () => {
     const repo = createSemestraRepository({
       indexedDB: new IDBFactory(),

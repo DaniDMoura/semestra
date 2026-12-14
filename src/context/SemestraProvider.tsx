@@ -22,6 +22,7 @@ import {
   MateriaInput,
   MateriaUpdateInput,
   MatrizCurricular,
+  normalizarTemaPreferencia,
   NovoSemestreInput,
   OnboardingInput,
   PeriodoMatrizInput,
@@ -158,24 +159,14 @@ export const TEMA_STORAGE_KEY = 'semestra:tema';
 
 function aplicarTemaNoDocumento(tema: TemaPreferencia) {
   if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  if (tema === 'dark') {
-    root.classList.add('dark');
-  } else if (tema === 'light') {
-    root.classList.remove('dark');
-  } else {
-    const prefersDark =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
-    root.classList.toggle('dark', prefersDark);
-  }
+  const normalizado = normalizarTemaPreferencia(tema);
+  document.documentElement.classList.toggle('dark', normalizado === 'dark');
 }
 
 function sincronizarTemaStorage(tema: TemaPreferencia) {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(TEMA_STORAGE_KEY, tema);
+      window.localStorage.setItem(TEMA_STORAGE_KEY, normalizarTemaPreferencia(tema));
     }
   } catch {
     // Ignora falhas de acesso ao localStorage em modos restritos
@@ -219,27 +210,11 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
   }, [repo]);
 
   useEffect(() => {
-    const tema = state.preferencias.tema;
+    const tema = normalizarTemaPreferencia(state.preferencias.tema);
     aplicarTemaNoDocumento(tema);
     if (!loading) {
       sincronizarTemaStorage(tema);
     }
-
-    if (
-      tema !== 'system' ||
-      typeof window === 'undefined' ||
-      typeof window.matchMedia !== 'function'
-    ) {
-      return;
-    }
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => aplicarTemaNoDocumento('system');
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', handleChange);
-      return () => mediaQuery.removeEventListener('change', handleChange);
-    }
-    return undefined;
   }, [state.preferencias.tema, loading]);
 
   const concluirOnboarding = useCallback(
@@ -618,9 +593,10 @@ export function SemestraProvider({ children, repository }: SemestraProviderProps
 
   const alterarTema = useCallback(
     async (tema: TemaPreferencia) => {
-      aplicarTemaNoDocumento(tema);
-      sincronizarTemaStorage(tema);
-      const preferencias = await repo.salvarPreferencias({ tema });
+      const normalizado = normalizarTemaPreferencia(tema);
+      aplicarTemaNoDocumento(normalizado);
+      sincronizarTemaStorage(normalizado);
+      const preferencias = await repo.salvarPreferencias({ tema: normalizado });
       setState((prev) => ({ ...prev, preferencias }));
     },
     [repo],

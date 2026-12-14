@@ -5,7 +5,11 @@ import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
 import { MotionProvider } from './MotionProvider';
-import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
+import {
+  REGRAS_APROVACAO_PADRAO,
+  SITUACOES_HISTORICO,
+  SemestraBackup,
+} from '@/domain/types';
 import { FecharSemestreWizard } from './FecharSemestreWizard';
 
 const pushMock = vi.fn();
@@ -34,59 +38,98 @@ async function renderWizardDemo(dbName: string) {
   return { ...view, repository };
 }
 
-describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e iniciar novo', () => {
-  it('executa os 3 passos, exibe impacto no CR e horas, e arquiva/ativa atomicamente no IndexedDB', async () => {
-    const user = userEvent.setup();
-    const { repository } = await renderWizardDemo('ui-wizard-fechar-1');
+describe('FecharSemestreWizard — Tela única para arquivar Semestre e iniciar próximo', () => {
+  it('renderiza em tela única sem stepper de 3 passos, com métricas abertas e conferência final compacta', async () => {
+    await renderWizardDemo('ui-fechar-tela-unica');
 
-    // Passo 1: Notas finais de 2026.2
-    expect(await screen.findByText(/Passo 1 de 3/i)).toBeInTheDocument();
-    expect(screen.getByText(/1\. notas/i)).toBeInTheDocument();
-    expect(screen.getByText(/2\. impacto cr/i)).toBeInTheDocument();
-    expect(screen.getByText(/3\. próximo/i)).toBeInTheDocument();
-    expect(screen.getByText(/semestra · 2026\.2 · Universidade Federal Fluminense/i)).toBeInTheDocument();
-    expect(screen.getByText(/Confirme as notas de 2026\.2/i)).toBeInTheDocument();
+    // Aguarda carregamento do estado do IndexedDB
+    expect(
+      await screen.findByText(/semestra · 2026\.2 · Universidade Federal Fluminense/i),
+    ).toBeInTheDocument();
+
+    const heading = screen.getByRole('heading', { name: /fechar semestre/i });
+    const header = heading.closest('header');
+    expect(header).not.toBeNull();
+    expect(header?.className).not.toContain('border-b');
+
+    // Sem stepper de 3 passos
+    expect(screen.queryByText(/Passo 1 de 3/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1\. notas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/2\. impacto cr/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/3\. próximo/i)).not.toBeInTheDocument();
+
+    // Faixa de métricas abertas no topo
+    const metricsRegion = screen.getByRole('region', { name: /Impacto no seu histórico/i });
+    expect(within(metricsRegion).getByText(/novo cr estimado/i)).toBeInTheDocument();
+    expect(within(metricsRegion).getByText(/carga integralizada/i)).toBeInTheDocument();
+    expect(within(metricsRegion).getByText(/\/ 3\.200h/i)).toBeInTheDocument();
+
+    // Card conferência final em superfície escura bg-charcoal no dark mode
+    const conferenciaHeading = screen.getByRole('heading', { name: /conferência final/i });
+    const conferenciaSection = conferenciaHeading.closest('section');
+    expect(conferenciaSection).not.toBeNull();
+    const rowEd2 = screen.getByTestId('fechar-materia-mat_demo_ed2');
+    const cardContainer = rowEd2.parentElement;
+    expect(cardContainer?.className).toContain('dark:bg-charcoal');
+    expect(cardContainer?.className).not.toContain('dark:bg-offwhite');
+
+    // Linhas compactas sem inputs visíveis inicialmente e sem situação "Em VS"
+    expect(within(rowEd2).queryByLabelText(/Nota final/i)).not.toBeInTheDocument();
+    expect(within(rowEd2).queryByText(/^Em VS$/i)).not.toBeInTheDocument();
+
+    // CTA final único em lowercase já visível na tela única
+    expect(
+      screen.getByRole('button', { name: /arquivar 2026\.2 e iniciar 2027\.1/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('expande edição inline ao tocar na matéria, atualiza CR/carga em tempo real e arquiva/ativa atomicamente no IndexedDB', async () => {
+    const user = userEvent.setup();
+    const { repository } = await renderWizardDemo('ui-fechar-inline-cr');
+
+    expect(
+      await screen.findByText(/semestra · 2026\.2 · Universidade Federal Fluminense/i),
+    ).toBeInTheDocument();
 
     const rowEd2 = screen.getByTestId('fechar-materia-mat_demo_ed2');
     const rowBd = screen.getByTestId('fechar-materia-mat_demo_bd');
     const rowRedes = screen.getByTestId('fechar-materia-mat_demo_redes');
 
-    // Ajustar ED2 -> Aprovado via VS com nota 6.0
-    await user.selectOptions(within(rowEd2).getByLabelText(/Situação/i), 'Aprovado via VS');
+    // Tocar em ED2 expande edição inline e exibe apenas situações válidas do histórico (nunca "Em VS")
+    await user.click(within(rowEd2).getByRole('button'));
+    const selectEd2 = within(rowEd2).getByLabelText(/Situação/i) as HTMLSelectElement;
+    const opcoes = Array.from(selectEd2.options).map((o) => o.value);
+    expect(opcoes).toEqual([...SITUACOES_HISTORICO]);
+    expect(opcoes).not.toContain('Em VS');
+    expect(opcoes).not.toContain('Em curso');
+
+    await user.selectOptions(selectEd2, 'Aprovado via VS');
     const notaEd2 = within(rowEd2).getByLabelText(/Nota final/i);
     await user.clear(notaEd2);
     await user.type(notaEd2, '6.0');
 
-    // Ajustar BD -> Aprovado com nota 9.0
+    // Tocar em BD expande e permite ajustar para Aprovado com nota 9.0
+    await user.click(within(rowBd).getByRole('button'));
     await user.selectOptions(within(rowBd).getByLabelText(/Situação/i), 'Aprovado');
     const notaBd = within(rowBd).getByLabelText(/Nota final/i);
     await user.clear(notaBd);
     await user.type(notaBd, '9.0');
 
-    // Ajustar Redes -> Trancado (nota fica desabilitada/vazia)
+    // Tocar em Redes e ajustar para Trancado (nota fica desabilitada/vazia)
+    await user.click(within(rowRedes).getByRole('button'));
     await user.selectOptions(within(rowRedes).getByLabelText(/Situação/i), 'Trancado');
     expect(within(rowRedes).getByLabelText(/Nota final/i)).toBeDisabled();
 
-    // Avançar para Passo 2
-    await user.click(screen.getByRole('button', { name: /Ver impacto no CR/i }));
-
-    // Passo 2: Impacto no CR e Conclusão do Curso
+    // Métricas abertas no topo reagem em tempo real:
     // Antes: 2026.1 (8.2, 8.8) -> CR 8,50, 120h / 3200h (4%)
-    // Depois: + ED2 (6.0, 60h) + BD (9.0, 60h) + Redes (Trancado, 0h) -> CR 8,00 (-0,50), 240h / 3200h (8%, +120h)
-    expect(screen.getByText(/Passo 2 de 3/i)).toBeInTheDocument();
-    const impactCard = screen.getByRole('region', { name: /Impacto no seu histórico/i });
-    expect(within(impactCard).getByText('8,00')).toBeInTheDocument();
-    expect(within(impactCard).getByText('-0,50')).toBeInTheDocument();
-    expect(within(impactCard).getByText('8%')).toBeInTheDocument();
-    expect(within(impactCard).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '8');
-    expect(within(impactCard).getByText(/240h \/ 3200h/i)).toBeInTheDocument();
-    expect(within(impactCard).getByText(/\+120h neste semestre/i)).toBeInTheDocument();
+    // Depois: + ED2 (6.0, 60h) + BD (9.0, 60h) + Redes (Trancado, 0h) -> CR 8,00 (-0,50), 240h / 3.200h (8%)
+    const metricsRegion = screen.getByRole('region', { name: /Impacto no seu histórico/i });
+    expect(within(metricsRegion).getByText('8,00')).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('-0,50')).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('8%')).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('240h / 3.200h')).toBeInTheDocument();
 
-    // Avançar para Passo 3
-    await user.click(screen.getByRole('button', { name: /Próximo semestre/i }));
-
-    // Passo 3: Iniciar próximo semestre (pré-preenchido com 2027.1)
-    expect(screen.getByText(/Passo 3 de 3/i)).toBeInTheDocument();
+    // Configurar datas do próximo semestre (pré-preenchido com 2027.1)
     const nomeInput = screen.getByLabelText(/Nome do novo semestre/i) as HTMLInputElement;
     expect(nomeInput.value).toBe('2027.1');
 
@@ -97,9 +140,10 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
     await user.clear(fimInput);
     await user.type(fimInput, '2027-07-16');
 
-    await user.click(screen.getByRole('button', { name: /Arquivar e iniciar/i }));
+    await user.click(
+      screen.getByRole('button', { name: /arquivar 2026\.2 e iniciar 2027\.1/i }),
+    );
 
-    // Verifica persistência atômica no IndexedDB e redirecionamento para /historico
     await vi.waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith('/historico');
     });
@@ -127,10 +171,10 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
     expect(redesFinal.notaFinal).toBeNull();
   });
 
-  it('detecta matérias planejadas no Passo 3 e permite matriculá-las em 1 clique no próximo semestre limpando a marcação', async () => {
+  it('detecta matérias planejadas na tela única e permite matriculá-las em 1 clique no próximo semestre limpando a marcação', async () => {
     const user = userEvent.setup();
     const idb = new IDBFactory();
-    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-wizard-planejadas' });
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-fechar-planejadas' });
 
     const snapshot: SemestraBackup = {
       schemaVersion: 2,
@@ -144,7 +188,7 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
           limiteFaltasPercentual: 25,
           regrasAprovacao: REGRAS_APROVACAO_PADRAO,
         },
-        preferencias: { tema: 'light', onboardingConcluido: true },
+        preferencias: { tema: 'dark', onboardingConcluido: true },
         semestres: [
           {
             id: 'sem_1',
@@ -221,12 +265,6 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
       </SemestraProvider>,
     );
 
-    // Passo 1 -> Passo 2 -> Passo 3
-    expect(await screen.findByText(/Passo 1 de 3/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Ver impacto no CR/i }));
-    await user.click(screen.getByRole('button', { name: /Próximo semestre/i }));
-
-    // Passo 3: exibe opção de matrícula em 1 clique das 2 planejadas
     const checkbox = await screen.findByRole('checkbox', {
       name: /Matricular 2 matérias planejadas neste semestre/i,
     });
@@ -234,7 +272,14 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
     expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
     expect(screen.getByText('Engenharia de Software')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Arquivar e iniciar/i }));
+    // Alterar nome do próximo semestre atualiza o CTA dinamicamente
+    const nomeInput = screen.getByLabelText(/Nome do novo semestre/i);
+    await user.clear(nomeInput);
+    await user.type(nomeInput, '2027.1');
+
+    await user.click(
+      screen.getByRole('button', { name: /arquivar 2026\.2 e iniciar 2027\.1/i }),
+    );
 
     await vi.waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith('/historico');

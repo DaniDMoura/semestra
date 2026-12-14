@@ -22,6 +22,7 @@ import {
   MateriaInput,
   MateriaUpdateInput,
   MatrizCurricular,
+  normalizarTemaPreferencia,
   NovoSemestreInput,
   OnboardingInput,
   PeriodoMatrizInput,
@@ -49,7 +50,10 @@ import { resolverSituacaoComFaltas } from '@/domain/faltas';
 import { inferirDatasPorNomeSemestre, situacaoAceitaNotaFinal } from '@/domain/historico';
 import { gerarMatrizCurricularAutomatica } from '@/domain/matriz-migration';
 import { validarBackupJson } from '@/domain/backup';
-import { MatrizCurricularExportJson } from '@/domain/matriz-io';
+import {
+  analisarJsonMatrizCurricular,
+  MatrizCurricularExportJson,
+} from '@/domain/matriz-io';
 import { createMatrizAndAtividadesHelpers } from './matriz-repository-helpers';
 import {
   IndexedDbOptions,
@@ -242,9 +246,27 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
         }
       }
 
+      const rawPref = prefRecord?.value;
+      const temaNormalizado = normalizarTemaPreferencia(rawPref?.tema);
+      const preferenciasNormalizadas: Preferencias = rawPref
+        ? {
+            ...rawPref,
+            tema: temaNormalizado,
+          }
+        : { ...PREFERENCIAS_PADRAO };
+
+      if (rawPref && (rawPref.tema as unknown) !== temaNormalizado) {
+        const prefWriteTx = db.transaction([STORE_META], 'readwrite');
+        prefWriteTx.objectStore(STORE_META).put({
+          key: 'preferencias',
+          value: preferenciasNormalizadas,
+        });
+        await transactionComplete(prefWriteTx);
+      }
+
       return {
         curso: cursoNormalizado,
-        preferencias: prefRecord?.value ?? { ...PREFERENCIAS_PADRAO },
+        preferencias: preferenciasNormalizadas,
         semestres: semestresLista,
         materias: materiasLista,
         matrizCurricular,
@@ -254,24 +276,141 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
   }
 
   async function salvarOnboarding(input: OnboardingInput): Promise<SemestraState> {
+    const agoraIso = new Date().toISOString();
+    const analiseMatriz = input.matrizCurricularJson?.trim()
+      ? analisarJsonMatrizCurricular(input.matrizCurricularJson, [], agoraIso)
+      : null;
+
+    if (analiseMatriz && (!analiseMatriz.valido || !analiseMatriz.matriz)) {
+      throw new Error(analiseMatriz.erros[0] ?? 'JSON da Matriz Curricular inválido.');
+    }
+
+    const metadados = analiseMatriz?.cursoMetadados;
+    const limiteFaltas =
+      typeof input.limiteFaltasPercentual === 'number' &&
+      Number.isFinite(input.limiteFaltasPercentual) &&
+      input.limiteFaltasPercentual > 0 &&
+      input.limiteFaltasPercentual <= 100
+        ? input.limiteFaltasPercentual
+        : 25;
+
+    const mediaDireta =
+      typeof input.regrasAprovacao?.mediaDireta === 'number' &&
+      Number.isFinite(input.regrasAprovacao.mediaDireta)
+        ? input.regrasAprovacao.mediaDireta
+        : REGRAS_APROVACAO_PADRAO.mediaDireta;
+    const faixaVsMin =
+      typeof input.regrasAprovacao?.faixaVsMin === 'number' &&
+      Number.isFinite(input.regrasAprovacao.faixaVsMin)
+        ? input.regrasAprovacao.faixaVsMin
+        : REGRAS_APROVACAO_PADRAO.faixaVsMin;
+    const notaMinimaVs =
+      typeof input.regrasAprovacao?.notaMinimaVs === 'number' &&
+      Number.isFinite(input.regrasAprovacao.notaMinimaVs)
+        ? input.regrasAprovacao.notaMinimaVs
+        : mediaDireta;
+
+    const cargaHorariaTotal =
+      metadados?.cargaHorariaTotal ??
+      (typeof input.cargaHorariaTotal === 'number' &&
+      Number.isFinite(input.cargaHorariaTotal) &&
+      input.cargaHorariaTotal > 0
+        ? input.cargaHorariaTotal
+        : 3200);
+
+    const metaHorasComplementares =
+      metadados?.metaHorasComplementares ??
+      (typeof input.metaHorasComplementares === 'number' &&
+      Number.isFinite(input.metaHorasComplementares) &&
+      input.metaHorasComplementares >= 0
+        ? input.metaHorasComplementares
+        : 0);
+
     const curso: Curso = {
       faculdade: input.faculdade.trim(),
-      nome: input.nomeCurso.trim(),
-      cargaHorariaTotal: input.cargaHorariaTotal,
-      metaHorasComplementares: 0,
-      limiteFaltasPercentual: 25,
-      regrasAprovacao: { ...REGRAS_APROVACAO_PADRAO },
+      nome: metadados?.nome ?? (input.nomeCurso.trim() || 'Meu Curso'),
+      cargaHorariaTotal,
+      metaHorasComplementares,
+      limiteFaltasPercentual: limiteFaltas,
+      regrasAprovacao: {
+        mediaDireta,
+        faixaVsMin,
+        notaMinimaVs,
+      },
     };
 
+    const semestreNomeLimpo = input.semestreNome.trim();
+    const datasInferidas = inferirDatasPorNomeSemestre(semestreNomeLimpo);
     const semestre: Semestre = {
       id: gerarId('sem'),
-      nome: input.semestreNome.trim(),
-      dataInicio: input.semestreInicio,
-      dataFim: input.semestreFim,
+      nome: semestreNomeLimpo,
+      dataInicio: input.semestreInicio?.trim() || datasInferidas.dataInicio,
+      dataFim: input.semestreFim?.trim() || datasInferidas.dataFim,
       ativo: true,
       arquivado: false,
-      criadoEm: new Date().toISOString(),
+      criadoEm: agoraIso,
     };
+
+    const semestresParaSalvar: Semestre[] = [semestre];
+    const materiasParaSalvar: Materia[] = [];
+    const matrizImportada = analiseMatriz?.matriz ?? null;
+
+    if (matrizImportada) {
+      const matriculadosSet = new Set(input.itensMatrizMatriculadosIds ?? []);
+      const dispensadosSet = new Set(
+        (input.itensMatrizDispensadosIds ?? []).filter((id) => !matriculadosSet.has(id)),
+      );
+
+      const criarMateriaDoItemMatriz = (
+        item: ItemMatriz,
+        semestreId: string,
+        situacao: 'Em curso' | 'Dispensado',
+      ): Materia => ({
+        id: gerarId('mat'),
+        semestreId,
+        itemMatrizId: item.id,
+        nome: item.nome,
+        icone: 'menu_book',
+        cargaHoraria: item.cargaHoraria,
+        limiteFaltasPercentual: limiteFaltas,
+        modoMedia: 'simples',
+        situacao,
+        ...(situacao === 'Dispensado' ? { notaFinal: null } : {}),
+        encontros: [],
+        avaliacoes: [],
+        trabalhos: [],
+        faltas: [],
+        tarefas: [],
+      });
+
+      for (const item of matrizImportada.itens) {
+        if (!matriculadosSet.has(item.id)) continue;
+        materiasParaSalvar.push(criarMateriaDoItemMatriz(item, semestre.id, 'Em curso'));
+      }
+
+      const itensDispensados = matrizImportada.itens.filter((item) =>
+        dispensadosSet.has(item.id),
+      );
+      if (itensDispensados.length > 0) {
+        const datasHistorico = inferirDatasPorNomeSemestre('Histórico anterior');
+        const semestreAnterior: Semestre = {
+          id: gerarId('sem'),
+          nome: 'Histórico anterior',
+          dataInicio: datasHistorico.dataInicio,
+          dataFim: datasHistorico.dataFim,
+          ativo: false,
+          arquivado: true,
+          criadoEm: agoraIso,
+        };
+        semestresParaSalvar.push(semestreAnterior);
+
+        for (const item of itensDispensados) {
+          materiasParaSalvar.push(
+            criarMateriaDoItemMatriz(item, semestreAnterior.id, 'Dispensado'),
+          );
+        }
+      }
+    }
 
     const estadoAtual = await carregarEstado();
     const preferencias: Preferencias = {
@@ -280,13 +419,28 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     };
 
     await withDb(async (db) => {
-      const tx = db.transaction([STORE_META, STORE_SEMESTRES], 'readwrite');
+      const stores =
+        materiasParaSalvar.length > 0
+          ? [STORE_META, STORE_SEMESTRES, STORE_MATERIAS]
+          : [STORE_META, STORE_SEMESTRES];
+      const tx = db.transaction(stores, 'readwrite');
       const metaStore = tx.objectStore(STORE_META);
       const semestresStore = tx.objectStore(STORE_SEMESTRES);
 
       metaStore.put({ key: 'curso', value: curso });
       metaStore.put({ key: 'preferencias', value: preferencias });
-      semestresStore.put(semestre);
+      if (matrizImportada) {
+        metaStore.put({ key: 'matrizCurricular', value: matrizImportada });
+      }
+      for (const s of semestresParaSalvar) {
+        semestresStore.put(s);
+      }
+      if (materiasParaSalvar.length > 0) {
+        const materiasStore = tx.objectStore(STORE_MATERIAS);
+        for (const materia of materiasParaSalvar) {
+          materiasStore.put(materia);
+        }
+      }
 
       await transactionComplete(tx);
     });
@@ -587,6 +741,7 @@ export function createSemestraRepository(options?: IndexedDbOptions): SemestraRe
     const novasPreferencias: Preferencias = {
       ...estadoAtual.preferencias,
       ...parcial,
+      tema: normalizarTemaPreferencia(parcial.tema ?? estadoAtual.preferencias.tema),
     };
 
     await withDb(async (db) => {

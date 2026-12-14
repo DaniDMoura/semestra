@@ -1,16 +1,20 @@
-const CACHE_NAME = 'semestra-offline-v2';
+const CACHE_NAME = 'semestra-offline-v3';
 
 const APP_SHELL_URLS = [
   '/',
   '/grade',
+  '/curso',
   '/historico',
   '/ajustes',
   '/materias/nova',
   '/semestres/fechar',
   '/manifest.webmanifest',
-  '/icons/icon.svg',
+  '/favicon.ico',
+  '/icons/favicon-32.png',
+  '/icons/apple-touch-icon.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/icon-512-maskable.png',
 ];
 
 self.addEventListener('install', (event) => {

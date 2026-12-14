@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
-import { calcularProgressoComplementares } from '@/domain/calculations';
+import { calcularProgressoComplementares, calcularProgressoCurso } from '@/domain/calculations';
 import { formatarDataDDMMYYYY, formatarHoras } from '@/domain/formatters';
 import {
   AtividadeComplementar,
@@ -33,6 +33,7 @@ export function HorasComplementaresPanel() {
   } = useSemestra();
 
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<FiltroCategoria>('Todas');
+  const [termoBusca, setTermoBusca] = useState('');
   const [modalAberto, setModalAberto] = useState(false);
   const [atividadeEditando, setAtividadeEditando] = useState<AtividadeComplementar | null>(null);
 
@@ -46,6 +47,11 @@ export function HorasComplementaresPanel() {
     [state.curso, state.atividadesComplementares],
   );
 
+  const progressoCurso = useMemo(
+    () => calcularProgressoCurso(state.curso, state.materias, state.atividadesComplementares),
+    [state.curso, state.materias, state.atividadesComplementares],
+  );
+
   const atividadesOrdenadas = useMemo(() => {
     return [...state.atividadesComplementares].sort((a, b) => {
       const dataA = a.data ?? '';
@@ -56,9 +62,17 @@ export function HorasComplementaresPanel() {
   }, [state.atividadesComplementares]);
 
   const atividadesFiltradas = useMemo(() => {
-    if (categoriaSelecionada === 'Todas') return atividadesOrdenadas;
-    return atividadesOrdenadas.filter((item) => item.categoria === categoriaSelecionada);
-  }, [atividadesOrdenadas, categoriaSelecionada]);
+    const busca = termoBusca.trim().toLowerCase();
+    return atividadesOrdenadas.filter((item) => {
+      if (categoriaSelecionada !== 'Todas' && item.categoria !== categoriaSelecionada) {
+        return false;
+      }
+      if (!busca) return true;
+      const titulo = item.titulo.toLowerCase();
+      const obs = (item.observacao ?? '').toLowerCase();
+      return titulo.includes(busca) || obs.includes(busca);
+    });
+  }, [atividadesOrdenadas, categoriaSelecionada, termoBusca]);
 
   function abrirEdicaoMeta() {
     setMetaInput(String(state.curso?.metaHorasComplementares ?? 0));
@@ -117,7 +131,7 @@ export function HorasComplementaresPanel() {
       }
       return 'Meta atingida · somadas ao progresso total do curso';
     }
-    return `Faltam ${formatarHoras(progresso.horasFaltantes)} · somadas ao progresso total do curso`;
+    return `faltam ${formatarHoras(progresso.horasFaltantes)} · somadas ao progresso total do curso`;
   }, [progresso]);
 
   return (
@@ -133,21 +147,14 @@ export function HorasComplementaresPanel() {
           aria-label="Resumo de horas complementares"
           className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-label-sm text-blue-light">
+          <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1">
+            <span className="font-label text-label-sm text-blue-light order-1">
               meta de horas complementares
             </span>
-            <button
-              type="button"
-              onClick={abrirEdicaoMeta}
-              className="font-label text-label-sm text-blue-tint hover:underline shrink-0"
-            >
-              editar meta
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <div className="flex items-baseline gap-1.5">
+            <span className="justify-self-end rounded-full bg-blue-tint text-navy px-2.5 py-0.5 font-metric tabular-nums text-label-sm shrink-0 order-2 lg:order-4">
+              {progresso.percentualConcluido}%
+            </span>
+            <div className="flex items-baseline gap-1.5 pt-1 order-3">
               <span className="font-metric tabular-nums text-metric-xl-mobile lg:text-metric-xl text-on-navy">
                 {formatarHoras(progresso.horasRegistradas)}
               </span>
@@ -155,10 +162,13 @@ export function HorasComplementaresPanel() {
                 / {formatarHoras(progresso.metaHoras)}
               </span>
             </div>
-
-            <span className="rounded-full bg-blue-tint text-navy px-2.5 py-1 font-label text-label-sm shrink-0">
-              {progresso.percentualConcluido}%
-            </span>
+            <button
+              type="button"
+              onClick={abrirEdicaoMeta}
+              className="justify-self-end font-label text-label-sm text-blue-tint hover:underline shrink-0 order-4 lg:order-2"
+            >
+              editar meta
+            </button>
           </div>
 
           <div
@@ -178,6 +188,22 @@ export function HorasComplementaresPanel() {
           </div>
 
           <p className="font-body text-body-sm text-blue-light">{textoResumoMeta}</p>
+
+          {progresso.metaHoras === 0 && !editandoMeta && (
+            <div className="rounded-xl bg-blue-deep p-gutter-md flex flex-col gap-gutter-sm">
+              <p className="font-body text-body-sm text-blue-tint">
+                Meta em 0h: atividades cadastradas só entram na integralização do curso depois que
+                você informar a meta exigida.
+              </p>
+              <button
+                type="button"
+                onClick={abrirEdicaoMeta}
+                className="self-start rounded-full bg-offwhite text-on-offwhite px-4 py-2 font-label text-label-sm hover:bg-white transition-colors duration-state-change ease-state-change"
+              >
+                Definir meta
+              </button>
+            </div>
+          )}
 
           {editandoMeta && (
             <form
@@ -217,7 +243,7 @@ export function HorasComplementaresPanel() {
                 </button>
               </div>
               {erroMeta && (
-                <p role="alert" className="font-body text-body-sm text-dark-error">
+                <p role="alert" className="font-body text-body-sm text-danger">
                   {erroMeta}
                 </p>
               )}
@@ -226,14 +252,14 @@ export function HorasComplementaresPanel() {
         </section>
 
         {/* Card compacto de impacto no curso */}
-        <section className="hidden lg:flex rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex-col gap-1.5">
+        <section className="hidden lg:flex rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-lg flex-col gap-1.5">
           <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
             impacto no curso
           </h2>
           <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
             {progresso.metaHoras > 0
-              ? `até ${formatarHoras(progresso.metaHoras)} complementares somam ao progresso total do curso.`
-              : 'defina uma meta para contabilizar horas complementares na integralização do curso.'}
+              ? `até ${formatarHoras(progresso.metaHoras)} complementares somam ao progresso total (${formatarHoras(progressoCurso.horasMaterias)} matérias + ${formatarHoras(progressoCurso.horasComplementaresContabilizadas)} complementares).`
+              : 'defina uma meta para que suas horas registradas somem na integralização do curso.'}
           </p>
         </section>
 
@@ -250,17 +276,32 @@ export function HorasComplementaresPanel() {
 
       {/* Coluna Direita / Abaixo: Filtros e Lista de Atividades */}
       <div className="lg:col-span-8 flex flex-col gap-gutter-md min-w-0">
-        <header className="flex items-center justify-between gap-gutter-sm px-1">
-          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+        <header className="flex items-center justify-between gap-gutter-md px-1">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas shrink-0">
             atividades registradas · {atividadesOrdenadas.length}{' '}
             {atividadesOrdenadas.length === 1 ? 'item' : 'itens'}
           </h2>
+
+          <div className="hidden lg:flex items-center gap-2 w-64 shrink-0 rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal px-3.5 py-1.5">
+            <MaterialIcon
+              name="search"
+              className="text-[16px] text-offwhite-muted dark:text-on-canvas-muted shrink-0"
+            />
+            <input
+              type="search"
+              value={termoBusca}
+              onChange={(e) => setTermoBusca(e.target.value)}
+              placeholder="buscar atividade..."
+              aria-label="Buscar atividade complementar"
+              className="w-full bg-transparent font-body text-body-sm text-on-offwhite dark:text-on-charcoal placeholder:text-offwhite-muted dark:placeholder:text-on-canvas-muted focus:outline-none"
+            />
+          </div>
         </header>
 
         <div
           role="group"
           aria-label="Filtrar atividades por categoria"
-          className="flex items-center gap-1.5 flex-wrap"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0"
         >
           {(['Todas', ...CATEGORIAS_ATIVIDADE_COMPLEMENTAR] as FiltroCategoria[]).map((cat) => {
             const ativo = categoriaSelecionada === cat;
@@ -270,10 +311,10 @@ export function HorasComplementaresPanel() {
                 type="button"
                 aria-pressed={ativo}
                 onClick={() => setCategoriaSelecionada(cat)}
-                className={`rounded-full px-3 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change ${
+                className={`shrink-0 rounded-full px-3 py-1.5 font-label text-label-sm lowercase transition-colors duration-state-change ease-state-change ${
                   ativo
                     ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
-                    : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas'
+                    : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-canvas-muted dark:hover:bg-charcoal-elevated dark:hover:text-on-canvas'
                 }`}
               >
                 {cat}
@@ -283,88 +324,119 @@ export function HorasComplementaresPanel() {
         </div>
 
         {atividadesOrdenadas.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl">
-            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+          <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-xl flex flex-col gap-gutter-sm">
+            <h3 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
               Nenhuma atividade complementar registrada ainda.
+            </h3>
+            <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+              Registre extensão, monitoria, iniciação científica, eventos ou cursos livres. Cada
+              hora registrada conta imediatamente para sua meta.
             </p>
           </div>
         ) : atividadesFiltradas.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl">
+          <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-xl flex flex-col items-start gap-gutter-sm">
             <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
-              Nenhuma atividade registrada na categoria {categoriaSelecionada}.
+              {termoBusca.trim()
+                ? 'Nenhuma atividade encontrada para a busca informada.'
+                : `Nenhuma atividade registrada na categoria ${categoriaSelecionada}.`}
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategoriaSelecionada('Todas');
+                setTermoBusca('');
+              }}
+              className="font-label text-label-sm text-navy dark:text-blue-tint underline"
+            >
+              Mostrar todas as categorias
+            </button>
           </div>
         ) : (
-          <ul className="flex flex-col gap-gutter-sm">
+          <ul
+            aria-label="Atividades complementares registradas"
+            className="grid grid-cols-2 gap-gutter-sm"
+          >
             {atividadesFiltradas.map((atividade) => {
-              const urlCertificado = atividade.linkCertificado
+              const urlComprovante = atividade.linkCertificado
                 ? normalizarUrlExterna(atividade.linkCertificado)
                 : null;
               return (
                 <li
                   key={atividade.id}
-                  className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm"
+                  onClick={() => abrirEdicaoAtividade(atividade)}
+                  className="cursor-pointer rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm hover:border-navy/40 dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
                 >
-                  <div className="flex items-start justify-between gap-gutter-md">
-                    <div className="flex flex-col gap-1.5 min-w-0">
-                      <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
-                        {atividade.titulo}
+                  <div className="flex flex-col gap-gutter-sm">
+                    <div className="flex items-center justify-between gap-gutter-xs">
+                      <span className="rounded-full bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-label text-label-sm truncate">
+                        {atividade.categoria}
                       </span>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="rounded-full bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-label text-label-sm">
-                          {atividade.categoria}
-                        </span>
-                        {atividade.data && (
-                          <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                            {formatarDataDDMMYYYY(atividade.data)}
-                          </span>
-                        )}
-                        {urlCertificado && (
-                          <a
-                            href={urlCertificado}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-label text-label-sm text-navy dark:text-blue-light hover:underline"
-                          >
-                            <MaterialIcon name="open_in_new" className="text-[14px]" />
-                            <span>Certificado</span>
-                          </a>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="font-metric tabular-nums text-metric-lg text-navy dark:text-blue-tint">
+                      <span className="font-metric tabular-nums text-title-lg lg:text-metric-lg text-navy dark:text-blue-tint shrink-0">
                         {formatarHoras(atividade.horas)}
                       </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirEdicaoAtividade(atividade)}
-                          aria-label={`Editar ${atividade.titulo}`}
-                          title="Editar atividade"
-                          className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
-                        >
-                          <MaterialIcon name="edit" className="text-[16px]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleExcluirAtividade(atividade.id)}
-                          aria-label={`Excluir ${atividade.titulo}`}
-                          title="Excluir atividade"
-                          className="w-8 h-8 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
-                        >
-                          <MaterialIcon name="delete" className="text-[16px]" />
-                        </button>
-                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <span className="font-title text-label-lg lg:text-title-md text-on-offwhite dark:text-on-charcoal">
+                        {atividade.titulo}
+                      </span>
+                      {atividade.observacao && (
+                        <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted line-clamp-2">
+                          {atividade.observacao}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  {atividade.observacao && (
-                    <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted border-t border-outline-light dark:border-outline-dark pt-gutter-sm">
-                      {atividade.observacao}
-                    </p>
-                  )}
+                  <div className="flex items-center justify-between gap-gutter-xs pt-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {atividade.data && (
+                        <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted truncate">
+                          {formatarDataDDMMYYYY(atividade.data)}
+                        </span>
+                      )}
+                      {urlComprovante && (
+                        <a
+                          href={urlComprovante}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Abrir comprovante"
+                          title="Abrir comprovante"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center justify-center text-navy dark:text-blue-light hover:text-blue-mid dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change shrink-0"
+                        >
+                          <MaterialIcon name="open_in_new" className="text-[14px]" />
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="hidden lg:flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          abrirEdicaoAtividade(atividade);
+                        }}
+                        aria-label={`Editar ${atividade.titulo}`}
+                        title="Editar atividade"
+                        className="w-7 h-7 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:text-navy dark:hover:text-on-canvas transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="edit" className="text-[15px]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleExcluirAtividade(atividade.id);
+                        }}
+                        aria-label={`Excluir ${atividade.titulo}`}
+                        title="Excluir atividade"
+                        className="w-7 h-7 rounded-full bg-offwhite dark:bg-charcoal-elevated text-offwhite-muted dark:text-on-canvas-muted flex items-center justify-center hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="delete" className="text-[15px]" />
+                      </button>
+                    </div>
+                  </div>
                 </li>
               );
             })}
@@ -380,6 +452,7 @@ export function HorasComplementaresPanel() {
           setAtividadeEditando(null);
         }}
         onSalvar={handleSalvarAtividade}
+        onExcluir={handleExcluirAtividade}
       />
     </section>
   );

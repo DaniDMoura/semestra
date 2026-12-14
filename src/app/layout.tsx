@@ -6,9 +6,13 @@ import { AppShell } from '@/components/AppShell';
 import { MotionProvider } from '@/components/MotionProvider';
 import { PwaRegistrar } from '@/components/PwaRegistrar';
 import { loadReleasesData } from '@/lib/releases-server';
+import { APP_TITLE, APP_TITLE_TEMPLATE } from '@/lib/page-title';
 
 export const metadata: Metadata = {
-  title: 'Semestra — Planejador Acadêmico',
+  title: {
+    default: APP_TITLE,
+    template: APP_TITLE_TEMPLATE,
+  },
   description:
     'Planejador acadêmico 100% local-first para acompanhar progresso do Curso, CR, Faltas, Avaliações, Grade Semanal e Agenda.',
   manifest: '/manifest.webmanifest',
@@ -19,27 +23,30 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
-    apple: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0B0B0D',
+  themeColor: '#0A291E', // conventions-ignore
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var tema = window.localStorage.getItem('semestra:tema') || 'dark';
+    var raw = window.localStorage.getItem('semestra:tema');
+    var tema = raw === 'light' ? 'light' : 'dark';
+    if (raw === 'system') {
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      tema = prefersLight ? 'light' : 'dark';
+      window.localStorage.setItem('semestra:tema', tema);
+    }
     var root = document.documentElement;
     if (tema === 'dark') {
-      root.classList.add('dark');
-    } else if (tema === 'light') {
-      root.classList.remove('dark');
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');

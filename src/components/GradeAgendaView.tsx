@@ -1,13 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
-import {
-  agruparItensAgenda,
-  construirGradeSemanal,
-  construirItensAgenda,
-} from '@/domain/agenda';
+import { construirAgendaBento, construirGradeSemanal } from '@/domain/agenda';
 import { formatarDataDDMM, formatarHoras } from '@/domain/formatters';
 import {
   BlocoSelecionado,
@@ -15,6 +10,8 @@ import {
   ToastFalta,
 } from './GradeSemanalSection';
 import { AgendaSection } from './AgendaSection';
+import { DesktopHeaderSlot } from './AppShell';
+import { SegmentedTabs } from './SegmentedTabs';
 
 type AbaGradeAgenda = 'grade' | 'agenda';
 
@@ -23,11 +20,6 @@ interface GradeAgendaViewProps {
   abaInicial?: AbaGradeAgenda;
   abrirNovaTarefaInicial?: boolean;
 }
-
-const TAB_PANEL_TRANSITION = {
-  duration: 0.18,
-  ease: [0.2, 0, 0, 1] as const,
-};
 
 export function GradeAgendaView({
   dataReferencia,
@@ -66,23 +58,9 @@ export function GradeAgendaView({
     [gradeSemanal],
   );
 
-  const itensAgenda = useMemo(
-    () => construirItensAgenda(state.materias, semestreAtivo?.id),
-    [state.materias, semestreAtivo?.id],
-  );
-
-  const gruposAgenda = useMemo(
-    () => agruparItensAgenda(itensAgenda, hoje),
-    [itensAgenda, hoje],
-  );
-
-  const proximasEntregas = useMemo(
-    () => [
-      ...gruposAgenda.estaSemana,
-      ...gruposAgenda.proximaSemana,
-      ...gruposAgenda.depois,
-    ],
-    [gruposAgenda],
+  const agendaBento = useMemo(
+    () => construirAgendaBento(state.materias, semestreAtivo?.id, hoje),
+    [state.materias, semestreAtivo?.id, hoje],
   );
 
   if (loading) {
@@ -114,106 +92,76 @@ export function GradeAgendaView({
 
   return (
     <div className="flex flex-col gap-gutter-sm">
-      {/* Segmented Pill Switcher + Desktop Weekly Summary Pill */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-        <div
-          role="tablist"
-          aria-label="Visualização de Grade e Agenda"
-          className="grid grid-cols-2 lg:w-72 p-1 rounded-full bg-offwhite dark:bg-charcoal"
-        >
-          {(
-            [
-              { id: 'grade', label: 'grade semanal' },
-              { id: 'agenda', label: 'agenda' },
-            ] as const
-          ).map((tab) => {
-            const ativa = abaAtiva === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={ativa}
-                aria-controls={`panel-${tab.id}`}
-                onClick={() => setAbaAtiva(tab.id)}
-                className={`relative rounded-full py-2.5 px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
-                  ativa
-                    ? 'text-on-navy dark:text-on-offwhite'
-                    : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
-                }`}
-              >
-                {ativa && (
-                  <motion.span
-                    layoutId="grade-agenda-tab-indicator"
-                    transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <span className="hidden lg:inline-flex items-center rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-navy dark:text-blue-light px-4 py-2 font-label text-label-sm font-metric tabular-nums">
+      {/* Desktop Inline Summary Pill projected into AppShell header */}
+      <DesktopHeaderSlot>
+        <span className="inline-flex items-center rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-navy dark:text-on-charcoal px-4 py-2 font-label text-label-sm font-metric tabular-nums whitespace-nowrap">
           {totalEncontrosSemana}{' '}
           {totalEncontrosSemana === 1 ? 'encontro semanal' : 'encontros semanais'} ·{' '}
           {materiasAtivas.length}{' '}
           {materiasAtivas.length === 1 ? 'matéria' : 'matérias'}
         </span>
-      </div>
+      </DesktopHeaderSlot>
 
-      {/* Tab Panels with subtle motion transitions */}
-      <AnimatePresence mode="wait" initial={false}>
-        {abaAtiva === 'grade' ? (
-          <motion.div
-            key="panel-grade"
-            id="panel-grade"
-            role="tabpanel"
-            aria-labelledby="tab-grade"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={TAB_PANEL_TRANSITION}
-          >
-            <GradeSemanalSection
-              gradeSemanal={gradeSemanal}
-              proximasEntregas={proximasEntregas}
-              blocoSelecionado={blocoSelecionado}
-              toastFalta={toastFalta}
-              onSelecionarBloco={setBlocoSelecionado}
-              onMarcarFaltaNoBloco={handleMarcarFaltaNoBloco}
-              onDesfazerFalta={handleDesfazerFalta}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="panel-agenda"
-            id="panel-agenda"
-            role="tabpanel"
-            aria-labelledby="tab-agenda"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={TAB_PANEL_TRANSITION}
-          >
-            <AgendaSection
-              hoje={hoje}
-              semestreAtivo={semestreAtivo}
-              materias={state.materias}
-              materiasAtivas={materiasAtivas}
-              itensAgenda={itensAgenda}
-              gruposAgenda={gruposAgenda}
-              abrirNovaTarefaInicial={abrirNovaTarefaInicial}
-              onAdicionarTarefa={adicionarTarefa}
-              onAlternarTarefa={alternarTarefa}
-              onExcluirTarefa={excluirTarefa}
-              onSalvarAvaliacao={salvarAvaliacao}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Mobile Segmented Pill Switcher */}
+      <SegmentedTabs
+        ariaLabel="Visualização de Grade e Agenda"
+        value={abaAtiva}
+        onChange={setAbaAtiva}
+        layoutId="grade-agenda-tab-indicator"
+        className="w-full lg:hidden"
+        tabs={[
+          {
+            id: 'grade',
+            label: 'grade semanal',
+            buttonId: 'tab-grade',
+            controlsId: 'panel-grade',
+          },
+          {
+            id: 'agenda',
+            label: 'agenda',
+            buttonId: 'tab-agenda',
+            controlsId: 'panel-agenda',
+          },
+        ]}
+      />
+
+      {/* Responsive Bento Split: Tabbed on Mobile, 8/4 Side-by-Side on Desktop */}
+      <div className="lg:grid lg:grid-cols-12 lg:gap-gutter-xl lg:items-start">
+        <div
+          id="panel-grade"
+          role="tabpanel"
+          aria-labelledby="tab-grade"
+          className={`lg:col-span-8 ${abaAtiva === 'grade' ? 'block' : 'hidden lg:block'}`}
+        >
+          <GradeSemanalSection
+            gradeSemanal={gradeSemanal}
+            materiasAtivas={materiasAtivas}
+            totalEncontrosSemana={totalEncontrosSemana}
+            blocoSelecionado={blocoSelecionado}
+            toastFalta={toastFalta}
+            onSelecionarBloco={setBlocoSelecionado}
+            onMarcarFaltaNoBloco={handleMarcarFaltaNoBloco}
+            onDesfazerFalta={handleDesfazerFalta}
+          />
+        </div>
+
+        <div
+          id="panel-agenda"
+          role="tabpanel"
+          aria-labelledby="tab-agenda"
+          className={`lg:col-span-4 ${abaAtiva === 'agenda' ? 'block' : 'hidden lg:block'}`}
+        >
+          <AgendaSection
+            agendaBento={agendaBento}
+            materiasAtivas={materiasAtivas}
+            abrirNovaTarefaInicial={abrirNovaTarefaInicial}
+            onAdicionarTarefa={adicionarTarefa}
+            onAlternarTarefa={alternarTarefa}
+            onExcluirTarefa={excluirTarefa}
+            onSalvarAvaliacao={salvarAvaliacao}
+          />
+        </div>
+      </div>
     </div>
   );
 }

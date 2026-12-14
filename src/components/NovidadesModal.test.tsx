@@ -102,12 +102,10 @@ describe('Experiência de Novidades (Releases) no App', () => {
       </SemestraProvider>,
     );
 
-    expect(
-      await screen.findByText(/Seu semestre sob controle, sem planilhas/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Seu semestre sem surpresas/i)).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /Novidades/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Pular por agora/i }));
+    await user.click(screen.getByRole('button', { name: /explorar demonstração/i }));
 
     expect(await screen.findByText('Conteúdo principal')).toBeInTheDocument();
     await waitFor(() => {
@@ -134,7 +132,8 @@ describe('Experiência de Novidades (Releases) no App', () => {
       </SemestraProvider>,
     );
 
-    expect(await screen.findByText(/v1\.2\.0 PWA · Armazenamento local/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^v1\.2 PWA$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^v1\.2\.0$/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /Novidades|Histórico de versões/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Ver novidades/i }));

@@ -1,6 +1,5 @@
-import { DIAS_SEMANA_OPTIONS } from './formatters';
-import { formatarDataIsoLocal } from './formatters';
-import { DiaSemana, Encontro, IconeMateria, Materia, Semestre } from './types';
+import { DIAS_SEMANA_OPTIONS, formatarDataIsoLocal } from './formatters';
+import { Encontro, IconeMateria, Materia, DiaSemana } from './types';
 
 export interface BlocoGrade {
   materia: Materia;
@@ -52,32 +51,17 @@ export interface GruposAgenda {
   depois: ItemAgenda[];
 }
 
-export interface DiaCalendarioMensal {
-  dataISO: string;
-  dia: number;
-  pertenceAoMes: boolean;
-  ehHoje: boolean;
-  temEncontro: boolean;
-  temAvaliacao: boolean;
-  temTrabalho: boolean;
-  temTarefa: boolean;
-  encontrosDoDia: BlocoGrade[];
+export interface GradeSemanalBento {
+  diaHoje: DiaGradeSemanal | null;
+  paresDias: [DiaGradeSemanal, DiaGradeSemanal][];
+  diaSolo: DiaGradeSemanal | null;
 }
 
-export const NOMES_MESES_PT_BR = [
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
-] as const;
+export interface AgendaBento {
+  proximaAvaliacao: ItemAgenda | null;
+  proximosItens: ItemAgenda[];
+  totalEventos: number;
+}
 
 export { formatarDataIsoLocal as toLocalDateISO } from './formatters';
 
@@ -328,86 +312,55 @@ export function agruparItensAgenda(
   };
 }
 
-export function construirCalendarioMensal(
-  ano: number,
-  mes: number,
+export function organizarGradeBento(gradeSemanal: DiaGradeSemanal[]): GradeSemanalBento {
+  const diaHoje = gradeSemanal.find((dia) => dia.ehHoje) ?? null;
+  const restantes = diaHoje
+    ? gradeSemanal.filter((dia) => dia.diaSemana !== diaHoje.diaSemana)
+    : gradeSemanal;
+
+  const paresDias: [DiaGradeSemanal, DiaGradeSemanal][] = [];
+  for (let i = 0; i + 1 < restantes.length; i += 2) {
+    paresDias.push([restantes[i], restantes[i + 1]]);
+  }
+
+  const diaSolo = restantes.length % 2 === 1 ? restantes[restantes.length - 1] : null;
+
+  return {
+    diaHoje,
+    paresDias,
+    diaSolo,
+  };
+}
+
+export function construirAgendaBento(
   materias: Materia[],
-  semestreAtivo: Semestre | null,
+  semestreId: string | null | undefined,
   referencia: Date = new Date(),
-): DiaCalendarioMensal[] {
-  const materiasSemestre = semestreAtivo
-    ? materias.filter((m) => m.semestreId === semestreAtivo.id)
-    : [];
-
+): AgendaBento {
   const hojeISO = formatarDataIsoLocal(referencia);
-  const primeiroDiaMes = new Date(ano, mes, 1);
-  const ultimoDiaMes = new Date(ano, mes + 1, 0);
+  const todosItens = construirItensAgenda(materias, semestreId);
 
-  // Grid inicia no Domingo da semana do dia 1 e termina no Sábado da semana do último dia
-  const inicioGrid = addDays(primeiroDiaMes, -primeiroDiaMes.getDay());
-  const fimGrid = addDays(ultimoDiaMes, 6 - ultimoDiaMes.getDay());
+  const futuros = ordenarItensAgenda(
+    todosItens.filter((item) => {
+      if (!item.data) {
+        return item.tipo === 'tarefa';
+      }
+      return item.data >= hojeISO;
+    }),
+  );
 
-  // Pré-indexa datas de avaliações, trabalhos e tarefas
-  const datasAvaliacao = new Set<string>();
-  const datasTrabalho = new Set<string>();
-  const datasTarefa = new Set<string>();
-  const encontrosPorDia = new Map<DiaSemana, BlocoGrade[]>();
+  const destaqueAvaliacao =
+    futuros.find((item) => item.tipo === 'avaliacao' && Boolean(item.data)) ??
+    futuros.find((item) => item.tipo === 'trabalho' && Boolean(item.data)) ??
+    null;
 
-  for (const materia of materiasSemestre) {
-    for (const av of materia.avaliacoes) {
-      if (av.data) datasAvaliacao.add(av.data);
-    }
-    for (const trab of materia.trabalhos) {
-      if (trab.data) datasTrabalho.add(trab.data);
-    }
-    for (const tar of materia.tarefas) {
-      if (tar.data) datasTarefa.add(tar.data);
-    }
-    for (const enc of materia.encontros) {
-      const lista = encontrosPorDia.get(enc.diaSemana) ?? [];
-      lista.push({
-        materia,
-        encontro: enc,
-        localExibicao: enc.local?.trim() || materia.sala?.trim() || 'Local não definido',
-      });
-      encontrosPorDia.set(enc.diaSemana, lista);
-    }
-  }
+  const proximosItens = destaqueAvaliacao
+    ? futuros.filter((item) => item.id !== destaqueAvaliacao.id)
+    : futuros;
 
-  for (const [dia, blocos] of encontrosPorDia.entries()) {
-    encontrosPorDia.set(dia, ordenarBlocos(blocos));
-  }
-
-  const celulas: DiaCalendarioMensal[] = [];
-  let cursor = inicioGrid;
-
-  while (cursor <= fimGrid) {
-    const dataISO = formatarDataIsoLocal(cursor);
-    const jsDay = cursor.getDay();
-    const dentroDoSemestre =
-      !semestreAtivo ||
-      ((!semestreAtivo.dataInicio || dataISO >= semestreAtivo.dataInicio) &&
-        (!semestreAtivo.dataFim || dataISO <= semestreAtivo.dataFim));
-
-    const encontrosDoDia =
-      jsDay >= 1 && jsDay <= 6 && dentroDoSemestre
-        ? (encontrosPorDia.get(jsDay as DiaSemana) ?? [])
-        : [];
-
-    celulas.push({
-      dataISO,
-      dia: cursor.getDate(),
-      pertenceAoMes: cursor.getMonth() === mes && cursor.getFullYear() === ano,
-      ehHoje: dataISO === hojeISO,
-      temEncontro: encontrosDoDia.length > 0,
-      temAvaliacao: datasAvaliacao.has(dataISO),
-      temTrabalho: datasTrabalho.has(dataISO),
-      temTarefa: datasTarefa.has(dataISO),
-      encontrosDoDia,
-    });
-
-    cursor = addDays(cursor, 1);
-  }
-
-  return celulas;
+  return {
+    proximaAvaliacao: destaqueAvaliacao,
+    proximosItens,
+    totalEventos: futuros.length,
+  };
 }

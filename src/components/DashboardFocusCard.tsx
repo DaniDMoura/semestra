@@ -33,108 +33,9 @@ export function DashboardFocusCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24, delay: 0.08, ease: [0.2, 0, 0, 1] }}
-      className="rounded-2xl bg-navy text-on-navy p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg"
+      className="rounded-2xl bg-navy text-on-navy p-gutter-lg lg:p-gutter-xl flex flex-col justify-between gap-gutter-md h-full"
     >
-      {/* Aulas de Hoje */}
-      <section aria-label="Aulas de Hoje" className="flex flex-col gap-gutter-md">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-mid text-on-blue-mid px-3.5 py-1.5">
-            <MaterialIcon name="flare" className="text-[15px] text-blue-tint" />
-            <h2 className="font-label text-label-sm">
-              aulas de hoje ·{' '}
-              <span className="font-metric tabular-nums">
-                {aulasDeHoje.length} {aulasDeHoje.length === 1 ? 'matéria' : 'matérias'}
-              </span>
-            </h2>
-          </div>
-
-          {aulasDeHoje.length > 0 && (
-            <button
-              type="button"
-              disabled={ocupado || encontrosPendentesHoje.length === 0}
-              onClick={onFalteiDiaTodo}
-              className="rounded-full bg-blue-deep text-blue-tint px-3 py-1 font-label text-label-sm hover:bg-blue-mid disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
-            >
-              {encontrosPendentesHoje.length === 0 ? 'dia registrado' : 'faltei o dia todo'}
-            </button>
-          )}
-        </header>
-
-        {aulasDeHoje.length === 0 ? (
-          <div className="rounded-xl bg-blue-deep p-gutter-lg flex flex-col items-center text-center gap-gutter-xs">
-            <MaterialIcon name="event_available" className="text-[26px] text-blue-light" />
-            <p className="font-title text-title-md text-on-blue-deep">
-              Nenhuma aula agendada para hoje.
-            </p>
-            <p className="font-body text-body-sm text-blue-light">
-              Aproveite para revisar conteúdos, adiantar trabalhos ou organizar sua agenda.
-            </p>
-          </div>
-        ) : (
-          <ul className="flex flex-col divide-y divide-blue-mid">
-            {aulasDeHoje.map((aula) => {
-              const faltaRegistrada = encontroJaRegistradoNaData(
-                aula.materia,
-                aula.encontro.id,
-                dataHojeIso,
-              );
-
-              return (
-                <li
-                  key={aula.encontro.id}
-                  data-testid="aula-hoje-item"
-                  className="py-gutter-md first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md"
-                >
-                  <Link
-                    href={`/materias/${aula.materia.id}`}
-                    className="flex items-center gap-gutter-md min-w-0 flex-1 hover:opacity-85 transition-opacity duration-state-change ease-state-change"
-                  >
-                    <div className="w-10 h-10 shrink-0 rounded-full bg-blue-mid flex items-center justify-center text-blue-tint">
-                      <MaterialIcon name={aula.materia.icone} className="text-[20px]" />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-title-md text-on-navy truncate">
-                        {aula.materia.nome}
-                      </span>
-                      <span className="font-body text-body-sm text-blue-light truncate">
-                        <span className="font-metric tabular-nums">
-                          {aula.encontro.horarioInicio}
-                        </span>{' '}
-                        · {aula.localExibicao} ·{' '}
-                        <span className="font-metric tabular-nums">
-                          {formatarHoras(aula.encontro.duracaoHoras)}
-                        </span>
-                      </span>
-                    </div>
-                  </Link>
-
-                  {faltaRegistrada ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full bg-blue-tint text-on-blue-tint px-3 py-1.5 font-label text-label-sm"
-                    >
-                      <MaterialIcon name="check" className="text-[15px]" />
-                      <span>registrada</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={ocupado}
-                      onClick={() => onRegistrarFalta(aula)}
-                      className="shrink-0 rounded-full bg-blue-mid hover:bg-blue-slate text-on-blue-mid px-3.5 py-1.5 font-label text-label-sm disabled:opacity-50 transition-colors duration-state-change ease-state-change"
-                    >
-                      + falta
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {/* Onde focar agora — Blue-Toned Focus Radar Strip */}
+      {/* Onde focar agora — Forest Green Focus Radar Strip (Top of Focus Card per Stitch) */}
       <section
         aria-label="Onde focar agora"
         className="rounded-xl bg-blue-deep p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm"
@@ -144,7 +45,7 @@ export function DashboardFocusCard({
           {alertasFoco.length === 0 ? (
             <span className="font-label text-label-sm text-blue-tint shrink-0">tudo em dia</span>
           ) : (
-            <span className="font-label text-label-sm font-metric tabular-nums text-blue-tint shrink-0">
+            <span className="font-label text-label-sm font-metric tabular-nums text-danger shrink-0">
               {alertasFoco.length} {alertasFoco.length === 1 ? 'alerta' : 'alertas'}
             </span>
           )}
@@ -181,31 +82,17 @@ export function DashboardFocusCard({
                     data-severidade={alerta.severidade}
                     className="flex items-center justify-between gap-gutter-sm group"
                   >
-                    <div className="flex items-start gap-gutter-sm min-w-0">
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-body text-body-md text-on-blue-deep group-hover:text-blue-tint truncate transition-colors duration-state-change ease-state-change">
+                        {alerta.materiaNome}
+                      </span>
                       <span
-                        className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center mt-0.5 ${
-                          ehErro
-                            ? 'bg-dark-error-container text-dark-error'
-                            : 'bg-blue-tint/10 text-blue-tint'
+                        className={`font-body text-body-sm ${
+                          ehErro ? 'text-danger font-medium' : 'text-blue-light'
                         }`}
                       >
-                        <MaterialIcon
-                          name={ehErro ? 'priority_high' : 'warning'}
-                          className="text-[15px]"
-                        />
+                        {alerta.descricao}
                       </span>
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-body text-body-md text-on-blue-deep group-hover:text-blue-tint truncate transition-colors duration-state-change ease-state-change">
-                          {alerta.materiaNome}
-                        </span>
-                        <span
-                          className={`font-body text-body-sm ${
-                            ehErro ? 'text-dark-error font-medium' : 'text-blue-light'
-                          }`}
-                        >
-                          {alerta.descricao}
-                        </span>
-                      </div>
                     </div>
                     <MaterialIcon
                       name="arrow_forward"
@@ -216,6 +103,95 @@ export function DashboardFocusCard({
               );
             })}
           </ul>
+        )}
+      </section>
+
+      {/* Aulas de Hoje */}
+      <section aria-label="Aulas de Hoje" className="flex flex-col gap-gutter-md flex-1 justify-between">
+        {aulasDeHoje.length === 0 ? (
+          <div className="rounded-xl bg-blue-deep p-gutter-lg flex flex-col items-center text-center gap-gutter-xs flex-1 justify-center">
+            <MaterialIcon name="event_available" className="text-[26px] text-blue-light" />
+            <p className="font-title text-title-md text-on-blue-deep">
+              Nenhuma aula agendada para hoje.
+            </p>
+            <p className="font-body text-body-sm text-blue-light">
+              Aproveite para revisar conteúdos, adiantar trabalhos ou organizar sua agenda.
+            </p>
+          </div>
+        ) : (
+          <>
+            <ul
+              className={`grid gap-2 lg:gap-2.5 flex-1 ${
+                aulasDeHoje.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              {aulasDeHoje.map((aula) => {
+                const faltaRegistrada = encontroJaRegistradoNaData(
+                  aula.materia,
+                  aula.encontro.id,
+                  dataHojeIso,
+                );
+
+                return (
+                  <li
+                    key={aula.encontro.id}
+                    data-testid="aula-hoje-item"
+                    className="rounded-xl bg-blue-deep p-3 flex flex-col justify-between gap-3"
+                  >
+                    <Link
+                      href={`/materias/${aula.materia.id}`}
+                      className="flex flex-col gap-1.5 min-w-0 hover:opacity-85 transition-opacity duration-state-change ease-state-change"
+                    >
+                      <div className="w-8 h-8 shrink-0 rounded-full bg-navy flex items-center justify-center text-blue-tint">
+                        <MaterialIcon name={aula.materia.icone} className="text-[18px]" />
+                      </div>
+                      <span className="font-title text-title-md text-on-navy truncate">
+                        {aula.materia.nome}
+                      </span>
+                      <span className="font-body text-body-sm text-blue-light">
+                        <span className="font-metric tabular-nums">
+                          {aula.encontro.horarioInicio}
+                        </span>{' '}
+                        · {aula.localExibicao} ·{' '}
+                        <span className="font-metric tabular-nums">
+                          {formatarHoras(aula.encontro.duracaoHoras)}
+                        </span>
+                      </span>
+                    </Link>
+
+                    {faltaRegistrada ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full inline-flex items-center justify-center gap-1 rounded-full bg-blue-tint text-on-blue-tint px-3 py-1.5 font-label text-label-sm"
+                      >
+                        <MaterialIcon name="check" className="text-[15px]" />
+                        <span>registrada</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={ocupado}
+                        onClick={() => onRegistrarFalta(aula)}
+                        className="w-full rounded-full bg-blue-mid hover:bg-blue-slate text-on-blue-mid px-3 py-1.5 font-label text-label-sm disabled:opacity-50 transition-colors duration-state-change ease-state-change"
+                      >
+                        + falta
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            <button
+              type="button"
+              disabled={ocupado || encontrosPendentesHoje.length === 0}
+              onClick={onFalteiDiaTodo}
+              className="w-full rounded-full bg-blue-deep text-blue-light py-2 px-3 font-label text-label-sm hover:bg-blue-mid disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change text-center"
+            >
+              {encontrosPendentesHoje.length === 0 ? 'dia registrado' : 'faltei o dia todo'}
+            </button>
+          </>
         )}
       </section>
     </motion.div>

@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
 import { obterItensPlanejadosMatriz } from '@/domain/matriz';
+import { resolveDocumentTitle } from '@/lib/page-title';
 import { MaterialIcon } from './MaterialIcon';
 import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
 import { NovidadesModal } from './NovidadesModal';
@@ -58,10 +60,22 @@ function isRotaFluxoDedicado(pathname: string): boolean {
   return /^\/materias\/[^/]+\/editar\/?$/.test(pathname);
 }
 
+const DesktopHeaderSlotContext = createContext<HTMLDivElement | null>(null);
+
+export function DesktopHeaderSlot({ children }: { children: React.ReactNode }) {
+  const slotEl = useContext(DesktopHeaderSlotContext);
+  if (!slotEl) {
+    return null;
+  }
+  return createPortal(children, slotEl);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { state, loading, semestreAtivo, criarSemestre, alternarSemestreAtivo } = useSemestra();
   const pathname = usePathname();
   const router = useRouter();
+
+  const [headerSlotEl, setHeaderSlotEl] = useState<HTMLDivElement | null>(null);
 
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
@@ -76,6 +90,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     () => obterItensPlanejadosMatriz(state.matrizCurricular, state.materias),
     [state.matrizCurricular, state.materias],
   );
+
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+
+    const expectedTitle = resolveDocumentTitle(pathname, {
+      onboardingConcluido: state.preferencias.onboardingConcluido,
+      materias: state.materias,
+    });
+
+    const syncTitle = () => {
+      if (document.title !== expectedTitle) {
+        document.title = expectedTitle;
+      }
+    };
+
+    syncTitle();
+
+    if (typeof MutationObserver === 'undefined' || !document.head) {
+      return;
+    }
+
+    const observer = new MutationObserver(syncTitle);
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    return () => observer.disconnect();
+  }, [loading, pathname, state.preferencias.onboardingConcluido, state.materias]);
 
   if (loading) {
     return (
@@ -195,7 +241,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {/* Stitch Compact Top Header for Top-Level Pages */}
           {pageTitle && (
-            <header className="px-gutter-xs lg:px-0 pb-gutter-xs flex items-center justify-between gap-gutter-md">
+            <header className="px-gutter-xs lg:px-0 pb-gutter-xs lg:pb-gutter-md lg:border-b lg:border-outline-light lg:dark:border-outline-dark flex items-center justify-between gap-gutter-md">
               <div className="flex flex-col gap-0.5 min-w-0">
                 <div className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted flex items-center gap-1 flex-wrap">
                   <span>semestra</span>
@@ -219,32 +265,59 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </h1>
               </div>
 
-              <div className="flex flex-col gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setQuickMenuOpen(true)}
-                  aria-label="Abrir menu rápido"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
-                >
-                  <MaterialIcon name="add" className="text-[18px]" />
-                </button>
-                <Link
-                  href="/ajustes"
-                  aria-label="Ajustes"
-                  aria-current={ajustesAtivo ? 'page' : undefined}
-                  className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors duration-state-change ease-state-change ${
-                    ajustesAtivo
-                      ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
-                      : 'bg-offwhite text-on-offwhite dark:bg-charcoal-elevated dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid'
-                  }`}
-                >
-                  <MaterialIcon name="settings" filled={ajustesAtivo} className="text-[18px]" />
-                </Link>
+              <div className="flex items-center gap-gutter-sm shrink-0">
+                <div
+                  ref={setHeaderSlotEl}
+                  data-desktop-header-slot=""
+                  className="hidden lg:flex items-center gap-gutter-sm"
+                />
+
+                <div className="flex flex-row items-center gap-2 shrink-0">
+                  {ajustesAtivo ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setQuickMenuOpen(true)}
+                        aria-label="Abrir menu rápido"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="add" className="text-[18px]" />
+                      </button>
+                      <Link
+                        href="/"
+                        aria-label="Fechar ajustes"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-offwhite text-on-offwhite border border-outline-light dark:border-transparent dark:bg-navy dark:text-on-navy hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="close" className="text-[18px]" />
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/ajustes"
+                        aria-label="Ajustes"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-offwhite text-on-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal-elevated dark:text-on-charcoal-elevated hover:bg-bar-inactive dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="settings" className="text-[18px]" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setQuickMenuOpen(true)}
+                        aria-label="Abrir menu rápido"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+                      >
+                        <MaterialIcon name="add" className="text-[18px]" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </header>
           )}
 
-          {children}
+          <DesktopHeaderSlotContext.Provider value={headerSlotEl}>
+            {children}
+          </DesktopHeaderSlotContext.Provider>
         </main>
 
         {/* Mobile Fixed 4-Tab Bottom Bar (oculto em fluxos dedicados) */}
@@ -311,7 +384,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setQuickMenuOpen(false);
                   router.push('/materias/nova');
                 }}
-                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <span className="w-10 h-10 rounded-full bg-navy text-on-navy flex items-center justify-center shrink-0">
                   <MaterialIcon name="menu_book" className="text-[20px]" />
@@ -330,7 +403,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setQuickMenuOpen(false);
                   router.push('/grade?tab=agenda&nova=1');
                 }}
-                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <span className="w-10 h-10 rounded-full bg-blue-mid text-on-blue-mid flex items-center justify-center shrink-0">
                   <MaterialIcon name="event_note" className="text-[20px]" />
@@ -348,7 +421,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => abrirSeletorSemestre(true)}
-                className="w-full flex items-center gap-gutter-md rounded-xl bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
+                className="w-full flex items-center gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-offwhite text-on-offwhite p-gutter-md text-left hover:bg-white transition-colors duration-state-change ease-state-change"
               >
                 <span className="w-10 h-10 rounded-full bg-blue-slate text-on-blue-slate flex items-center justify-center shrink-0">
                   <MaterialIcon name="calendar_add_on" className="text-[20px]" />

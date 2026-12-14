@@ -65,7 +65,13 @@ describe('MateriaTarefasInfoTab — Checklist de Tarefas e Informações da Mat�
       ).not.toBeChecked();
     });
 
-    // Exclui a tarefa criada
+    // Ação de excluir fica oculta até tocar no item
+    expect(
+      screen.queryByRole('button', { name: /Excluir tarefa Revisar complexidade de grafos/i }),
+    ).not.toBeInTheDocument();
+
+    // Toca na tarefa para abrir ações e exclui
+    await user.click(screen.getByRole('button', { name: /Revisar complexidade de grafos/i }));
     await user.click(
       screen.getByRole('button', { name: /Excluir tarefa Revisar complexidade de grafos/i }),
     );
@@ -75,8 +81,8 @@ describe('MateriaTarefasInfoTab — Checklist de Tarefas e Informações da Mat�
       ).not.toBeInTheDocument();
     });
 
-    // Verifica informações da matéria e encontros semanais
-    expect(screen.getByText(/Encontros semanais/i)).toBeInTheDocument();
+    // Verifica informações da matéria e encontros semanais (heading em lowercase)
+    expect(screen.getByRole('heading', { name: 'encontros semanais' })).toBeInTheDocument();
     expect(screen.getByText('Segunda')).toBeInTheDocument();
     expect(screen.getByText('Quarta')).toBeInTheDocument();
   });

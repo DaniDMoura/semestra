@@ -171,4 +171,87 @@ describe('ImportarMatrizView — fluxo de Importar com IA (BYO Chatbot)', () => 
     expect(estadoFinal.matrizCurricular?.itens).toHaveLength(2);
     expect(estadoFinal.matrizCurricular?.itens.some((i) => i.nome === 'Robótica' && i.optativa)).toBe(true);
   });
+
+  it('exibe metadados do Curso (curso, cargaHorariaTotal e metaHorasComplementares) na pré-visualização e cria/atualiza Curso ao confirmar', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-importar-metadados-curso',
+    });
+
+    render(
+      <SemestraProvider repository={repository}>
+        <ImportarMatrizView />
+      </SemestraProvider>,
+    );
+
+    const textarea = await screen.findByLabelText(/Cole o JSON gerado/i);
+    const jsonComMetadados = JSON.stringify({
+      curso: 'Engenharia de Computação',
+      cargaHorariaTotal: 3600,
+      metaHorasComplementares: 240,
+      periodos: [
+        { numero: 1, materias: [{ nome: 'Circuitos Digitais', ch: 60, prereq: [] }] },
+      ],
+    });
+
+    await user.click(textarea);
+    await user.paste(jsonComMetadados);
+
+    expect(await screen.findByText(/Pronto para importar/i)).toBeInTheDocument();
+    expect(screen.getByText('Engenharia de Computação')).toBeInTheDocument();
+    expect(screen.getByText(/3\.600h/i)).toBeInTheDocument();
+    expect(screen.getByText(/240h/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Confirmar importação/i }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/curso');
+    });
+
+    const estadoFinal = await repository.carregarEstado();
+    expect(estadoFinal.curso).toMatchObject({
+      nome: 'Engenharia de Computação',
+      cargaHorariaTotal: 3600,
+      metaHorasComplementares: 240,
+    });
+  });
+
+  it('usa controles rounded-full e mantém barra inferior fixa com CTA único confirmar importação (sem botão cancelar redundante)', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-importar-stitch-pills',
+    });
+    await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    render(
+      <SemestraProvider repository={repository}>
+        <ImportarMatrizView />
+      </SemestraProvider>,
+    );
+
+    const btnCopiar = await screen.findByRole('button', { name: /Copiar prompt/i });
+    const btnEnviar = screen.getByRole('button', { name: /Enviar \.json/i });
+    const btnConfirmar = screen.getByRole('button', { name: /Confirmar importação/i });
+    const resumoEsquema = screen.getByText(/Ver esquema JSON esperado/i).closest('summary');
+
+    expect(btnCopiar.className).toContain('rounded-full');
+    expect(btnEnviar.className).toContain('rounded-full');
+    expect(btnConfirmar.className).toContain('rounded-full');
+    expect(resumoEsquema?.className).toContain('rounded-full');
+
+    // Sem botão/link "cancelar" redundante com o X do header
+    expect(screen.queryByRole('link', { name: /^cancelar$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^cancelar$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Voltar para grade curricular/i })).toBeInTheDocument();
+  });
 });

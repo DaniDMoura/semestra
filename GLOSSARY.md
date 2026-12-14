@@ -40,7 +40,7 @@ _Avoid_: Status, resultado final
 
 **Encontro**:
 Bloco contínuo de aula de uma **Matéria** em um dia da semana, com horário, local e duração em horas (ex.: 2h, 4h, 6h). Blocos separados no mesmo dia contam como **Encontros** distintos.
-_Avoid_: Horário, slot, aula avulsa
+_Avoid_: Horário (como sinônimo do bloco de aula; permitido apenas ao se referir a faixas de relógio, como `08:00–10:00` ou o rótulo `dias e horários`), slot, aula avulsa
 
 ### Frequência
 
@@ -81,7 +81,7 @@ Visão recorrente dos **Encontros** fixos da semana (segunda a sábado) do **Sem
 _Avoid_: Quadro de horários, cronograma semanal
 
 **Agenda**:
-Visão calendário (mês interativo + lista cronológica agrupada) que reúne datas de **Encontros**, **Avaliações**, **Trabalhos** e **Tarefas** do **Semestre** ativo.
+Visão cronológica em cards bento que destaca a próxima avaliação e reúne as próximas datas de **Avaliações**, **Trabalhos** e **Tarefas** do **Semestre** ativo.
 _Avoid_: Calendário acadêmico, cronograma
 
 **Tarefa**:

@@ -1,11 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { AppShell } from './AppShell';
 import { MotionProvider } from './MotionProvider';
 import { GradeAgendaView } from './GradeAgendaView';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/grade',
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 async function renderGradeDemo(
   dbName: string,
@@ -32,19 +38,33 @@ async function renderGradeDemo(
   return { ...view, repository };
 }
 
-describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista)', () => {
-  it('renderiza Grade Semanal de Segunda a Sábado, destaca HOJE e abre painel rápido com Abrir matéria e Marcar falta neste dia', async () => {
+async function renderGradeComRepositorio(
+  repository: ReturnType<typeof createSemestraRepository>,
+  dataReferencia: Date,
+  abaInicial: 'grade' | 'agenda' = 'grade',
+) {
+  return render(
+    <MotionProvider>
+      <SemestraProvider repository={repository}>
+        <GradeAgendaView dataReferencia={dataReferencia} abaInicial={abaInicial} />
+      </SemestraProvider>
+    </MotionProvider>,
+  );
+}
+
+describe('GradeAgendaView — Grade Semanal Bento e Agenda Cronológica', () => {
+  it('renderiza card hoje em Forest Green, pares bento de 2 colunas para demais dias e preserva marcação rápida de falta', async () => {
     const user = userEvent.setup();
-    // 2026-12-02 é Quarta-feira
+    // 2026-12-02 é Quarta-feira (diaSemana = 3)
     const { repository } = await renderGradeDemo(
-      'ui-test-grade-semanal',
+      'ui-test-grade-bento',
       new Date(2026, 11, 2, 9, 0),
       'grade',
     );
 
     const diaQuarta = await screen.findByTestId('grade-dia-3');
-    expect(within(diaQuarta).getByText('Quarta')).toBeInTheDocument();
-    expect(within(diaQuarta).getByText('HOJE')).toBeInTheDocument();
+    expect(diaQuarta).toHaveClass('bg-navy');
+    expect(within(diaQuarta).getByText(/Quarta · hoje/i)).toBeInTheDocument();
 
     // Verifica ordenação dos Encontros na Quarta: 08:00 ED2, 14:00 Redes
     const blocosQuarta = within(diaQuarta).getAllByTestId('grade-bloco');
@@ -54,8 +74,13 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
     expect(blocosQuarta[1]).toHaveTextContent('14:00');
     expect(blocosQuarta[1]).toHaveTextContent('Redes de Computadores');
 
-    // Demais dias presentes (Segunda a Sábado)
-    expect(screen.getByTestId('grade-dia-1')).toHaveTextContent('Segunda');
+    // Demais dias organizados em pares bento de 2 colunas + sábado
+    const pares = screen.getAllByTestId('grade-bento-pair');
+    expect(pares).toHaveLength(2);
+    expect(within(pares[0]).getByTestId('grade-dia-1')).toHaveTextContent('Segunda');
+    expect(within(pares[0]).getByTestId('grade-dia-2')).toHaveTextContent('Terça');
+    expect(within(pares[1]).getByTestId('grade-dia-4')).toHaveTextContent('Quinta');
+    expect(within(pares[1]).getByTestId('grade-dia-5')).toHaveTextContent('Sexta');
     expect(screen.getByTestId('grade-dia-6')).toHaveTextContent('Sábado');
 
     // Tocar em Redes de Computadores abre o painel rápido
@@ -90,47 +115,39 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
     });
   });
 
-  it('exibe Agenda com calendário mensal interativo, filtro por dia, navegação de mês e criação/conclusão de Tarefas', async () => {
+  it('exibe Agenda bento sem calendário mensal nem Encontros, com hero próxima avaliação e criação/conclusão de Tarefas', async () => {
     const user = userEvent.setup();
     // 2026-12-02 (Quarta)
-    await renderGradeDemo('ui-test-agenda-calendario', new Date(2026, 11, 2, 9, 0), 'grade');
+    await renderGradeDemo('ui-test-agenda-bento', new Date(2026, 11, 2, 9, 0), 'grade');
 
     // Alterna para aba Agenda
-    await user.click(await screen.findByRole('tab', { name: /^Agenda$/i }));
+    const tabAgenda = await screen.findByRole('tab', { name: /^Agenda$/i });
+    await user.click(tabAgenda);
+    expect(tabAgenda).toHaveAttribute('aria-selected', 'true');
 
-    // Calendário mensal em Dezembro 2026
-    expect(await screen.findByText(/Dezembro 2026/i)).toBeInTheDocument();
+    const painelAgenda = screen.getByRole('tabpanel', { name: /^Agenda$/i });
 
-    // Grupos cronológicos presentes
-    const estaSemana = screen.getByRole('region', { name: /Esta semana/i });
-    expect(within(estaSemana).getByText(/Modelagem ER & SQL/i)).toBeInTheDocument();
-    expect(within(estaSemana).getByText(/Lista de árvores balanceadas/i)).toBeInTheDocument();
+    // Sem calendário mensal nem Encontros recorrentes na Agenda
+    expect(screen.queryByRole('region', { name: /Calendário Mensal/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dezembro 2026/i)).not.toBeInTheDocument();
+    expect(within(painelAgenda).queryByText(/Encontros do dia/i)).not.toBeInTheDocument();
+    expect(within(painelAgenda).queryByText(/08:00/i)).not.toBeInTheDocument();
 
-    const proximaSemana = screen.getByRole('region', { name: /Próxima semana/i });
-    expect(within(proximaSemana).getByText(/P2 · Estruturas de Dados II/i)).toBeInTheDocument();
-    expect(within(proximaSemana).getByText(/P2 · Banco de Dados/i)).toBeInTheDocument();
+    // Hero Forest Green "próxima avaliação"
+    const heroAvaliacao = within(painelAgenda).getByTestId('agenda-proxima-avaliacao');
+    expect(heroAvaliacao).toHaveClass('bg-navy');
+    expect(within(heroAvaliacao).getByText(/próxima avaliação/i)).toBeInTheDocument();
+    expect(within(heroAvaliacao).getByText(/P2 · Estruturas de Dados II/i)).toBeInTheDocument();
+    expect(within(heroAvaliacao).getByText('08/12')).toBeInTheDocument();
 
-    // Tocar no dia 08/12 filtra os itens daquela data
-    const dia08Btn = screen.getByRole('button', { name: /08\/12\/2026/i });
-    await user.click(dia08Btn);
-
-    const filtroRegion = await screen.findByRole('region', { name: /Itens de 08\/12/i });
-    expect(within(filtroRegion).getByText(/P2 · Estruturas de Dados II/i)).toBeInTheDocument();
-    expect(within(filtroRegion).getByText(/Banco de Dados/i)).toBeInTheDocument();
-    expect(within(filtroRegion).queryByText(/Modelagem ER & SQL/i)).not.toBeInTheDocument();
-
-    // Limpar filtro restaura os grupos
-    await user.click(screen.getByRole('button', { name: /Limpar filtro/i }));
-    expect(await screen.findByRole('region', { name: /Esta semana/i })).toBeInTheDocument();
-
-    // Navegar para o próximo mês (Janeiro 2027) e voltar
-    await user.click(screen.getByRole('button', { name: /Próximo mês/i }));
-    expect(screen.getByText(/Janeiro 2027/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Mês anterior/i }));
-    expect(screen.getByText(/Dezembro 2026/i)).toBeInTheDocument();
+    // Demais Avaliações, Trabalhos e Tarefas futuros na Agenda
+    expect(within(painelAgenda).getByText(/Modelagem ER & SQL/i)).toBeInTheDocument();
+    expect(within(painelAgenda).getByText(/Lista de árvores balanceadas/i)).toBeInTheDocument();
+    expect(within(painelAgenda).getByText(/Revisar índices B-Tree/i)).toBeInTheDocument();
+    expect(within(painelAgenda).getByText(/P2 · Banco de Dados/i)).toBeInTheDocument();
 
     // Criar nova Tarefa diretamente na Agenda e marcar como concluída
-    await user.click(screen.getByRole('button', { name: /Nova tarefa/i }));
+    await user.click(within(painelAgenda).getByRole('button', { name: /Nova tarefa/i }));
     await user.type(screen.getByLabelText(/Título da tarefa/i), 'Estudar protocolo TCP');
     await user.selectOptions(screen.getByLabelText(/Matéria/i), 'mat_demo_redes');
     await user.type(screen.getByLabelText(/Data \(opcional\)/i), '2026-12-05');
@@ -166,7 +183,7 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
 
     await user.click(screen.getByRole('button', { name: /Salvar avaliação/i }));
 
-    // Aparece na Agenda e persiste na Matéria
+    // Como 06/12 é anterior a 08/12, a nova avaliação assume o destaque de próxima avaliação
     expect(await screen.findByText(/P3 Substitutiva · Estruturas de Dados II/i)).toBeInTheDocument();
 
     await waitFor(async () => {
@@ -181,25 +198,175 @@ describe('GradeAgendaView — Grade Semanal e Agenda (Calendário Mensal + Lista
     });
   });
 
-  it('expõe tabpanel acessível ao alternar Grade Semanal e Agenda e exibe painel lateral Próximos trabalhos na Grade', async () => {
+  it('mantém grade semanal e agenda lado a lado no layout desktop e alternáveis por abas no mobile', async () => {
     const user = userEvent.setup();
-    await renderGradeDemo('ui-test-grade-stitch-v11', new Date(2026, 11, 2, 9, 0), 'grade');
+    await renderGradeDemo('ui-test-grade-desktop-bento', new Date(2026, 11, 2, 9, 0), 'grade');
 
     const tabGrade = await screen.findByRole('tab', { name: /Grade Semanal/i });
     const tabAgenda = screen.getByRole('tab', { name: /^Agenda$/i });
 
     expect(tabGrade).toHaveAttribute('aria-selected', 'true');
     expect(tabAgenda).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByRole('tabpanel', { name: /Grade Semanal/i })).toBeInTheDocument();
 
-    // Painel lateral Próximos trabalhos (desktop Stitch) exibe próximas avaliações/trabalhos
-    const entregasAside = screen.getByRole('complementary', { name: /Próximos trabalhos/i });
-    expect(within(entregasAside).getByText(/Modelagem ER & SQL/i)).toBeInTheDocument();
+    // Ambos os painéis residem no grid desktop de 12 colunas (8 cols Grade + 4 cols Agenda)
+    const panelGrade = screen.getByRole('tabpanel', { name: /Grade Semanal/i });
+    const panelAgenda = screen.getByRole('tabpanel', { name: /^Agenda$/i });
+    expect(panelGrade).toHaveClass('lg:col-span-8');
+    expect(panelAgenda).toHaveClass('lg:col-span-4');
+    expect(panelGrade).toHaveClass('block');
+    expect(panelAgenda).toHaveClass('hidden', 'lg:block');
 
-    // Alternar para Agenda atualiza aria-selected e exibe tabpanel Agenda
+    // Alternar para Agenda no mobile troca visibilidade
     await user.click(tabAgenda);
     expect(tabAgenda).toHaveAttribute('aria-selected', 'true');
-    expect(tabGrade).toHaveAttribute('aria-selected', 'false');
-    expect(await screen.findByRole('tabpanel', { name: /^Agenda$/i })).toBeInTheDocument();
+    expect(panelAgenda).toHaveClass('block');
+    expect(panelGrade).toHaveClass('hidden', 'lg:block');
+  });
+
+  it('exibe estados vazios guiados com CTAs diretos quando não há encontros na semana nem eventos futuros na agenda', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-grade-agenda-empty',
+    });
+
+    await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    await renderGradeComRepositorio(repository, new Date(2026, 11, 2, 9, 0), 'grade');
+
+    const emptyGrade = await screen.findByTestId('grade-empty-state');
+    expect(within(emptyGrade).getByRole('link', { name: /Adicionar matéria/i })).toHaveAttribute(
+      'href',
+      '/materias/nova',
+    );
+
+    const emptyAgenda = screen.getByTestId('agenda-empty-state');
+    expect(within(emptyAgenda).getByRole('link', { name: /Adicionar matéria/i })).toHaveAttribute(
+      'href',
+      '/materias/nova',
+    );
+  });
+
+  it('oferece CTAs contextualizados quando existem matérias sem encontros e sem eventos futuros na agenda', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-grade-agenda-sem-horarios',
+    });
+
+    const estado = await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+    const semestre = estado.semestres[0]!;
+
+    const materia = await repository.criarMateria({
+      semestreId: semestre.id,
+      nome: 'Compiladores',
+      cargaHoraria: 60,
+      limiteFaltasPercentual: 25,
+      icone: 'code',
+      modoMedia: 'simples',
+      encontros: [],
+    });
+
+    await renderGradeComRepositorio(repository, new Date(2026, 11, 2, 9, 0), 'grade');
+
+    const emptyGrade = await screen.findByTestId('grade-empty-state');
+    expect(within(emptyGrade).getByRole('link', { name: /Configurar encontros/i })).toHaveAttribute(
+      'href',
+      `/materias/${materia.id}/editar`,
+    );
+
+    const emptyAgenda = screen.getByTestId('agenda-empty-state');
+    // Não há botão duplicado no cabeçalho + empty state
+    const botoesNovaTarefa = screen.getAllByRole('button', { name: /nova tarefa/i });
+    expect(botoesNovaTarefa).toHaveLength(1);
+    const criarBtn = within(emptyAgenda).getByRole('button', { name: /nova tarefa/i });
+    await user.click(criarBtn);
+    expect(await screen.findByLabelText(/Título da tarefa/i)).toBeInTheDocument();
+  });
+
+  it('mantém cabeçalho da Agenda limpo em 1 linha no desktop sem botão e oferece botão único discreto + nova tarefa no rodapé', async () => {
+    const user = userEvent.setup();
+    await renderGradeDemo('ui-test-agenda-header-limpo', new Date(2026, 11, 2, 9, 0), 'agenda');
+
+    const painelAgenda = await screen.findByRole('tabpanel', { name: /^Agenda$/i });
+    const agendaHeading = within(painelAgenda).getByRole('heading', { level: 2, name: /^agenda$/i });
+    const agendaHeader = agendaHeading.closest('header');
+    expect(agendaHeader).not.toBeNull();
+    expect(agendaHeader).toHaveClass('hidden', 'lg:flex');
+    expect(within(agendaHeader!).getByText(/5 eventos/i)).toBeInTheDocument();
+    expect(within(agendaHeader!).queryByRole('button')).not.toBeInTheDocument();
+
+    // Um único botão discreto "+ nova tarefa" no rodapé da lista
+    const botoesNovaTarefa = within(painelAgenda).getAllByRole('button', { name: /nova tarefa/i });
+    expect(botoesNovaTarefa).toHaveLength(1);
+    expect(botoesNovaTarefa[0]).toHaveTextContent(/\+\s*nova tarefa/i);
+
+    await user.click(botoesNovaTarefa[0]);
+    expect(await screen.findByLabelText(/Título da tarefa/i)).toBeInTheDocument();
+  });
+
+  it('projeta a pill resumo de Encontros inline no header desktop do AppShell acima do divisor', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-grade-header-slot',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <AppShell>
+            <GradeAgendaView dataReferencia={new Date(2026, 11, 2, 9, 0)} />
+          </AppShell>
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    const heading = await screen.findByRole('heading', { level: 1, name: /^grade & agenda$/i });
+    const header = heading.closest('header');
+    expect(header).not.toBeNull();
+
+    const slot = header?.querySelector('[data-desktop-header-slot]') as HTMLElement | null;
+    expect(slot).not.toBeNull();
+    expect(within(slot!).getByText(/5 encontros semanais · 3 matérias/i)).toBeInTheDocument();
+
+    // Não deve existir cópia duplicada fora do slot do header
+    expect(screen.getAllByText(/5 encontros semanais · 3 matérias/i)).toHaveLength(1);
+  });
+
+  it('aplica rounded-2xl no hero próxima avaliação e layout vertical compacto sem justify-between nos cards de 1 Encontro', async () => {
+    // 2026-12-01 é Terça (diaSemana = 2), então Segunda (1 Encontro) e Quarta (2 Encontros) ficam nos pares bento
+    await renderGradeDemo('ui-test-grade-bento-refinos', new Date(2026, 11, 1, 9, 0), 'grade');
+
+    const heroAvaliacao = await screen.findByTestId('agenda-proxima-avaliacao');
+    expect(heroAvaliacao).toHaveClass('rounded-2xl', 'bg-navy');
+
+    const diaSegunda = screen.getByTestId('grade-dia-1');
+    expect(diaSegunda).not.toHaveClass('justify-between');
+    const blocoSegunda = within(diaSegunda).getByTestId('grade-bloco');
+    expect(blocoSegunda).not.toHaveClass('lg:flex-row');
+    const horarioSegunda = within(blocoSegunda).getByText('08:00');
+    expect(horarioSegunda).not.toHaveClass('lg:hidden');
+
+    const diaQuarta = screen.getByTestId('grade-dia-3');
+    const blocosQuarta = within(diaQuarta).getAllByTestId('grade-bloco');
+    expect(blocosQuarta).toHaveLength(2);
+    expect(blocosQuarta[0]).toHaveClass('lg:flex-row');
   });
 });
