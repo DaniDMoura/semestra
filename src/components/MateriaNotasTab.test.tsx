@@ -9,7 +9,13 @@ import { MateriaNotasTab } from './MateriaNotasTab';
 import { calcularMediaAtual } from '@/domain/calculations';
 import { formatarNotaPtBr } from '@/domain/formatters';
 
-function NotasHarness({ materiaId }: { materiaId: string }) {
+function NotasHarness({
+  materiaId,
+  dataReferencia,
+}: {
+  materiaId: string;
+  dataReferencia?: Date;
+}) {
   const { state, loading } = useSemestra();
   if (loading) return null;
   const materia = state.materias.find((m) => m.id === materiaId);
@@ -21,7 +27,7 @@ function NotasHarness({ materiaId }: { materiaId: string }) {
         <span data-testid="hero-situacao">{materia.situacao}</span>
         <span data-testid="hero-media">{media !== null ? formatarNotaPtBr(media) : '—'}</span>
       </div>
-      <MateriaNotasTab materia={materia} />
+      <MateriaNotasTab materia={materia} dataReferencia={dataReferencia} />
     </div>
   );
 }
@@ -162,11 +168,15 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
       </SemestraProvider>,
     );
 
-    // Marca P1 como faltada/VR
-    const vrButtons = await screen.findAllByRole('button', { name: /Faltei \/ VR/i });
-    await user.click(vrButtons[0]);
+    // Ações de linha ficam ocultas até tocar no item
+    expect(screen.queryByRole('button', { name: /Faltei \/ VR/i })).not.toBeInTheDocument();
 
-    // O botão VR na P2 deve ficar desabilitado (limite de 1 VR por Matéria)
+    // Toca em P1 para abrir ações e marca como faltada/VR
+    await user.click(await screen.findByRole('button', { name: /P1/i }));
+    await user.click(await screen.findByRole('button', { name: /Faltei \/ VR/i }));
+
+    // Ao tocar em P2, o botão VR deve estar desabilitado (limite de 1 VR por Matéria)
+    await user.click(screen.getByRole('button', { name: /P2/i }));
     const outroVrBtn = await screen.findByRole('button', { name: /VR já utilizada/i });
     expect(outroVrBtn).toBeDisabled();
 
@@ -194,6 +204,32 @@ describe('MateriaNotasTab — Avaliações, Trabalhos Vinculados, VR, VS e Simul
       expect(screen.getByTestId('hero-situacao')).toHaveTextContent('Aprovado via VS');
       expect(screen.getByTestId('hero-media')).toHaveTextContent('6,0');
     });
+  });
+
+  it('exibe prazo relativo em text-danger para avaliações futuras e abre ações ao tocar no item', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-notas-countdown',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    // mat_demo_ed2 tem P2 em 2026-12-08 (em 6 dias a partir de 2026-12-02)
+    render(
+      <SemestraProvider repository={repository}>
+        <NotasHarness materiaId="mat_demo_ed2" dataReferencia={new Date(2026, 11, 2, 9, 0)} />
+      </SemestraProvider>,
+    );
+
+    const prazo = await screen.findByText('em 6 dias');
+    expect(prazo.className).toContain('text-danger');
+    expect(screen.queryByRole('button', { name: /^Editar$/i })).not.toBeInTheDocument();
+
+    // Toca na P2 para revelar ações e editar
+    await user.click(screen.getByRole('button', { name: /P2/i }));
+    expect(screen.getByRole('button', { name: /^Editar$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Excluir$/i })).toBeInTheDocument();
   });
 });
 

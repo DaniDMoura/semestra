@@ -11,11 +11,12 @@ import {
   simularNotaNecessaria,
   simularNotaVS,
 } from '@/domain/notas';
-import { formatarDataDDMM, formatarNotaPtBr } from '@/domain/formatters';
+import { formatarDataDDMM, formatarNotaPtBr, formatarPrazoRelativo } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
 interface MateriaNotasTabProps {
   materia: Materia;
+  dataReferencia?: Date;
 }
 
 const SURFACE_TRANSITION = {
@@ -44,7 +45,7 @@ function formatarInputNota(valor: number | null | undefined): string {
   return formatarNotaPtBr(valor, 1);
 }
 
-export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
+export function MateriaNotasTab({ materia, dataReferencia }: MateriaNotasTabProps) {
   const {
     state,
     salvarAvaliacao,
@@ -57,6 +58,11 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
 
   const regras = state.curso?.regrasAprovacao ?? REGRAS_APROVACAO_PADRAO;
   const ponderada = materia.modoMedia === 'ponderada';
+  const refData = useMemo(() => dataReferencia ?? new Date(), [dataReferencia]);
+
+  // Item expandido ao tocar (substitui botões repetidos em todas as linhas)
+  const [avExpandidaId, setAvExpandidaId] = useState<string | null>(null);
+  const [trabExpandidoId, setTrabExpandidoId] = useState<string | null>(null);
 
   // Formulário de Avaliação
   const [mostrarFormAv, setMostrarFormAv] = useState(false);
@@ -144,6 +150,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
     );
     setMostrarFormAv(false);
     setEditandoAvId(null);
+    setAvExpandidaId(null);
   }
 
   function abrirNovoTrabalho() {
@@ -189,6 +196,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
     );
     setMostrarFormTrab(false);
     setEditandoTrabId(null);
+    setTrabExpandidoId(null);
   }
 
   async function handleAtivarVR(avaliacaoId: string) {
@@ -196,6 +204,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
       avaliacaoSubstituidaId: avaliacaoId,
       nota: null,
     });
+    setAvExpandidaId(avaliacaoId);
   }
 
   async function handleSalvarVR(e: React.FormEvent) {
@@ -237,33 +246,28 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
     : null;
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
-      {/* Avaliações Principais */}
-      <section
-        aria-label="Avaliações"
-        className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
-      >
-        <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-charcoal">
-              Avaliações
+    <div className="flex flex-col gap-gutter-xl">
+      {/* Avaliações Principais — Lista Editorial Aberta no Canvas */}
+      <section aria-label="Avaliações" className="flex flex-col gap-gutter-sm">
+        <header className="flex items-center justify-between gap-gutter-sm flex-wrap">
+          <div className="flex items-baseline gap-gutter-sm">
+            <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+              avaliações
             </h2>
-            <span className="font-body text-body-sm text-offwhite-muted dark:text-blue-light">
-              {ponderada
-                ? `Média ponderada · Peso total ${pesoTotal ?? 0}%`
-                : 'Média simples'}
+            <span className="font-body text-body-sm text-navy dark:text-blue-light">
+              {ponderada ? `peso total ${pesoTotal ?? 0}%` : 'média simples'}
             </span>
           </div>
 
           <button
             type="button"
             onClick={abrirNovaAvaliacao}
-            className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-4 py-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+            className="inline-flex items-center gap-gutter-xs rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal-elevated px-3.5 py-1.5 font-label text-label-sm text-navy dark:text-on-charcoal-elevated hover:bg-blue-tint dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="add" className="text-[18px]" />
+            <MaterialIcon name="add" className="text-[16px]" />
             <span>Nova Avaliação</span>
           </button>
-        </div>
+        </header>
 
         {mostrarFormAv && (
           <motion.form
@@ -271,7 +275,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={SURFACE_TRANSITION}
             onSubmit={handleSalvarAvaliacao}
-            className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col gap-gutter-md"
+            className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-md flex flex-col gap-gutter-md"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <label className="flex flex-col gap-1.5">
@@ -343,7 +347,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                   setMostrarFormAv(false);
                   setEditandoAvId(null);
                 }}
-                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-4 py-2 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
+                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-4 py-2 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
               >
                 Cancelar
               </button>
@@ -358,11 +362,11 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         )}
 
         {materia.avaliacoes.length === 0 ? (
-          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm border-t border-outline-light dark:border-outline-dark">
             Nenhuma avaliação cadastrada. Adicione provas como P1 e P2 para acompanhar sua média.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark border-t border-b border-outline-light dark:border-outline-dark">
             {materia.avaliacoes.map((av) => {
               const notaComposta = calcularNotaAvaliacao(av, materia);
               const { soma: somaTrabalhos, quantidadeComNota } = calcularSomaTrabalhosVinculados(
@@ -371,21 +375,26 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
               );
               const ehAlvoVR = materia.vr?.avaliacaoSubstituidaId === av.id;
               const outraTemVR = Boolean(materia.vr && !ehAlvoVR);
+              const estaExpandida = avExpandidaId === av.id;
+              const prazoRelativo =
+                notaComposta === null ? formatarPrazoRelativo(av.data, refData) : null;
 
               return (
-                <li
-                  key={av.id}
-                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-gutter-sm"
-                >
-                  <div className="flex items-start justify-between gap-gutter-md">
+                <li key={av.id} className="flex flex-col">
+                  <button
+                    type="button"
+                    aria-expanded={estaExpandida}
+                    onClick={() => setAvExpandidaId(estaExpandida ? null : av.id)}
+                    className="w-full py-3.5 flex items-center justify-between gap-gutter-md text-left hover:bg-offwhite/40 dark:hover:bg-charcoal/50 transition-colors duration-state-change ease-state-change"
+                  >
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <div className="flex items-center gap-gutter-sm flex-wrap">
-                        <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
+                        <span className="font-body text-body-md text-on-offwhite dark:text-on-canvas">
                           {av.titulo}
                         </span>
                         {ehAlvoVR && (
-                          <span className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-blue-tint text-navy dark:bg-blue-mid dark:text-blue-tint">
-                            Substituída por VR
+                          <span className="font-label text-label-sm text-navy dark:text-blue-light">
+                            · Substituída por VR
                           </span>
                         )}
                       </div>
@@ -403,55 +412,69 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                         <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-blue-tint">
                           {formatarNotaPtBr(notaComposta)}
                         </span>
+                      ) : prazoRelativo ? (
+                        <span className="font-label text-label-sm text-danger-light dark:text-danger">
+                          {prazoRelativo}
+                        </span>
                       ) : (
-                        <span className="rounded-full bg-offwhite dark:bg-navy text-navy dark:text-blue-tint px-3 py-1 font-label text-label-sm">
+                        <span className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
                           A fazer
                         </span>
                       )}
                     </div>
-                  </div>
+                  </button>
 
-                  <div className="flex items-center gap-gutter-sm flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => abrirEditarAvaliacao(av)}
-                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                  {estaExpandida && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={SURFACE_TRANSITION}
+                      className="pb-3.5 flex items-center gap-gutter-sm flex-wrap"
                     >
-                      Editar
-                    </button>
-
-                    {ehAlvoVR ? (
                       <button
                         type="button"
-                        onClick={handleRemoverVR}
-                        className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-warning dark:text-blue-light hover:border-navy transition-colors duration-state-change ease-state-change"
+                        onClick={() => abrirEditarAvaliacao(av)}
+                        className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
                       >
-                        Remover VR
+                        Editar
                       </button>
-                    ) : (
+
+                      {ehAlvoVR ? (
+                        <button
+                          type="button"
+                          onClick={handleRemoverVR}
+                          className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-warning dark:text-blue-light hover:border-navy transition-colors duration-state-change ease-state-change"
+                        >
+                          Remover VR
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={outraTemVR}
+                          onClick={() => handleAtivarVR(av.id)}
+                          title={
+                            outraTemVR && avaliacaoComVR
+                              ? `VR já utilizada em ${avaliacaoComVR.titulo} (máximo 1 por matéria)`
+                              : 'Marcar falta e substituir pela VR'
+                          }
+                          className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-navy dark:text-blue-light disabled:opacity-45 disabled:cursor-not-allowed hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                        >
+                          {outraTemVR ? 'VR já utilizada' : 'Faltei / VR'}
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        disabled={outraTemVR}
-                        onClick={() => handleAtivarVR(av.id)}
-                        title={
-                          outraTemVR && avaliacaoComVR
-                            ? `VR já utilizada em ${avaliacaoComVR.titulo} (máximo 1 por matéria)`
-                            : 'Marcar falta e substituir pela VR'
-                        }
-                        className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-navy dark:text-blue-light disabled:opacity-45 disabled:cursor-not-allowed hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                        onClick={() => {
+                          setAvExpandidaId(null);
+                          void excluirAvaliacao(materia.id, av.id);
+                        }}
+                        className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-danger-light dark:text-danger hover:border-danger-light dark:hover:border-danger transition-colors duration-state-change ease-state-change"
                       >
-                        {outraTemVR ? 'VR já utilizada' : 'Faltei / VR'}
+                        Excluir
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => excluirAvaliacao(materia.id, av.id)}
-                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-error dark:text-dark-error hover:border-light-error transition-colors duration-state-change ease-state-change"
-                    >
-                      Excluir
-                    </button>
-                  </div>
+                    </motion.div>
+                  )}
 
                   {ehAlvoVR && (
                     <motion.form
@@ -459,7 +482,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                       animate={{ opacity: 1, y: 0 }}
                       transition={SURFACE_TRANSITION}
                       onSubmit={handleSalvarVR}
-                      className="mt-gutter-xs rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col sm:flex-row sm:items-end gap-gutter-sm"
+                      className="mb-3.5 rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-md flex flex-col sm:flex-row sm:items-end gap-gutter-sm"
                     >
                       <label className="flex flex-col gap-1.5 flex-1">
                         <span className={LABEL_CLASS}>Nota da VR ({av.titulo})</span>
@@ -496,30 +519,22 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         )}
       </section>
 
-      {/* Trabalhos (Vinculados ou Independentes) */}
-      <section
-        aria-label="Trabalhos"
-        className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
-      >
-        <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-title text-title-lg text-on-offwhite dark:text-on-charcoal">
-              Trabalhos
-            </h2>
-            <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-              Vinculados a uma Avaliação principal ou componentes independentes
-            </span>
-          </div>
+      {/* Trabalhos — Lista Editorial Aberta no Canvas */}
+      <section aria-label="Trabalhos" className="flex flex-col gap-gutter-sm">
+        <header className="flex items-center justify-between gap-gutter-sm flex-wrap">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+            trabalhos
+          </h2>
 
           <button
             type="button"
             onClick={abrirNovoTrabalho}
-            className="inline-flex items-center gap-gutter-xs rounded-full border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-4 py-2 font-label text-label-lg text-navy dark:text-on-charcoal hover:bg-blue-tint dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+            className="inline-flex items-center gap-gutter-xs rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal-elevated px-3.5 py-1.5 font-label text-label-sm text-navy dark:text-on-charcoal-elevated hover:bg-blue-tint dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="add" className="text-[18px]" />
+            <MaterialIcon name="add" className="text-[16px]" />
             <span>Novo Trabalho</span>
           </button>
-        </div>
+        </header>
 
         {mostrarFormTrab && (
           <motion.form
@@ -527,7 +542,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={SURFACE_TRANSITION}
             onSubmit={handleSalvarTrabalho}
-            className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col gap-gutter-md"
+            className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-md flex flex-col gap-gutter-md"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <label className="flex flex-col gap-1.5">
@@ -615,7 +630,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                   setMostrarFormTrab(false);
                   setEditandoTrabId(null);
                 }}
-                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-4 py-2 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
+                className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-4 py-2 font-label text-label-lg text-on-offwhite dark:text-on-charcoal"
               >
                 Cancelar
               </button>
@@ -630,62 +645,81 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         )}
 
         {materia.trabalhos.length === 0 ? (
-          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+          <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm border-t border-outline-light dark:border-outline-dark">
             Nenhum trabalho cadastrado nesta matéria.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
+          <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark border-t border-b border-outline-light dark:border-outline-dark">
             {materia.trabalhos.map((trab) => {
               const avAlvo = trab.avaliacaoVinculadaId
                 ? materia.avaliacoes.find((a) => a.id === trab.avaliacaoVinculadaId)
                 : null;
+              const estaExpandido = trabExpandidoId === trab.id;
+              const temNota = trab.nota !== undefined && trab.nota !== null;
+              const prazoRelativo = !temNota ? formatarPrazoRelativo(trab.data, refData) : null;
 
               return (
-                <li
-                  key={trab.id}
-                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-gutter-sm"
-                >
-                  <div className="flex items-start justify-between gap-gutter-md">
+                <li key={trab.id} className="flex flex-col">
+                  <button
+                    type="button"
+                    aria-expanded={estaExpandido}
+                    onClick={() => setTrabExpandidoId(estaExpandido ? null : trab.id)}
+                    className="w-full py-3.5 flex items-center justify-between gap-gutter-md text-left hover:bg-offwhite/40 dark:hover:bg-charcoal/50 transition-colors duration-state-change ease-state-change"
+                  >
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <div className="flex items-center gap-gutter-sm flex-wrap">
-                        <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
-                          {trab.titulo}
-                        </span>
-                        <span className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-blue-ice text-navy dark:bg-blue-deep dark:text-blue-tint">
-                          {avAlvo ? `Soma na ${avAlvo.titulo}` : 'Independente'}
-                        </span>
-                      </div>
+                      <span className="font-body text-body-md text-on-offwhite dark:text-on-canvas">
+                        {trab.titulo}
+                      </span>
                       <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                        {trab.data ? formatarDataDDMM(trab.data) : 'Sem data'}
+                        {trab.data ? formatarDataDDMM(trab.data) : 'Sem data'} ·{' '}
+                        {avAlvo ? `Soma na ${avAlvo.titulo}` : 'Independente'}
                         {!avAlvo && ponderada && trab.peso !== undefined
                           ? ` · Peso ${trab.peso}%`
                           : ''}
                       </span>
                     </div>
 
-                    <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-blue-light shrink-0">
-                      {trab.nota !== undefined && trab.nota !== null
-                        ? formatarNotaPtBr(trab.nota)
-                        : 'A fazer'}
-                    </span>
-                  </div>
+                    {temNota ? (
+                      <span className="font-metric text-metric-lg tabular-nums text-navy dark:text-blue-light shrink-0">
+                        {formatarNotaPtBr(trab.nota!)}
+                      </span>
+                    ) : prazoRelativo ? (
+                      <span className="font-label text-label-sm text-danger-light dark:text-danger shrink-0">
+                        {prazoRelativo}
+                      </span>
+                    ) : (
+                      <span className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted shrink-0">
+                        A fazer
+                      </span>
+                    )}
+                  </button>
 
-                  <div className="flex items-center gap-gutter-sm">
-                    <button
-                      type="button"
-                      onClick={() => abrirEditarTrabalho(trab)}
-                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                  {estaExpandido && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={SURFACE_TRANSITION}
+                      className="pb-3.5 flex items-center gap-gutter-sm"
                     >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => excluirTrabalho(materia.id, trab.id)}
-                      className="rounded-full border border-outline-light dark:border-outline-dark bg-canvas-light dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-light-error dark:text-dark-error hover:border-light-error transition-colors duration-state-change ease-state-change"
-                    >
-                      Excluir
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => abrirEditarTrabalho(trab)}
+                        className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTrabExpandidoId(null);
+                          void excluirTrabalho(materia.id, trab.id);
+                        }}
+                        className="rounded-full border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-danger-light dark:text-danger hover:border-danger-light dark:hover:border-danger transition-colors duration-state-change ease-state-change"
+                      >
+                        Excluir
+                      </button>
+                    </motion.div>
+                  )}
                 </li>
               );
             })}
@@ -693,16 +727,14 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
         )}
       </section>
 
-      {/* Simulador de Nota (Midnight Blue Focus Card) */}
+      {/* Simulador de Nota (Forest Green Focus Card) */}
       <section
         aria-label="Simulador de Nota"
         className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm"
       >
         <div className="flex items-center gap-gutter-sm">
           <MaterialIcon name="calculate" className="text-[20px] text-blue-light" />
-          <h2 className="font-title text-title-lg text-on-navy">
-            Simulador de Nota
-          </h2>
+          <h2 className="font-title text-title-lg text-on-navy">Simulador de Nota</h2>
         </div>
 
         {simulador.disponivel && simulador.notaNecessaria !== undefined ? (
@@ -717,7 +749,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
                 Nota necessária na <strong>{simulador.avaliacaoAlvoTitulo}</strong>:{' '}
                 <span
                   className={`font-metric text-metric-lg tabular-nums ${
-                    simulador.impossivel ? 'text-dark-error' : 'text-blue-tint'
+                    simulador.impossivel ? 'text-danger' : 'text-blue-tint'
                   }`}
                 >
                   {formatarNotaPtBr(simulador.notaNecessaria)}
@@ -758,7 +790,10 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
           </p>
         </div>
 
-        <form onSubmit={handleRegistrarVS} className="flex flex-col sm:flex-row sm:items-end gap-gutter-sm">
+        <form
+          onSubmit={handleRegistrarVS}
+          className="flex flex-col sm:flex-row sm:items-end gap-gutter-sm"
+        >
           <label className="flex flex-col gap-1.5 flex-1">
             <span className="font-label text-label-sm text-navy">Nota da VS</span>
             <input
@@ -789,7 +824,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
               <button
                 type="button"
                 onClick={handleRemoverVS}
-                className="rounded-full border border-light-error/60 px-4 py-2.5 font-label text-label-lg text-light-error"
+                className="rounded-full border border-danger-light/60 px-4 py-2.5 font-label text-label-lg text-danger-light"
               >
                 Remover VS
               </button>
@@ -803,7 +838,7 @@ export function MateriaNotasTab({ materia }: MateriaNotasTabProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={SURFACE_TRANSITION}
             className={`font-body text-body-md font-semibold ${
-              simulacaoVS.aprovado ? 'text-light-success' : 'text-light-error'
+              simulacaoVS.aprovado ? 'text-light-success' : 'text-danger-light'
             }`}
           >
             {simulacaoVS.aprovado

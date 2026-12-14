@@ -285,6 +285,7 @@ async function captureAppScreenshots() {
       for (const [route, file] of [
         ['/historico', 'historico-mobile.png'],
         ['/ajustes', 'ajustes-mobile.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-mobile.png'],
       ]) {
         await setViewport(390, 844, true);
         await gotoRoute(route);
@@ -297,6 +298,7 @@ async function captureAppScreenshots() {
         ['/grade', 'grade-desktop.png'],
         ['/curso', 'curso-desktop.png'],
         ['/historico', 'historico-desktop.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-desktop.png'],
         ['/ajustes', 'ajustes-desktop.png'],
       ]) {
         await setViewport(1280, 900, false);
@@ -324,6 +326,7 @@ async function captureAppScreenshots() {
         ['/grade', 'grade-mobile-light.png'],
         ['/curso', 'curso-mobile-light.png'],
         ['/historico', 'historico-mobile-light.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-mobile-light.png'],
       ]) {
         await setViewport(390, 844, true);
         await gotoRoute(route);
@@ -335,10 +338,15 @@ async function captureAppScreenshots() {
         }
       }
 
-      // 6. White Mode — Desktop screen
-      await setViewport(1280, 900, false);
-      await gotoRoute('/');
-      await capture('inicio-desktop-light.png', false);
+      // 6. White Mode — Desktop screens
+      for (const [route, file] of [
+        ['/', 'inicio-desktop-light.png'],
+        ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
+      ]) {
+        await setViewport(1280, 900, false);
+        await gotoRoute(route);
+        await capture(file, false);
+      }
     });
   } finally {
     server.kill('SIGTERM');
