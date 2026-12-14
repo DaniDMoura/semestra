@@ -68,11 +68,13 @@ export function GradeSemanalSection({
       ? 'divide-outline-light dark:divide-outline-dark'
       : 'divide-outline-light';
 
+    const singleBloco = dia.blocos.length === 1;
+
     return (
       <article
         key={dia.diaSemana}
         data-testid={`grade-dia-${dia.diaSemana}`}
-        className={`rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full transition-colors duration-state-change ease-state-change ${cardClass}`}
+        className={`rounded-xl p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm h-full transition-colors duration-state-change ease-state-change ${cardClass}`}
       >
         <header className="flex items-center justify-between gap-2">
           <h3 className={`font-title text-title-md lowercase ${titleClass}`}>{dia.nomeDia}</h3>
@@ -91,10 +93,16 @@ export function GradeSemanalSection({
                   type="button"
                   data-testid="grade-bloco"
                   onClick={() => onSelecionarBloco({ dia, bloco })}
-                  className="w-full text-left flex flex-col lg:flex-row lg:items-baseline lg:justify-between gap-0.5 lg:gap-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
+                  className={`w-full text-left flex flex-col gap-0.5 hover:opacity-80 transition-opacity duration-state-change ease-state-change ${
+                    singleBloco ? '' : 'lg:flex-row lg:items-baseline lg:justify-between lg:gap-2'
+                  }`}
                 >
                   <div className="flex flex-col min-w-0">
-                    <span className={`font-metric text-metric-sm tabular-nums lg:hidden ${timeClass}`}>
+                    <span
+                      className={`font-metric text-metric-sm tabular-nums ${
+                        singleBloco ? '' : 'lg:hidden'
+                      } ${timeClass}`}
+                    >
                       {bloco.encontro.horarioInicio}
                     </span>
                     <span className={`font-body text-body-sm font-medium truncate ${titleClass}`}>
@@ -104,11 +112,13 @@ export function GradeSemanalSection({
                       {bloco.localExibicao} · {formatarHoras(bloco.encontro.duracaoHoras)}
                     </span>
                   </div>
-                  <span
-                    className={`hidden lg:inline font-metric text-metric-sm tabular-nums shrink-0 ${timeClass}`}
-                  >
-                    {bloco.encontro.horarioInicio}
-                  </span>
+                  {!singleBloco && (
+                    <span
+                      className={`hidden lg:inline font-metric text-metric-sm tabular-nums shrink-0 ${timeClass}`}
+                    >
+                      {bloco.encontro.horarioInicio}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
@@ -133,7 +143,7 @@ export function GradeSemanalSection({
         {totalEncontrosSemana === 0 ? (
           <div
             data-testid="grade-empty-state"
-            className="rounded-2xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl flex flex-col gap-gutter-md"
+            className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl flex flex-col gap-gutter-md"
           >
             <div className="flex items-start gap-gutter-md">
               <div className="w-11 h-11 shrink-0 rounded-full bg-blue-tint dark:bg-navy flex items-center justify-center text-navy dark:text-blue-tint">
@@ -148,7 +158,7 @@ export function GradeSemanalSection({
                 <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
                   {materiasAtivas.length === 0
                     ? 'Cadastre suas matérias ou importe a matriz curricular com IA para montar sua grade semanal.'
-                    : 'Adicione os dias e horários dos encontros nas suas matérias para visualizar a semana e marcar faltas rapidamente.'}
+                    : 'Adicione os encontros semanais nas suas matérias para visualizar a semana e marcar faltas rapidamente.'}
                 </p>
               </div>
             </div>

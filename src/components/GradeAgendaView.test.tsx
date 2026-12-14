@@ -1,11 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { AppShell } from './AppShell';
 import { MotionProvider } from './MotionProvider';
 import { GradeAgendaView } from './GradeAgendaView';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/grade',
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 async function renderGradeDemo(
   dbName: string,
@@ -285,8 +291,82 @@ describe('GradeAgendaView — Grade Semanal Bento e Agenda Cronológica', () => 
     );
 
     const emptyAgenda = screen.getByTestId('agenda-empty-state');
-    const criarBtn = within(emptyAgenda).getByRole('button', { name: /Nova tarefa \/ avaliação/i });
+    // Não há botão duplicado no cabeçalho + empty state
+    const botoesNovaTarefa = screen.getAllByRole('button', { name: /nova tarefa/i });
+    expect(botoesNovaTarefa).toHaveLength(1);
+    const criarBtn = within(emptyAgenda).getByRole('button', { name: /nova tarefa/i });
     await user.click(criarBtn);
     expect(await screen.findByLabelText(/Título da tarefa/i)).toBeInTheDocument();
+  });
+
+  it('mantém cabeçalho da Agenda limpo em 1 linha no desktop sem botão e oferece botão único discreto + nova tarefa no rodapé', async () => {
+    const user = userEvent.setup();
+    await renderGradeDemo('ui-test-agenda-header-limpo', new Date(2026, 11, 2, 9, 0), 'agenda');
+
+    const painelAgenda = await screen.findByRole('tabpanel', { name: /^Agenda$/i });
+    const agendaHeading = within(painelAgenda).getByRole('heading', { level: 2, name: /^agenda$/i });
+    const agendaHeader = agendaHeading.closest('header');
+    expect(agendaHeader).not.toBeNull();
+    expect(agendaHeader).toHaveClass('hidden', 'lg:flex');
+    expect(within(agendaHeader!).getByText(/5 eventos/i)).toBeInTheDocument();
+    expect(within(agendaHeader!).queryByRole('button')).not.toBeInTheDocument();
+
+    // Um único botão discreto "+ nova tarefa" no rodapé da lista
+    const botoesNovaTarefa = within(painelAgenda).getAllByRole('button', { name: /nova tarefa/i });
+    expect(botoesNovaTarefa).toHaveLength(1);
+    expect(botoesNovaTarefa[0]).toHaveTextContent(/\+\s*nova tarefa/i);
+
+    await user.click(botoesNovaTarefa[0]);
+    expect(await screen.findByLabelText(/Título da tarefa/i)).toBeInTheDocument();
+  });
+
+  it('projeta a pill resumo de Encontros inline no header desktop do AppShell acima do divisor', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-grade-header-slot',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <MotionProvider>
+        <SemestraProvider repository={repository}>
+          <AppShell>
+            <GradeAgendaView dataReferencia={new Date(2026, 11, 2, 9, 0)} />
+          </AppShell>
+        </SemestraProvider>
+      </MotionProvider>,
+    );
+
+    const heading = await screen.findByRole('heading', { level: 1, name: /^grade & agenda$/i });
+    const header = heading.closest('header');
+    expect(header).not.toBeNull();
+
+    const slot = header?.querySelector('[data-desktop-header-slot]') as HTMLElement | null;
+    expect(slot).not.toBeNull();
+    expect(within(slot!).getByText(/5 encontros semanais · 3 matérias/i)).toBeInTheDocument();
+
+    // Não deve existir cópia duplicada fora do slot do header
+    expect(screen.getAllByText(/5 encontros semanais · 3 matérias/i)).toHaveLength(1);
+  });
+
+  it('aplica rounded-2xl no hero próxima avaliação e layout vertical compacto sem justify-between nos cards de 1 Encontro', async () => {
+    // 2026-12-01 é Terça (diaSemana = 2), então Segunda (1 Encontro) e Quarta (2 Encontros) ficam nos pares bento
+    await renderGradeDemo('ui-test-grade-bento-refinos', new Date(2026, 11, 1, 9, 0), 'grade');
+
+    const heroAvaliacao = await screen.findByTestId('agenda-proxima-avaliacao');
+    expect(heroAvaliacao).toHaveClass('rounded-2xl', 'bg-navy');
+
+    const diaSegunda = screen.getByTestId('grade-dia-1');
+    expect(diaSegunda).not.toHaveClass('justify-between');
+    const blocoSegunda = within(diaSegunda).getByTestId('grade-bloco');
+    expect(blocoSegunda).not.toHaveClass('lg:flex-row');
+    const horarioSegunda = within(blocoSegunda).getByText('08:00');
+    expect(horarioSegunda).not.toHaveClass('lg:hidden');
+
+    const diaQuarta = screen.getByTestId('grade-dia-3');
+    const blocosQuarta = within(diaQuarta).getAllByTestId('grade-bloco');
+    expect(blocosQuarta).toHaveLength(2);
+    expect(blocosQuarta[0]).toHaveClass('lg:flex-row');
   });
 });
