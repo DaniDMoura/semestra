@@ -42,10 +42,10 @@ function formatarVariacaoCr(variacao: number): string {
 
 function corNotaHistorico(materia: Materia): string {
   if (materia.situacao === 'Reprovado por nota' || materia.situacao === 'Reprovado por falta') {
-    return 'text-light-error dark:text-dark-error';
+    return 'text-danger-light dark:text-danger';
   }
   if (materia.situacao === 'Aprovado' || materia.situacao === 'Aprovado via VS') {
-    return 'text-navy dark:text-blue-tint';
+    return 'text-navy dark:text-blue-light';
   }
   return 'text-offwhite-muted dark:text-on-canvas-muted';
 }
@@ -260,16 +260,16 @@ export function HistoricoView() {
   const percentualBarra = Math.max(0, Math.min(100, resumo.progressoCurso.percentualConcluido));
 
   return (
-    <div className="flex flex-col gap-gutter-xs lg:gap-gutter-lg">
-      {/* Top 6/6 Bento Metric Cards + CR Evolution Pill Bar Chart */}
+    <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+      {/* Top Bento Row: Mobile (CR + Concluídas -> Evolução -> Semestre Ativo) | Desktop (CR + Evolução + Semestre Ativo) */}
       <section
         aria-label="CR Geral Acumulado"
-        className="grid grid-cols-12 gap-gutter-xs lg:gap-gutter-sm items-stretch"
+        className="grid grid-cols-12 gap-gutter-sm lg:gap-gutter-md items-stretch"
       >
         {/* Bento Metric 1: CR Acumulado */}
-        <article className="col-span-6 lg:col-span-3 rounded-xl lg:rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full">
+        <article className="col-span-6 lg:col-span-3 rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full">
           <span className="font-body text-body-sm text-offwhite-muted">cr acumulado</span>
-          <div className="flex flex-col items-center lg:items-start py-gutter-sm">
+          <div className="flex flex-col items-center lg:items-start py-gutter-sm lg:pb-0 lg:pt-gutter-lg">
             <span
               data-testid="cr-geral-valor"
               className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite"
@@ -277,7 +277,7 @@ export function HistoricoView() {
               {resumo.crGeral !== null ? formatarNotaPtBr(resumo.crGeral, 2) : '—'}
             </span>
             {resumo.variacaoCrAnterior !== null && resumo.semestreAnteriorNome ? (
-              <span className="font-body text-body-sm text-navy mt-1 font-metric tabular-nums">
+              <span className="font-metric tabular-nums text-body-sm text-navy mt-1">
                 {formatarVariacaoCr(resumo.variacaoCrAnterior)} vs {resumo.semestreAnteriorNome}
               </span>
             ) : (
@@ -288,117 +288,104 @@ export function HistoricoView() {
           </div>
         </article>
 
-        {/* Bento Metric 2: Concluídas */}
-        <article className="col-span-6 lg:col-span-3 rounded-xl lg:rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full">
+        {/* Bento Metric 2: Concluídas (Mobile only — Desktop uses Integralização card) */}
+        <article
+          data-testid="card-concluidas-mobile"
+          className="col-span-6 lg:hidden rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between h-full"
+        >
           <span className="font-body text-body-sm text-offwhite-muted">concluídas</span>
-          <div className="flex flex-col items-center lg:items-start py-gutter-sm">
-            <span className="font-metric text-metric-xl-mobile lg:text-metric-xl tabular-nums text-on-offwhite">
+          <div className="flex flex-col items-center py-gutter-sm">
+            <span className="font-metric text-metric-xl-mobile tabular-nums text-on-offwhite">
               {formatarHoras(resumo.progressoCurso.horasConcluidas)}
             </span>
-            <span className="font-body text-body-sm text-offwhite-muted mt-1 text-center lg:text-left">
+            <span className="font-body text-body-sm text-offwhite-muted mt-1 text-center">
               {resumo.totalMateriasConcluidas}{' '}
-              {resumo.totalMateriasConcluidas === 1 ? 'matéria concluída' : 'matérias concluídas'} ·{' '}
+              {resumo.totalMateriasConcluidas === 1 ? 'matéria' : 'matérias'} ·{' '}
               {resumo.progressoCurso.percentualConcluido}%
-            </span>
-            <span className="font-metric tabular-nums text-label-sm text-navy mt-0.5">
-              {formatarHoras(resumo.progressoCurso.horasConcluidas)} /{' '}
-              {formatarHoras(resumo.progressoCurso.cargaHorariaTotal)}
             </span>
           </div>
         </article>
 
-        {/* Bento Metric 3: Evolução por Período (Offwhite Pill-Bar Chart) */}
-        <div className="col-span-12 lg:col-span-6 flex flex-col">
+        {/* Bento Metric 3: Evolução por Semestre (Offwhite Pill-Bar Chart) */}
+        <div className="col-span-12 lg:col-span-5 flex flex-col">
           <GraficoEvolucaoCR
             pontos={resumo.evolucaoCr}
             onLancarHistorico={abrirRapido}
             possuiSemestreAtivo={Boolean(semestreAtivo)}
           />
         </div>
-      </section>
 
-      {/* Semestre Ativo Forest Green Card */}
-      <section
-        aria-label="Semestre Ativo"
-        className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-md"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-sm flex-wrap">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-mid text-on-blue-mid px-3 py-1">
-              <MaterialIcon name="flare" className="text-[14px] text-blue-tint" />
-              <span className="font-label text-label-sm">semestre ativo</span>
-              {semestreAtivo && (
-                <>
-                  <span aria-hidden="true" className="text-blue-tint">
-                    ·
+        {/* Bento Metric 4: Semestre Ativo (Forest Green Compact Card) */}
+        <section
+          aria-label="Semestre Ativo"
+          className="col-span-12 lg:col-span-4 rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col justify-between gap-gutter-md h-full"
+        >
+          {semestreAtivo ? (
+            <>
+              <header className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-title text-title-md lg:font-body lg:text-body-sm text-on-navy lg:text-blue-light truncate">
+                    semestre ativo
                   </span>
-                  <span className="font-metric tabular-nums text-label-sm text-blue-tint">
-                    {semestreAtivo.nome}
+                  <span className="lg:hidden font-title text-title-md font-metric tabular-nums text-on-navy shrink-0">
+                    · {semestreAtivo.nome}
                   </span>
-                </>
-              )}
-            </span>
-            {semestreAtivo && (
-              <span className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-blue-deep text-blue-tint">
-                Em andamento
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="lg:hidden font-body text-body-sm text-blue-light">
+                    {materiasSemestreAtivo.length}{' '}
+                    {materiasSemestreAtivo.length === 1 ? 'matéria' : 'matérias'} ·{' '}
+                    {formatarHoras(horasSemestreAtivo)}
+                  </span>
+                  <span className="hidden lg:inline font-body text-body-sm text-blue-light">
+                    termina em {formatarDataDDMM(semestreAtivo.dataFim)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Editar semestre ativo"
+                    onClick={abrirEdicaoSemestreAtivo}
+                    className="w-7 h-7 rounded-full bg-blue-deep text-blue-tint hover:bg-blue-mid flex items-center justify-center transition-colors duration-state-change ease-state-change shrink-0"
+                  >
+                    <MaterialIcon name="edit" className="text-[14px]" />
+                  </button>
+                </div>
+              </header>
+
+              <div className="hidden lg:flex flex-col gap-0.5">
+                <span className="font-metric tabular-nums text-headline-md text-on-navy">
+                  {semestreAtivo.nome}
+                </span>
+                <span className="font-body text-body-sm text-blue-light">
+                  {materiasSemestreAtivo.length}{' '}
+                  {materiasSemestreAtivo.length === 1 ? 'matéria' : 'matérias'} ·{' '}
+                  {formatarHoras(horasSemestreAtivo)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-gutter-md lg:block">
+                <span className="lg:hidden font-body text-body-md text-blue-tint">
+                  Termina em {formatarDataDDMM(semestreAtivo.dataFim)}
+                </span>
+                <Link
+                  href="/semestres/fechar"
+                  aria-label="Fechar Semestre / Iniciar Novo"
+                  className="inline-flex lg:flex lg:w-full items-center justify-center rounded-full bg-offwhite text-on-offwhite px-5 py-2.5 font-label text-label-sm hover:bg-white transition-colors duration-state-change ease-state-change shrink-0"
+                >
+                  fechar semestre
+                </Link>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col justify-between gap-gutter-md h-full">
+              <span className="font-title text-title-md lg:font-body lg:text-body-sm text-on-navy lg:text-blue-light">
+                semestre ativo
               </span>
-            )}
-          </div>
-          {semestreAtivo && (
-            <span className="font-body text-body-sm text-blue-light">
-              {materiasSemestreAtivo.length}{' '}
-              {materiasSemestreAtivo.length === 1 ? 'matéria' : 'matérias'} ·{' '}
-              {formatarHoras(horasSemestreAtivo)}
-            </span>
-          )}
-        </header>
-
-        {semestreAtivo ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
-            <span className="font-body text-body-md text-blue-tint">
-              {formatarDataDDMM(semestreAtivo.dataInicio)} · Termina em{' '}
-              {formatarDataDDMM(semestreAtivo.dataFim)}
-            </span>
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <button
-                type="button"
-                aria-label="Editar semestre ativo"
-                onClick={abrirEdicaoSemestreAtivo}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-blue-deep text-blue-tint px-3.5 py-2 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change shrink-0"
-              >
-                <MaterialIcon name="edit" className="text-[15px]" />
-                <span>editar</span>
-              </button>
-              <Link
-                href="/semestres/fechar"
-                aria-label="Fechar Semestre / Iniciar Novo"
-                className="inline-flex items-center justify-center rounded-full bg-offwhite text-on-offwhite px-4 py-2 font-label text-label-sm hover:bg-white transition-colors duration-state-change ease-state-change shrink-0"
-              >
-                fechar semestre
-              </Link>
-              <button
-                type="button"
-                onClick={abrirRapido}
-                className="inline-flex items-center justify-center gap-1 rounded-full bg-blue-mid text-on-blue-mid px-4 py-2 font-label text-label-sm hover:bg-blue-slate transition-colors duration-state-change ease-state-change shrink-0"
-              >
-                <span>+ lançar histórico rápido</span>
-              </button>
+              <p className="font-body text-body-sm text-blue-light">
+                Nenhum semestre ativo encontrado.
+              </p>
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-            <p className="font-body text-body-sm text-blue-light">
-              Nenhum semestre ativo encontrado.
-            </p>
-            <button
-              type="button"
-              onClick={abrirRapido}
-              className="inline-flex items-center justify-center gap-1 rounded-full bg-offwhite text-on-offwhite px-4 py-2 font-label text-label-sm hover:bg-white transition-colors duration-state-change ease-state-change shrink-0"
-            >
-              <span>+ lançar histórico rápido</span>
-            </button>
-          </div>
-        )}
+          )}
+        </section>
       </section>
 
       {/* Bottom 12-col Split: 8 cols Archived Semesters + 4 cols Integralização */}
@@ -419,43 +406,52 @@ export function HistoricoView() {
           </div>
 
           {resumo.semestresArquivados.length === 0 ? (
-            <div className="rounded-xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
               <MaterialIcon
                 name="school"
                 className="text-[32px] text-offwhite-muted dark:text-on-canvas-muted"
               />
               <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
-                Nenhum semestre arquivado ainda. Use <strong>Lançar histórico rápido</strong> para
+                Nenhum semestre arquivado ainda. Use <strong>Lançar histórico</strong> para
                 registrar matérias cursadas anteriormente.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-gutter-xs lg:gap-gutter-sm">
+            <div className="flex flex-col gap-gutter-sm">
               {resumo.semestresArquivados.map((item) => {
                 const aberto = estaExpandido(item.semestre.id);
                 return (
                   <article
                     key={item.semestre.id}
-                    className="rounded-xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal overflow-hidden"
+                    className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal overflow-hidden"
                   >
                     <button
                       type="button"
                       aria-expanded={aberto}
                       onClick={() => alternarAcordeao(item.semestre.id)}
-                      className="w-full flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md text-left hover:bg-offwhite/60 dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+                      className="w-full flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md text-left hover:bg-offwhite/60 dark:hover:bg-charcoal-elevated/70 transition-colors duration-state-change ease-state-change"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-gutter-xs sm:gap-gutter-md min-w-0">
-                        <span className="font-title text-title-md font-metric tabular-nums text-on-offwhite dark:text-on-charcoal">
-                          {item.semestre.nome}
-                        </span>
-                        <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                          {item.totalMaterias}{' '}
-                          {item.totalMaterias === 1 ? 'matéria' : 'matérias'} ·{' '}
-                          {formatarHoras(item.horasConcluidas)}
-                        </span>
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <span className="font-title text-title-md font-metric tabular-nums text-on-offwhite dark:text-on-charcoal">
+                            {item.semestre.nome}
+                          </span>
+                          {aberto && (
+                            <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                              · {formatarHoras(item.horasConcluidas)}
+                            </span>
+                          )}
+                        </div>
+                        {!aberto && (
+                          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                            {item.totalMaterias}{' '}
+                            {item.totalMaterias === 1 ? 'matéria' : 'matérias'} ·{' '}
+                            {formatarHoras(item.horasConcluidas)}
+                          </span>
+                        )}
                       </div>
-                      <div className="flex items-center gap-gutter-sm shrink-0">
-                        <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint">
+                      <div className="flex items-center gap-gutter-xs shrink-0">
+                        <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light">
                           CR {item.crSemestre !== null ? formatarNotaPtBr(item.crSemestre, 2) : '—'}
                         </span>
                         <motion.span
@@ -463,7 +459,7 @@ export function HistoricoView() {
                           transition={{ duration: 0.16, ease: 'easeOut' }}
                           className="shrink-0 flex items-center text-offwhite-muted dark:text-on-canvas-muted"
                         >
-                          <MaterialIcon name="expand_more" className="text-[20px]" />
+                          <MaterialIcon name="expand_more" className="text-[18px]" />
                         </motion.span>
                       </div>
                     </button>
@@ -476,38 +472,29 @@ export function HistoricoView() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-                          className="overflow-hidden border-t border-outline-light dark:border-outline-dark"
+                          className="overflow-hidden border-t border-outline-light dark:border-outline-dark/70"
                         >
-                          <div className="divide-y divide-outline-light dark:divide-outline-dark">
+                          <div className="divide-y divide-outline-light dark:divide-outline-dark/70">
                             {item.materias.length === 0 ? (
                               <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                                 Nenhuma matéria registrada neste semestre.
                               </p>
                             ) : (
                               item.materias.map((materia) => (
-                                <div
+                                <button
                                   key={materia.id}
-                                  className="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
+                                  type="button"
+                                  onClick={() => abrirEdicao(materia)}
+                                  className="w-full px-gutter-lg py-3.5 flex items-center justify-between gap-gutter-md text-left hover:bg-offwhite/60 dark:hover:bg-charcoal-elevated/60 transition-colors duration-state-change ease-state-change"
                                 >
-                                  <div className="flex flex-col gap-gutter-xs min-w-0">
-                                    <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
-                                      {materia.nome}
-                                    </span>
-                                    <div className="flex items-center gap-gutter-sm flex-wrap">
-                                      <span className="font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                                        {formatarHoras(materia.cargaHoraria)}
-                                      </span>
-                                      <span
-                                        className={`rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${classesBadgeSituacao(
-                                          materia.situacao,
-                                        )}`}
-                                      >
-                                        {materia.situacao}
-                                      </span>
-                                    </div>
-                                  </div>
+                                  <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate min-w-0">
+                                    {materia.nome}
+                                  </span>
 
-                                  <div className="flex items-center gap-gutter-sm shrink-0">
+                                  <div className="flex items-center gap-gutter-md shrink-0">
+                                    <span className="hidden sm:inline font-metric tabular-nums text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                                      {formatarHoras(materia.cargaHoraria)}
+                                    </span>
                                     <span
                                       className={`font-metric tabular-nums text-metric-sm ${corNotaHistorico(
                                         materia,
@@ -517,24 +504,15 @@ export function HistoricoView() {
                                         ? formatarNotaPtBr(materia.notaFinal, 1)
                                         : '—'}
                                     </span>
-                                    <button
-                                      type="button"
-                                      aria-label={`Editar ${materia.nome}`}
-                                      onClick={() => abrirEdicao(materia)}
-                                      className="w-8 h-8 rounded-full border border-outline-light dark:border-outline-dark flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change"
+                                    <span
+                                      className={`hidden sm:inline-flex rounded-full px-2.5 py-0.5 font-label text-label-sm ${classesBadgeSituacao(
+                                        materia.situacao,
+                                      )}`}
                                     >
-                                      <MaterialIcon name="edit" className="text-[16px]" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      aria-label={`Excluir ${materia.nome}`}
-                                      onClick={() => void excluirMateria(materia.id)}
-                                      className="w-8 h-8 rounded-full border border-outline-light dark:border-outline-dark flex items-center justify-center text-offwhite-muted dark:text-on-canvas-muted hover:text-light-error dark:hover:text-dark-error transition-colors duration-state-change ease-state-change"
-                                    >
-                                      <MaterialIcon name="delete" className="text-[16px]" />
-                                    </button>
+                                      {materia.situacao}
+                                    </span>
                                   </div>
-                                </div>
+                                </button>
                               ))
                             )}
                           </div>
@@ -546,12 +524,21 @@ export function HistoricoView() {
               })}
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={abrirRapido}
+            className="self-start inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:text-on-offwhite dark:hover:text-on-canvas hover:bg-offwhite dark:hover:bg-charcoal transition-colors duration-state-change ease-state-change"
+          >
+            <MaterialIcon name="add" className="text-[16px]" />
+            <span>lançar histórico</span>
+          </button>
         </section>
 
-        {/* Right 4 cols: Integralização Breakdown (Stitch v1.1 Bento Card) */}
+        {/* Right 4 cols: Integralização Breakdown (Desktop only — Mobile uses Concluídas card) */}
         <section
           aria-label="Integralização"
-          className="lg:col-span-4 rounded-xl lg:rounded-2xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
+          className="hidden lg:flex lg:col-span-4 rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex-col gap-gutter-md"
         >
           <div className="flex items-center justify-between gap-gutter-sm">
             <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
@@ -571,7 +558,7 @@ export function HistoricoView() {
                 de {formatarHoras(resumo.progressoCurso.cargaHorariaTotal)}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-offwhite dark:bg-canvas overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-bar-inactive dark:bg-canvas overflow-hidden">
               <motion.div
                 className="h-full rounded-full bg-navy dark:bg-blue-light"
                 initial={{ width: 0 }}
@@ -696,6 +683,15 @@ export function HistoricoView() {
         }}
         onChangeNota={setEditNota}
         onSubmit={handleSalvarEdicao}
+        onExcluir={
+          editandoMateria
+            ? () => {
+                const id = editandoMateria.id;
+                setEditandoMateria(null);
+                void excluirMateria(id);
+              }
+            : undefined
+        }
       />
 
       <EditarSemestreAtivoModal

@@ -22,30 +22,47 @@ async function renderHistoricoDemo(dbName: string) {
 }
 
 describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arquivados', () => {
-  it('exibe card Navy com CR acumulado, gráfico SVG, card do Semestre ativo e acordeão de Semestres arquivados', async () => {
+  it('exibe bento superior (CR acumulado, concluídas só no mobile, gráfico e semestre ativo compacto), semestres arquivados e integralização só no desktop', async () => {
     await renderHistoricoDemo('ui-historico-view-1');
 
     // Demo tem 2026.1 arquivado com Cálculo II (8.2, 60h) e POO (8.8, 60h) -> CR 8,50, 120h / 3200h
     await screen.findByText('Cálculo II');
     const hero = screen.getByRole('region', { name: /CR Geral Acumulado/i });
     expect(within(hero).getByTestId('cr-geral-valor')).toHaveTextContent('8,50');
-    expect(within(hero).getByText(/2 matérias concluídas/i)).toBeInTheDocument();
     expect(within(hero).getByRole('img', { name: /Evolução do CR/i })).toBeInTheDocument();
 
-    // Card Semestre Ativo
-    const ativoCard = screen.getByRole('region', { name: /Semestre Ativo/i });
-    expect(within(ativoCard).getByText('2026.2')).toBeInTheDocument();
-    expect(within(ativoCard).getByText(/Em andamento/i)).toBeInTheDocument();
+    // Card Concluídas existe apenas no mobile (lg:hidden) com subtítulo de 1 linha
+    const concluidasCard = within(hero).getByTestId('card-concluidas-mobile');
+    expect(concluidasCard.className).toContain('lg:hidden');
+    expect(within(concluidasCard).getByText('120h')).toBeInTheDocument();
+    expect(within(concluidasCard).getByText(/2 matérias · 4%/i)).toBeInTheDocument();
+    expect(within(concluidasCard).queryByText(/120h \/ 3\.200h/i)).not.toBeInTheDocument();
+
+    // Card Semestre Ativo integra a 1ª linha no desktop, sem pill "Em andamento" e sem botão lançar histórico
+    const ativoCard = within(hero).getByRole('region', { name: /Semestre Ativo/i });
+    expect(within(ativoCard).getAllByText(/2026\.2/).length).toBeGreaterThanOrEqual(1);
+    expect(within(ativoCard).queryByText(/Em andamento/i)).not.toBeInTheDocument();
+    expect(
+      within(ativoCard).queryByRole('button', { name: /lançar histórico/i }),
+    ).not.toBeInTheDocument();
     const fecharLink = within(ativoCard).getByRole('link', {
-      name: /Fechar Semestre \/ Iniciar Novo/i,
+      name: /fechar semestre/i,
     });
     expect(fecharLink).toHaveAttribute('href', '/semestres/fechar');
 
-    // Acordeão Semestres Anteriores (2026.1 expandido por padrão)
+    // Acordeão Semestres Anteriores (2026.1 expandido por padrão) + ação discreta "+ lançar histórico"
     const arquivadosSection = screen.getByRole('region', { name: /Semestres Anteriores/i });
-    expect(within(arquivadosSection).getByText('2026.1')).toBeInTheDocument();
+    expect(within(arquivadosSection).getByText(/2026\.1/)).toBeInTheDocument();
     expect(within(arquivadosSection).getByText('Cálculo II')).toBeInTheDocument();
     expect(within(arquivadosSection).getByText('Programação Orientada a Objetos')).toBeInTheDocument();
+    expect(
+      within(arquivadosSection).getByRole('button', { name: /lançar histórico/i }),
+    ).toBeInTheDocument();
+
+    // Card Integralização oculto no mobile (hidden lg:flex)
+    const integralizacao = screen.getByRole('region', { name: /Integralização/i });
+    expect(integralizacao.className).toContain('hidden');
+    expect(integralizacao.className).toContain('lg:flex');
   });
 
   it('permite lançar histórico rápido criando novo Semestre arquivado e atualizando CR, variação e horas imediatamente', async () => {
@@ -54,9 +71,9 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
 
     await screen.findByText('Cálculo II');
 
-    // Abre modal Lançar histórico rápido
-    const botoesRapido = screen.getAllByRole('button', { name: /Lançar histórico rápido/i });
-    await user.click(botoesRapido[0]);
+    // Abre modal Lançar histórico a partir da ação discreta abaixo dos semestres arquivados
+    const arquivadosSection = screen.getByRole('region', { name: /Semestres Anteriores/i });
+    await user.click(within(arquivadosSection).getByRole('button', { name: /lançar histórico/i }));
 
     const dialog = await screen.findByRole('dialog', { name: /Lançar histórico rápido/i });
     await user.type(within(dialog).getByLabelText(/Nome da matéria/i), 'Física I');
@@ -71,23 +88,31 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
 
     // Novo CR geral: (6.5 + 8.2 + 8.8) / 3 = 7.833... -> 7,83
     // Variação vs 2025.2 (6.50): 7.833 - 6.50 = +1,33 vs 2025.2
-    // Horas concluídas: 120 + 60 = 180h / 3200h
+    // Horas concluídas: 120 + 60 = 180h
     const hero = screen.getByRole('region', { name: /CR Geral Acumulado/i });
     expect(await within(hero).findByText(/\+1,33 vs 2025\.2/i)).toBeInTheDocument();
     expect(within(hero).getByTestId('cr-geral-valor')).toHaveTextContent('7,83');
-    expect(within(hero).getByText(/3 matérias concluídas/i)).toBeInTheDocument();
-    expect(screen.getByText(/180h \/ 3\.200h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/3 matérias · 6%/i)).toBeInTheDocument();
+
+    const integralizacao = screen.getByRole('region', { name: /Integralização/i });
+    expect(within(integralizacao).getAllByText('180h').length).toBeGreaterThanOrEqual(1);
+    expect(within(integralizacao).getByText(/de 3\.200h/i)).toBeInTheDocument();
   });
 
-  it('permite editar e excluir registros no acordeão de Semestres arquivados recalculando o CR', async () => {
+  it('exibe matérias arquivadas em 1 linha limpa sem botões expostos e permite editar ou excluir ao clicar na linha', async () => {
     const user = userEvent.setup();
     await renderHistoricoDemo('ui-historico-edit-delete-1');
 
     await screen.findByText('Cálculo II');
     const arquivadosSection = screen.getByRole('region', { name: /Semestres Anteriores/i });
 
-    // Editar Cálculo II (nota 8.2 -> 10.0)
-    await user.click(within(arquivadosSection).getByRole('button', { name: /Editar Cálculo II/i }));
+    // Sem botões edit/delete expostos nas linhas arquivadas
+    expect(
+      within(arquivadosSection).queryByRole('button', { name: /Excluir Cálculo II/i }),
+    ).not.toBeInTheDocument();
+
+    // Clicar na linha de Cálculo II abre modal de edição (nota 8.2 -> 10.0)
+    await user.click(within(arquivadosSection).getByRole('button', { name: /Cálculo II/i }));
 
     const editDialog = await screen.findByRole('dialog', { name: /Editar registro do histórico/i });
     const notaInput = within(editDialog).getByLabelText(/Nota final/i);
@@ -100,17 +125,24 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
     await screen.findByText(/CR 9,40/i);
     expect(within(hero).getByTestId('cr-geral-valor')).toHaveTextContent('9,40');
 
-    // Excluir Programação Orientada a Objetos
+    // Clicar na linha de Programação Orientada a Objetos abre modal com ação de excluir
     await user.click(
       within(arquivadosSection).getByRole('button', {
-        name: /Excluir Programação Orientada a Objetos/i,
+        name: /Programação Orientada a Objetos/i,
       }),
     );
 
-    // CR agora: 10,00 e 1 matéria concluída (60h)
-    expect(await within(hero).findByText(/1 matéria concluída/i)).toBeInTheDocument();
+    const deleteDialog = await screen.findByRole('dialog', {
+      name: /Editar registro do histórico/i,
+    });
+    await user.click(within(deleteDialog).getByRole('button', { name: /Excluir/i }));
+
+    // CR agora: 10,00 e 1 matéria (60h)
+    expect(await within(hero).findByText(/1 matéria · 2%/i)).toBeInTheDocument();
     expect(within(hero).getByTestId('cr-geral-valor')).toHaveTextContent('10,00');
-    expect(within(arquivadosSection).queryByText('Programação Orientada a Objetos')).not.toBeInTheDocument();
+    expect(
+      within(arquivadosSection).queryByText('Programação Orientada a Objetos'),
+    ).not.toBeInTheDocument();
   });
 
   it('permite recolher e expandir acordeão de semestre arquivado e exibe painel de Integralização', async () => {
@@ -164,29 +196,43 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
     ).toBeInTheDocument();
     expect(screen.getByText(/Nenhum semestre arquivado ainda/i)).toBeInTheDocument();
 
-    // Estado 0 períodos no gráfico deve oferecer CTAs diretos (lançar histórico rápido e fechar semestre)
-    const hero = screen.getByRole('region', { name: /CR Geral Acumulado/i });
+    // Estado 0 semestres no gráfico deve oferecer CTAs diretos (lançar histórico rápido e fechar semestre)
+    const graficoVazio = screen.getByTestId('grafico-evolucao-vazio');
     expect(
-      within(hero).getByRole('button', { name: /lançar histórico rápido/i }),
+      within(graficoVazio).getByRole('button', { name: /lançar histórico rápido/i }),
     ).toBeInTheDocument();
     expect(
-      within(hero).getByRole('link', { name: /fechar semestre/i }),
+      within(graficoVazio).getByRole('link', { name: /fechar semestre/i }),
     ).toHaveAttribute('href', '/semestres/fechar');
   });
 
-  it('usa apresentação dedicada de 1 período (coluna única) com 1 semestre arquivado e muda para gráfico multi-período com 2+ semestres', async () => {
+  it('usa apresentação dedicada de 1 semestre (cápsula vertical sem texto extra) com 1 semestre arquivado e muda para gráfico multi-semestre com 2+ semestres', async () => {
     const user = userEvent.setup();
     await renderHistoricoDemo('ui-historico-grafico-estados');
 
     await screen.findByText('Cálculo II');
     const hero = screen.getByRole('region', { name: /CR Geral Acumulado/i });
 
-    // Demo inicia com 1 semestre arquivado (2026.1) -> layout dedicado de 1 período
-    expect(within(hero).getByTestId('grafico-evolucao-1-periodo')).toBeInTheDocument();
-    expect(within(hero).queryByTestId('grafico-evolucao-multi')).not.toBeInTheDocument();
+    // Vocabulário canônico do glossário: "evolução por semestre" e "1 semestre concluído"
+    expect(within(hero).getByText('evolução por semestre')).toBeInTheDocument();
+    expect(within(hero).queryByText(/evolução por período/i)).not.toBeInTheDocument();
 
-    // Lança histórico em 2025.2 -> passa a ter 2 semestres arquivados -> gráfico multi-período
-    const botoesRapido = screen.getAllByRole('button', { name: /Lançar histórico rápido/i });
+    // Demo inicia com 1 semestre arquivado (2026.1) -> layout dedicado de 1 semestre
+    const grafico1 = within(hero).getByTestId('grafico-evolucao-1-periodo');
+    expect(grafico1).toBeInTheDocument();
+    expect(grafico1).toHaveAttribute('aria-label', expect.stringMatching(/1 semestre concluído/i));
+    expect(within(hero).queryByTestId('grafico-evolucao-multi')).not.toBeInTheDocument();
+    expect(
+      within(hero).queryByText(/Feche o próximo semestre ou lance outro/i),
+    ).not.toBeInTheDocument();
+
+    // Barra única tem largura fixa de cápsula vertical (não w-full achatada)
+    const barraUnica = within(hero).getByTestId('grafico-barra-1-semestre');
+    expect(barraUnica.className).not.toContain('w-full');
+    expect(barraUnica.className).toContain('rounded-full');
+
+    // Lança histórico em 2025.2 -> passa a ter 2 semestres arquivados -> gráfico multi-semestre
+    const botoesRapido = screen.getAllByRole('button', { name: /lançar histórico/i });
     await user.click(botoesRapido[0]);
 
     const dialog = await screen.findByRole('dialog', { name: /Lançar histórico rápido/i });
@@ -237,7 +283,7 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
     await user.click(within(dialog).getByRole('button', { name: /Salvar semestre/i }));
 
     expect(await within(ativoCard).findByText('2026.2 (Ajustado)')).toBeInTheDocument();
-    expect(within(ativoCard).getByText(/22\/12/)).toBeInTheDocument();
+    expect(within(ativoCard).getAllByText(/22\/12/).length).toBeGreaterThanOrEqual(1);
 
     // Verifica persistência real em IndexedDB
     const persisted = await repository.carregarEstado();

@@ -167,15 +167,15 @@ export function classesBadgeSituacao(situacao: SituacaoMateria): string {
     case 'Aprovado':
     case 'Aprovado via VS':
     case 'Dispensado':
-      return 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container';
+      return 'bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-light';
     case 'Em VS':
       return 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container';
     case 'Reprovado por nota':
     case 'Reprovado por falta':
-      return 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container';
+      return 'bg-light-error-container text-danger-light dark:bg-dark-error-container dark:text-danger';
     case 'Em curso':
     case 'Trancado':
     default:
-      return 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container';
+      return 'bg-offwhite text-offwhite-muted dark:bg-charcoal-elevated dark:text-on-canvas-muted';
   }
 }
