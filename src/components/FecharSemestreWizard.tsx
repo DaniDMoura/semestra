@@ -16,7 +16,11 @@ import {
   situacaoAceitaNotaFinal,
   sugerirProximoSemestre,
 } from '@/domain/historico';
-import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import {
+  classesBadgeSituacao,
+  formatarHoras,
+  formatarNotaPtBr,
+} from '@/domain/formatters';
 import { obterItensPlanejadosMatriz } from '@/domain/matriz';
 import { MaterialIcon } from './MaterialIcon';
 import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
@@ -48,16 +52,6 @@ function formatarVariacao(variacao: number): string {
 
 function isSituacaoReprovada(situacao: SituacaoHistorico): boolean {
   return situacao === 'Reprovado por nota' || situacao === 'Reprovado por falta';
-}
-
-function classesBadgeFechamento(situacao: SituacaoHistorico): string {
-  if (isSituacaoReprovada(situacao)) {
-    return 'bg-danger-light/10 text-danger-light dark:bg-danger/15 dark:text-danger';
-  }
-  if (situacao === 'Trancado') {
-    return 'bg-offwhite text-offwhite-muted dark:bg-charcoal-elevated dark:text-on-canvas-muted';
-  }
-  return 'bg-blue-ice text-navy dark:bg-blue-deep dark:text-blue-tint';
 }
 
 export function FecharSemestreWizard() {
@@ -378,7 +372,7 @@ export function FecharSemestreWizard() {
                         {notaFormatada}
                       </span>
                       <span
-                        className={`font-label text-label-sm px-2.5 py-0.5 rounded-full whitespace-nowrap ${classesBadgeFechamento(
+                        className={`font-label text-label-sm px-2.5 py-0.5 rounded-full whitespace-nowrap ${classesBadgeSituacao(
                           item.situacao,
                         )}`}
                       >

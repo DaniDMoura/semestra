@@ -21,6 +21,7 @@ import { DashboardSuaSemanaCard } from './DashboardSuaSemanaCard';
 import { DashboardFocusCard } from './DashboardFocusCard';
 import { DashboardMateriasSection } from './DashboardMateriasSection';
 import { MaterialIcon } from './MaterialIcon';
+import { SegmentedTabs } from './SegmentedTabs';
 
 type AbaInicio = 'visao-geral' | 'materias';
 
@@ -172,53 +173,28 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
   }
 
   const renderTabSwitcher = (variant: 'mobile' | 'desktop') => (
-    <div
-      role="tablist"
-      aria-label="Visões do painel"
-      className={`grid grid-cols-2 p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal ${
-        variant === 'desktop' ? 'w-64' : 'w-full'
-      }`}
-    >
-      {(
-        [
-          { id: 'visao-geral', label: 'visão geral' },
-          { id: 'materias', label: 'matérias' },
-        ] as const
-      ).map((tab) => {
-        const ativa = abaAtiva === tab.id;
-        return (
-          <button
-            key={tab.id}
-            id={variant === 'desktop' ? `d-tab-${tab.id}` : `tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={ativa}
-            aria-controls={`panel-${tab.id}`}
-            onClick={() => setAbaAtiva(tab.id)}
-            className={`relative rounded-full ${
-              variant === 'desktop' ? 'py-2' : 'py-2.5'
-            } px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
-              ativa
-                ? 'text-on-navy dark:text-on-offwhite'
-                : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
-            }`}
-          >
-            {ativa && (
-              <motion.span
-                layoutId={
-                  variant === 'desktop'
-                    ? 'inicio-tab-indicator-desktop'
-                    : 'inicio-tab-indicator'
-                }
-                transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
-              />
-            )}
-            <span className="relative z-10">{tab.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedTabs
+      ariaLabel="Visões do painel"
+      value={abaAtiva}
+      onChange={setAbaAtiva}
+      layoutId={variant === 'desktop' ? 'inicio-tab-indicator-desktop' : 'inicio-tab-indicator'}
+      size={variant === 'desktop' ? 'compact' : 'md'}
+      className={variant === 'desktop' ? 'w-64' : 'w-full'}
+      tabs={[
+        {
+          id: 'visao-geral',
+          label: 'visão geral',
+          buttonId: variant === 'desktop' ? 'd-tab-visao-geral' : 'tab-visao-geral',
+          controlsId: 'panel-visao-geral',
+        },
+        {
+          id: 'materias',
+          label: 'matérias',
+          buttonId: variant === 'desktop' ? 'd-tab-materias' : 'tab-materias',
+          controlsId: 'panel-materias',
+        },
+      ]}
+    />
   );
 
   return (

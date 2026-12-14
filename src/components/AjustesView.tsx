@@ -6,7 +6,7 @@ import { useSemestra } from '@/context/SemestraProvider';
 import { useReleases } from '@/context/ReleasesProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup, TemaPreferencia } from '@/domain/types';
 import { calcularResumoArmazenamento, validarBackupJson } from '@/domain/backup';
-import { formatarNotaPtBr } from '@/domain/formatters';
+import { formatarHoras, formatarNotaPtBr, parseNumeroPtBr } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 import {
   baixarArquivoBackupJson,
@@ -28,16 +28,6 @@ const RULE_CARD =
 const SECTION_LABEL_CLASS =
   'font-label text-label-sm lowercase text-navy dark:text-blue-light';
 
-function parseNumeroComSufixo(valor: string, sufixoRegex: RegExp): number {
-  const limpo = valor.trim().replace(sufixoRegex, '').trim().replace(',', '.');
-  if (!limpo) return Number.NaN;
-  return Number(limpo);
-}
-
-function formatarCargaInput(valor: number): string {
-  return `${valor}h`;
-}
-
 function formatarPercentualInput(valor: number): string {
   return `${valor}%`;
 }
@@ -57,10 +47,10 @@ export function AjustesView() {
   const [faculdade, setFaculdade] = useState(state.curso?.faculdade ?? '');
   const [nomeCurso, setNomeCurso] = useState(state.curso?.nome ?? '');
   const [cargaHorariaTotal, setCargaHorariaTotal] = useState(
-    formatarCargaInput(state.curso?.cargaHorariaTotal ?? 3200),
+    formatarHoras(state.curso?.cargaHorariaTotal ?? 3200),
   );
   const [metaHorasComplementares, setMetaHorasComplementares] = useState(
-    String(state.curso?.metaHorasComplementares ?? 0),
+    formatarHoras(state.curso?.metaHorasComplementares ?? 0),
   );
   const [limiteFaltas, setLimiteFaltas] = useState(
     formatarPercentualInput(state.curso?.limiteFaltasPercentual ?? 25),
@@ -94,8 +84,8 @@ export function AjustesView() {
     if (!state.curso) return;
     setFaculdade(state.curso.faculdade);
     setNomeCurso(state.curso.nome);
-    setCargaHorariaTotal(formatarCargaInput(state.curso.cargaHorariaTotal));
-    setMetaHorasComplementares(String(state.curso.metaHorasComplementares ?? 0));
+    setCargaHorariaTotal(formatarHoras(state.curso.cargaHorariaTotal));
+    setMetaHorasComplementares(formatarHoras(state.curso.metaHorasComplementares ?? 0));
     setLimiteFaltas(formatarPercentualInput(state.curso.limiteFaltasPercentual));
     setMediaDireta(formatarNotaPtBr(state.curso.regrasAprovacao.mediaDireta));
     setFaixaVsMin(formatarNotaPtBr(state.curso.regrasAprovacao.faixaVsMin));
@@ -120,21 +110,32 @@ export function AjustesView() {
   const versaoPwa = `v${currentVersion.split('.').slice(0, 2).join('.')} PWA`;
 
   function handleBlurCargaHoraria() {
-    const parsed = parseNumeroComSufixo(cargaHorariaTotal, /h$/i);
+    const parsed = parseNumeroPtBr(cargaHorariaTotal, /h$/i);
     if (Number.isFinite(parsed) && parsed > 0) {
-      setCargaHorariaTotal(formatarCargaInput(parsed));
+      setCargaHorariaTotal(formatarHoras(parsed));
+    }
+  }
+
+  function handleBlurMetaComplementares() {
+    if (metaHorasComplementares.trim() === '') {
+      setMetaHorasComplementares(formatarHoras(0));
+      return;
+    }
+    const parsed = parseNumeroPtBr(metaHorasComplementares, /h$/i);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      setMetaHorasComplementares(formatarHoras(parsed));
     }
   }
 
   function handleBlurLimiteFaltas() {
-    const parsed = parseNumeroComSufixo(limiteFaltas, /%$/);
+    const parsed = parseNumeroPtBr(limiteFaltas, /%$/);
     if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 100) {
       setLimiteFaltas(formatarPercentualInput(parsed));
     }
   }
 
   function handleBlurNota(valor: string, setter: (next: string) => void) {
-    const parsed = parseNumeroComSufixo(valor, /^$/);
+    const parsed = parseNumeroPtBr(valor);
     if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 10) {
       setter(formatarNotaPtBr(parsed));
     }
@@ -144,15 +145,15 @@ export function AjustesView() {
     e.preventDefault();
     setErroCurso(null);
 
-    const carga = parseNumeroComSufixo(cargaHorariaTotal, /h$/i);
+    const carga = parseNumeroPtBr(cargaHorariaTotal, /h$/i);
     const metaComplementares =
       metaHorasComplementares.trim() === ''
         ? 0
-        : parseNumeroComSufixo(metaHorasComplementares, /h$/i);
-    const limite = parseNumeroComSufixo(limiteFaltas, /%$/);
-    const media = parseNumeroComSufixo(mediaDireta, /^$/);
-    const vsMin = parseNumeroComSufixo(faixaVsMin, /^$/);
-    const vsAprov = parseNumeroComSufixo(notaMinimaVs, /^$/);
+        : parseNumeroPtBr(metaHorasComplementares, /h$/i);
+    const limite = parseNumeroPtBr(limiteFaltas, /%$/);
+    const media = parseNumeroPtBr(mediaDireta);
+    const vsMin = parseNumeroPtBr(faixaVsMin);
+    const vsAprov = parseNumeroPtBr(notaMinimaVs);
 
     if (!faculdade.trim() || !nomeCurso.trim()) {
       setErroCurso('Informe o nome da faculdade e o nome do Curso.');
@@ -353,7 +354,7 @@ export function AjustesView() {
                   htmlFor="ajustes-meta-complementares"
                   className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted shrink-0"
                 >
-                  meta de horas complementares (h)
+                  meta de horas complementares
                 </label>
                 <input
                   id="ajustes-meta-complementares"
@@ -362,7 +363,8 @@ export function AjustesView() {
                   required
                   value={metaHorasComplementares}
                   onChange={(e) => setMetaHorasComplementares(e.target.value)}
-                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint focus:outline-none focus:ring-0 w-20 lg:w-24"
+                  onBlur={handleBlurMetaComplementares}
+                  className="bg-transparent border-0 p-0 text-right font-metric tabular-nums text-metric-sm text-navy dark:text-blue-tint focus:outline-none focus:ring-0 w-24 lg:w-28"
                 />
               </div>
 

@@ -489,6 +489,7 @@ async function captureAppScreenshots() {
         ['/semestres/fechar', 'fechar-semestre-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
+        ['/ajustes', 'ajustes-desktop-light.png'],
       ]) {
         await setViewport(1280, 900, false);
         await gotoRoute(route);

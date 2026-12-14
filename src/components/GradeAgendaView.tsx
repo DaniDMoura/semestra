@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
 import { construirAgendaBento, construirGradeSemanal } from '@/domain/agenda';
 import { formatarDataDDMM, formatarHoras } from '@/domain/formatters';
@@ -12,6 +11,7 @@ import {
 } from './GradeSemanalSection';
 import { AgendaSection } from './AgendaSection';
 import { DesktopHeaderSlot } from './AppShell';
+import { SegmentedTabs } from './SegmentedTabs';
 
 type AbaGradeAgenda = 'grade' | 'agenda';
 
@@ -103,45 +103,27 @@ export function GradeAgendaView({
       </DesktopHeaderSlot>
 
       {/* Mobile Segmented Pill Switcher */}
-      <div
-        role="tablist"
-        aria-label="Visualização de Grade e Agenda"
-        className="grid grid-cols-2 w-full lg:hidden p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal"
-      >
-        {(
-          [
-            { id: 'grade', label: 'grade semanal' },
-            { id: 'agenda', label: 'agenda' },
-          ] as const
-        ).map((tab) => {
-          const ativa = abaAtiva === tab.id;
-          return (
-            <button
-              key={tab.id}
-              id={`tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={ativa}
-              aria-controls={`panel-${tab.id}`}
-              onClick={() => setAbaAtiva(tab.id)}
-              className={`relative rounded-full py-2.5 px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
-                ativa
-                  ? 'text-on-navy dark:text-on-offwhite'
-                  : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
-              }`}
-            >
-              {ativa && (
-                <motion.span
-                  layoutId="grade-agenda-tab-indicator"
-                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                  className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedTabs
+        ariaLabel="Visualização de Grade e Agenda"
+        value={abaAtiva}
+        onChange={setAbaAtiva}
+        layoutId="grade-agenda-tab-indicator"
+        className="w-full lg:hidden"
+        tabs={[
+          {
+            id: 'grade',
+            label: 'grade semanal',
+            buttonId: 'tab-grade',
+            controlsId: 'panel-grade',
+          },
+          {
+            id: 'agenda',
+            label: 'agenda',
+            buttonId: 'tab-agenda',
+            controlsId: 'panel-agenda',
+          },
+        ]}
+      />
 
       {/* Responsive Bento Split: Tabbed on Mobile, 8/4 Side-by-Side on Desktop */}
       <div className="lg:grid lg:grid-cols-12 lg:gap-gutter-xl lg:items-start">

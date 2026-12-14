@@ -35,10 +35,10 @@ describe('DetalheMateriaPage — sub-aba via query param (?tab=)', () => {
       </SemestraProvider>,
     );
 
-    const abaFaltas = await screen.findByRole('tab', { name: 'Faltas' });
+    const abaFaltas = await screen.findByRole('tab', { name: 'faltas' });
     expect(abaFaltas).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Notas' })).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByText(/Consumo de Faltas/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'notas' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('heading', { name: 'consumo de faltas' })).toBeInTheDocument();
   });
 
   it('abre automaticamente a sub-aba Notas quando acessado com ?tab=notas', async () => {
@@ -53,7 +53,7 @@ describe('DetalheMateriaPage — sub-aba via query param (?tab=)', () => {
       </SemestraProvider>,
     );
 
-    const abaNotas = await screen.findByRole('tab', { name: 'Notas' });
+    const abaNotas = await screen.findByRole('tab', { name: 'notas' });
     expect(abaNotas).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -75,12 +75,13 @@ describe('DetalheMateriaPage — sub-aba via query param (?tab=)', () => {
     expect(within(statusStrip).getByText(/meta 6,0/i)).toBeInTheDocument();
     expect(within(statusStrip).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '53');
 
-    // Alterna para Faltas e depois para Tarefas & Info
-    await user.click(screen.getByRole('tab', { name: 'Faltas' }));
-    expect(await screen.findByRole('region', { name: /Consumo de Faltas/i })).toBeInTheDocument();
+    // Alterna para faltas e depois para tarefas & info (sub-abas e headings em lowercase)
+    await user.click(screen.getByRole('tab', { name: 'faltas' }));
+    expect(await screen.findByRole('heading', { name: 'consumo de faltas' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Tarefas & Info' }));
-    expect(await screen.findByRole('region', { name: /Checklist da Matéria/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'tarefas & info' }));
+    expect(await screen.findByRole('heading', { name: 'checklist da matéria' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'encontros semanais' })).toBeInTheDocument();
   });
 
   it('exibe topo aberto com encontros resumidos, situação em texto limpo e pill tátil registrar falta integrado à persistência', async () => {

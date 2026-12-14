@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
@@ -11,7 +11,11 @@ import {
   ItemMatriz,
   ModoMedia,
 } from '@/domain/types';
-import { DIAS_SEMANA_OPTIONS, nomeDiaSemana } from '@/domain/formatters';
+import {
+  DIAS_SEMANA_OPTIONS,
+  formatarFaixaHorario,
+  nomeDiaSemana,
+} from '@/domain/formatters';
 import { resolverItensMatriz } from '@/domain/matriz';
 import { useSemestra } from '@/context/SemestraProvider';
 import { MaterialIcon } from './MaterialIcon';
@@ -49,17 +53,6 @@ const INPUT_ENCONTRO_METRIC_CLASS =
 
 const LABEL_CLASS = 'font-label text-label-sm text-navy dark:text-blue-light';
 
-function formatarFaixaHorario(horarioInicio: string, duracaoHoras: number): string {
-  const [hStr, mStr] = horarioInicio.split(':');
-  const h = Number(hStr);
-  const m = Number(mStr);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return horarioInicio;
-  const totalMin = h * 60 + m + Math.max(1, duracaoHoras || 2) * 60;
-  const fimH = String(Math.floor(totalMin / 60) % 24).padStart(2, '0');
-  const fimM = String(totalMin % 60).padStart(2, '0');
-  return `${horarioInicio} – ${fimH}:${fimM}`;
-}
-
 let draftCounter = 0;
 function nextDraftId(): string {
   draftCounter += 1;
@@ -96,6 +89,15 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [feedbackCopia, setFeedbackCopia] = useState(false);
   const [opcoesAvancadasAbertas, setOpcoesAvancadasAbertas] = useState(false);
+  const feedbackCopiaTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackCopiaTimeoutRef.current) {
+        clearTimeout(feedbackCopiaTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isEdicao || inicializado || loading) return;
@@ -207,7 +209,10 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
       ),
     );
     setFeedbackCopia(true);
-    setTimeout(() => setFeedbackCopia(false), 2500);
+    if (feedbackCopiaTimeoutRef.current) {
+      clearTimeout(feedbackCopiaTimeoutRef.current);
+    }
+    feedbackCopiaTimeoutRef.current = setTimeout(() => setFeedbackCopia(false), 2500);
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

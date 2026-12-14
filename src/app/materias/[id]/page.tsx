@@ -18,6 +18,7 @@ import { MaterialIcon } from '@/components/MaterialIcon';
 import { MateriaNotasTab } from '@/components/MateriaNotasTab';
 import { MateriaFaltasTab } from '@/components/MateriaFaltasTab';
 import { MateriaTarefasInfoTab } from '@/components/MateriaTarefasInfoTab';
+import { SegmentedTabs } from '@/components/SegmentedTabs';
 
 type SubAbaMateria = 'notas' | 'faltas' | 'tarefas';
 
@@ -274,45 +275,20 @@ function DetalheMateriaContent() {
         </div>
       </section>
 
-      {/* Segmented Pill Sub-tabs: Notas | Faltas | Tarefas & Info */}
-      <div
-        role="tablist"
-        aria-label="Seções da Matéria"
-        className="grid grid-cols-3 p-1 rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal"
-      >
-        {(
-          [
-            { id: 'notas', label: 'Notas' },
-            { id: 'faltas', label: 'Faltas' },
-            { id: 'tarefas', label: 'Tarefas & Info' },
-          ] as { id: SubAbaMateria; label: string }[]
-        ).map((tab) => {
-          const ativa = abaAtiva === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={ativa}
-              onClick={() => setAbaAtiva(tab.id)}
-              className={`relative rounded-full px-gutter-sm py-2 font-label text-label-lg transition-colors duration-state-change ease-state-change ${
-                ativa
-                  ? 'text-on-navy dark:text-on-offwhite'
-                  : 'text-offwhite-muted dark:text-on-canvas-muted hover:text-on-offwhite dark:hover:text-on-canvas'
-              }`}
-            >
-              {ativa && (
-                <motion.span
-                  layoutId="detalhe-materia-tab-indicator"
-                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                  className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Segmented Pill Sub-tabs: notas | faltas | tarefas & info */}
+      <SegmentedTabs
+        ariaLabel="Seções da Matéria"
+        value={abaAtiva}
+        onChange={setAbaAtiva}
+        layoutId="detalhe-materia-tab-indicator"
+        size="compact"
+        surface="white"
+        tabs={[
+          { id: 'notas', label: 'notas' },
+          { id: 'faltas', label: 'faltas' },
+          { id: 'tarefas', label: 'tarefas & info' },
+        ]}
+      />
 
       {/* Conteúdo da sub-aba ativa */}
       <AnimatePresence mode="wait" initial={false}>

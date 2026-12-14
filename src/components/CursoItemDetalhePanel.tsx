@@ -2,9 +2,14 @@
 
 import React from 'react';
 import { ItemMatriz } from '@/domain/types';
-import { ItemMatrizResolvido, ROTULO_STATUS_ITEM_MATRIZ } from '@/domain/matriz';
+import { ItemMatrizResolvido } from '@/domain/matriz';
 import { calcularMediaParcialMateria } from '@/domain/notas';
-import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import {
+  classesBadgeStatusItemMatriz,
+  formatarHoras,
+  formatarNotaPtBr,
+  rotuloBadgeStatusItemMatriz,
+} from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
 interface CursoItemDetalhePanelProps {
@@ -18,41 +23,6 @@ interface CursoItemDetalhePanelProps {
   onFechar?: () => void;
 }
 
-function resolverBadgeStatus(resolvido: ItemMatrizResolvido): {
-  label: string;
-  badgeClass: string;
-} {
-  switch (resolvido.status) {
-    case 'concluida':
-      return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.concluida.singular.toLowerCase(),
-        badgeClass: 'bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-light',
-      };
-    case 'em_curso':
-      return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.em_curso.singular.toLowerCase(),
-        badgeClass: 'bg-navy text-blue-tint',
-      };
-    case 'planejada':
-      return {
-        label: resolvido.item.semestrePlanejado
-          ? `no rascunho ${resolvido.item.semestrePlanejado}`
-          : ROTULO_STATUS_ITEM_MATRIZ.planejada.singular.toLowerCase(),
-        badgeClass: 'bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint',
-      };
-    case 'disponivel':
-      return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.disponivel.singular.toLowerCase(),
-        badgeClass: 'bg-blue-tint text-navy',
-      };
-    case 'bloqueada':
-      return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.bloqueada.singular.toLowerCase(),
-        badgeClass: 'bg-offwhite text-offwhite-muted dark:bg-canvas dark:text-on-canvas-muted',
-      };
-  }
-}
-
 export function CursoItemDetalhePanel({
   resolvido,
   periodoTitulo,
@@ -64,7 +34,8 @@ export function CursoItemDetalhePanel({
   onFechar,
 }: CursoItemDetalhePanelProps) {
   const { item } = resolvido;
-  const badge = resolverBadgeStatus(resolvido);
+  const badgeLabel = rotuloBadgeStatusItemMatriz(resolvido.status, item.semestrePlanejado);
+  const badgeClass = classesBadgeStatusItemMatriz(resolvido.status);
   const mediaAtual =
     resolvido.status === 'em_curso' && resolvido.materiaAtiva
       ? calcularMediaParcialMateria(resolvido.materiaAtiva)
@@ -84,8 +55,8 @@ export function CursoItemDetalhePanel({
             {eyebrow}
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className={`rounded-full px-2.5 py-0.5 font-label text-label-sm ${badge.badgeClass}`}>
-              {badge.label}
+            <span className={`rounded-full px-2.5 py-0.5 font-label text-label-sm ${badgeClass}`}>
+              {badgeLabel}
             </span>
             {onFechar && (
               <button

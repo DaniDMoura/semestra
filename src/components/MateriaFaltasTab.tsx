@@ -187,7 +187,7 @@ export function MateriaFaltasTab({ materia, dataReferencia }: MateriaFaltasTabPr
       <section aria-label="Consumo de Faltas" className="flex flex-col gap-gutter-md">
         <div className="flex items-baseline justify-between gap-gutter-sm">
           <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
-            Consumo de Faltas
+            consumo de faltas
           </h2>
           <span className="font-metric text-metric-sm tabular-nums text-navy dark:text-blue-light">
             {formatarHoras(resumo.horasFaltadas)} / {formatarHoras(resumo.limiteHoras)} (

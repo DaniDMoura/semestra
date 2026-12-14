@@ -81,8 +81,8 @@ describe('MateriaTarefasInfoTab — Checklist de Tarefas e Informações da Mat�
       ).not.toBeInTheDocument();
     });
 
-    // Verifica informações da matéria e encontros semanais
-    expect(screen.getByText(/Encontros semanais/i)).toBeInTheDocument();
+    // Verifica informações da matéria e encontros semanais (heading em lowercase)
+    expect(screen.getByRole('heading', { name: 'encontros semanais' })).toBeInTheDocument();
     expect(screen.getByText('Segunda')).toBeInTheDocument();
     expect(screen.getByText('Quarta')).toBeInTheDocument();
   });

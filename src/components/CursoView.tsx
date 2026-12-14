@@ -25,6 +25,7 @@ import { MaterialIcon } from './MaterialIcon';
 import { MatrizItemModal } from './MatrizItemModal';
 import { MatrizPeriodoModal } from './MatrizPeriodoModal';
 import { MatrizRetroativaModal } from './MatrizRetroativaModal';
+import { SegmentedTabs } from './SegmentedTabs';
 
 function gerarSlugArquivo(nome?: string): string {
   const base = (nome ?? 'matriz')
@@ -332,48 +333,30 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
   const segmentedTabs = (idPrefix?: string) => {
     const isDesktop = idPrefix === 'desktop';
     return (
-      <div
-        role="tablist"
-        aria-label="Seções do Curso"
-        className={`${
-          isDesktop ? 'inline-flex items-center' : 'grid grid-cols-2'
-        } p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal`}
-      >
-        <button
-          type="button"
-          role="tab"
-          id={idPrefix ? `${idPrefix}-tab-grade-curricular` : 'tab-grade-curricular'}
-          aria-selected={abaAtiva === 'grade'}
-          aria-controls="panel-grade-curricular"
-          onClick={() => setAbaAtiva('grade')}
-          className={`rounded-full ${
-            isDesktop ? 'py-2 px-3.5' : 'py-2 px-4'
-          } text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
-            abaAtiva === 'grade'
-              ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
-              : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
-          }`}
-        >
-          grade curricular
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id={idPrefix ? `${idPrefix}-tab-horas-complementares` : 'tab-horas-complementares'}
-          aria-selected={abaAtiva === 'complementares'}
-          aria-controls="panel-horas-complementares"
-          onClick={() => setAbaAtiva('complementares')}
-          className={`rounded-full ${
-            isDesktop ? 'py-2 px-3.5' : 'py-2 px-4'
-          } text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
-            abaAtiva === 'complementares'
-              ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
-              : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
-          }`}
-        >
-          horas complementares
-        </button>
-      </div>
+      <SegmentedTabs
+        ariaLabel="Seções do Curso"
+        value={abaAtiva}
+        onChange={setAbaAtiva}
+        layoutId={isDesktop ? 'curso-tab-indicator-desktop' : 'curso-tab-indicator'}
+        layout={isDesktop ? 'inline' : 'grid'}
+        size="sm"
+        tabs={[
+          {
+            id: 'grade',
+            label: 'grade curricular',
+            buttonId: idPrefix ? `${idPrefix}-tab-grade-curricular` : 'tab-grade-curricular',
+            controlsId: 'panel-grade-curricular',
+          },
+          {
+            id: 'complementares',
+            label: 'horas complementares',
+            buttonId: idPrefix
+              ? `${idPrefix}-tab-horas-complementares`
+              : 'tab-horas-complementares',
+            controlsId: 'panel-horas-complementares',
+          },
+        ]}
+      />
     );
   };
 

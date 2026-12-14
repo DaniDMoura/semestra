@@ -5,11 +5,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ItemMatrizResolvido,
   ResumoPeriodoMatriz,
-  ROTULO_STATUS_ITEM_MATRIZ,
   TipoResumoPeriodo,
 } from '@/domain/matriz';
-import { calcularMediaParcialMateria } from '@/domain/notas';
-import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
+import {
+  classesBadgeStatusItemMatriz,
+  formatarHoras,
+  rotuloBadgeStatusItemMatriz,
+} from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
 interface CursoPeriodoCardProps {
@@ -52,36 +54,21 @@ function resolverVisualStatusItem(resolvido: ItemMatrizResolvido): {
 } {
   const faltantes = resolvido.preRequisitosPendentes.map((p) => p.nome);
   const cumpridos = resolvido.preRequisitosCumpridos.map((p) => p.nome);
+  const label = rotuloBadgeStatusItemMatriz(resolvido.status, resolvido.item.semestrePlanejado);
+  const badgeClass = classesBadgeStatusItemMatriz(resolvido.status);
 
   switch (resolvido.status) {
-    case 'concluida': {
-      const nota = resolvido.materiaConcluida?.notaFinal;
+    case 'concluida':
+    case 'em_curso':
       return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.concluida.singular,
-        badgeClass: 'bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-light',
+        label,
+        badgeClass,
         titleClass: 'text-on-offwhite dark:text-on-charcoal',
-        subtitulo:
-          nota !== undefined && nota !== null ? `nota final ${formatarNotaPtBr(nota)}` : undefined,
       };
-    }
-    case 'em_curso': {
-      const mediaAtual = resolvido.materiaAtiva
-        ? calcularMediaParcialMateria(resolvido.materiaAtiva)
-        : null;
-      return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.em_curso.singular,
-        badgeClass: 'bg-navy text-blue-tint',
-        titleClass: 'text-on-offwhite dark:text-on-charcoal',
-        subtitulo:
-          mediaAtual !== null ? `média atual ${formatarNotaPtBr(mediaAtual)}` : undefined,
-      };
-    }
     case 'planejada':
       return {
-        label: resolvido.item.semestrePlanejado
-          ? `no rascunho ${resolvido.item.semestrePlanejado}`
-          : ROTULO_STATUS_ITEM_MATRIZ.planejada.singular.toLowerCase(),
-        badgeClass: 'bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint',
+        label,
+        badgeClass,
         titleClass: 'text-on-offwhite dark:text-on-charcoal',
         subtitulo:
           faltantes.length > 0
@@ -92,15 +79,15 @@ function resolverVisualStatusItem(resolvido: ItemMatrizResolvido): {
       };
     case 'disponivel':
       return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.disponivel.singular,
-        badgeClass: 'bg-blue-tint text-navy',
+        label,
+        badgeClass,
         titleClass: 'text-on-offwhite dark:text-on-canvas',
         subtitulo: cumpridos.length > 0 ? `pré-req: ${cumpridos.join(', ')}` : undefined,
       };
     case 'bloqueada':
       return {
-        label: ROTULO_STATUS_ITEM_MATRIZ.bloqueada.singular,
-        badgeClass: 'bg-offwhite text-offwhite-muted dark:bg-canvas dark:text-on-canvas-muted',
+        label,
+        badgeClass,
         titleClass: 'text-offwhite-muted dark:text-on-canvas-muted',
         subtitulo: faltantes.length > 0 ? `falta: ${faltantes.join(', ')}` : undefined,
       };
@@ -203,7 +190,7 @@ export function CursoPeriodoCard({
                         >
                           <div className="flex flex-col gap-0.5 min-w-0">
                             <span
-                              className={`font-title text-title-sm truncate ${status.titleClass}`}
+                              className={`font-label text-label-lg truncate ${status.titleClass}`}
                             >
                               {item.nome}
                             </span>

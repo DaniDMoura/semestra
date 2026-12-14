@@ -67,9 +67,9 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     await user.type(cursoInput, 'Ciência da Computação');
 
     const cargaInput = screen.getByLabelText(/^carga horária$/i);
-    expect(cargaInput).toHaveValue('3200h');
+    expect(cargaInput).toHaveValue('3.200h');
     await user.clear(cargaInput);
-    await user.type(cargaInput, '3600h');
+    await user.type(cargaInput, '3.600h');
 
     const faltasInput = screen.getByLabelText(/^limite de faltas$/i);
     expect(faltasInput).toHaveValue('25%');
@@ -110,21 +110,50 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     });
   });
 
-  it('configura Meta de horas complementares (h) em Meu Curso salvando no IndexedDB', async () => {
+  it('configura meta de horas complementares com unidade inline h e preserva separador de milhar pt-BR (3.200h, 1.920h, 200h) no IndexedDB', async () => {
     const user = userEvent.setup();
     const { repository } = await renderAjustesComDemo('ui-ajustes-meta-comp');
 
-    const metaInput = screen.getByLabelText(/Meta de horas complementares/i);
+    // Label sem "(h)" e valor formatado com sufixo inline "h"
+    expect(screen.queryByLabelText(/meta de horas complementares \(h\)/i)).not.toBeInTheDocument();
+    const metaInput = screen.getByLabelText(/^meta de horas complementares$/i);
+    expect(metaInput).toHaveValue('200h');
+
+    // Digitar valores formatados em pt-BR com ponto de milhar não pode corromper 3.200h -> 3.2
+    const cargaInput = screen.getByLabelText(/^carga horária$/i);
+    await user.clear(cargaInput);
+    await user.type(cargaInput, '3.200h');
+    await user.tab();
+    expect(cargaInput).toHaveValue('3.200h');
+
     await user.clear(metaInput);
-    await user.type(metaInput, '200');
+    await user.type(metaInput, '200h');
+    await user.tab();
+    expect(metaInput).toHaveValue('200h');
 
     await user.click(screen.getByRole('button', { name: /Salvar configurações/i }));
-
     expect(await screen.findByText(/Configurações do Curso salvas/i)).toBeInTheDocument();
 
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.cargaHorariaTotal).toBe(3200);
       expect(persisted.curso?.metaHorasComplementares).toBe(200);
+    });
+
+    // Também aceita 1.920h e número puro sem sufixo (ex.: 150 -> 150h)
+    await user.clear(cargaInput);
+    await user.type(cargaInput, '1.920h');
+    await user.clear(metaInput);
+    await user.type(metaInput, '150');
+    await user.tab();
+    expect(metaInput).toHaveValue('150h');
+
+    await user.click(screen.getByRole('button', { name: /Salvar configurações/i }));
+
+    await waitFor(async () => {
+      const persisted = await repository.carregarEstado();
+      expect(persisted.curso?.cargaHorariaTotal).toBe(1920);
+      expect(persisted.curso?.metaHorasComplementares).toBe(150);
     });
   });
 
@@ -193,11 +222,13 @@ describe('AjustesView — Meu Curso, Semestre Ativo, Tema, Backup JSON e Reset',
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(window.localStorage.getItem(TEMA_STORAGE_KEY)).toBe('light');
 
-    const toast = await screen.findByRole('status');
-    expect(toast).toHaveTextContent(/Aparência alterada para claro/i);
-    expect(toast.className).not.toContain('-translate-x-1/2');
-    expect(toast.parentElement?.className).toContain('inset-x-0');
-    expect(toast.parentElement?.className).toContain('justify-center');
+    await waitFor(() => {
+      const toast = screen.getByRole('status');
+      expect(toast).toHaveTextContent(/Aparência alterada para claro/i);
+      expect(toast.className).not.toContain('-translate-x-1/2');
+      expect(toast.parentElement?.className).toContain('inset-x-0');
+      expect(toast.parentElement?.className).toContain('justify-center');
+    });
 
     await waitFor(async () => {
       const persisted = await repository.carregarEstado();

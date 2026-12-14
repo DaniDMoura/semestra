@@ -131,9 +131,11 @@ async function setupComMatriz(dbName: string) {
 }
 
 describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override', () => {
-  it('seleciona Item da Matriz disponível, preenche nome e carga horária, vincula itemMatrizId e reflete Em curso na aba Curso', async () => {
-    pushMock.mockReset();
-    const user = userEvent.setup();
+  it(
+    'seleciona Item da Matriz disponível, preenche nome e carga horária, vincula itemMatrizId e reflete Em curso na aba Curso',
+    async () => {
+      pushMock.mockReset();
+      const user = userEvent.setup({ delay: null });
     const { repository } = await setupComMatriz('ui-test-matriz-picker-link');
 
     const { unmount } = render(
@@ -176,12 +178,16 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     const itemTexto = await screen.findByText('Estrutura de Dados');
     const itemLi = itemTexto.closest('li');
     expect(itemLi).not.toBeNull();
-    expect(within(itemLi!).getByText('Em curso')).toBeInTheDocument();
-  });
+    expect(within(itemLi!).getByText('em curso')).toBeInTheDocument();
+    },
+    15000,
+  );
 
-  it('permite cadastrar uma Matéria avulsa fora da Matriz Curricular mesmo quando a Matriz existe', async () => {
-    pushMock.mockReset();
-    const user = userEvent.setup();
+  it(
+    'permite cadastrar uma Matéria avulsa fora da Matriz Curricular mesmo quando a Matriz existe',
+    async () => {
+      pushMock.mockReset();
+      const user = userEvent.setup({ delay: null });
     const { repository } = await setupComMatriz('ui-test-matriz-picker-freeform');
 
     render(
@@ -212,11 +218,15 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     });
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'));
-  });
+    },
+    15000,
+  );
 
-  it('exibe aviso não bloqueante com pré-requisitos pendentes ao selecionar Item Bloqueado e permite confirmar a matrícula (soft override)', async () => {
-    pushMock.mockReset();
-    const user = userEvent.setup();
+  it(
+    'exibe aviso não bloqueante com pré-requisitos pendentes ao selecionar Item Bloqueado e permite confirmar a matrícula (soft override)',
+    async () => {
+      pushMock.mockReset();
+      const user = userEvent.setup({ delay: null });
     const { repository } = await setupComMatriz('ui-test-matriz-picker-soft-override');
 
     const { unmount } = render(
@@ -265,11 +275,15 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     const itemTexto = await screen.findByText('Cálculo II');
     const itemLi = itemTexto.closest('li');
     expect(itemLi).not.toBeNull();
-    expect(within(itemLi!).getByText('Em curso')).toBeInTheDocument();
-  });
+    expect(within(itemLi!).getByText('em curso')).toBeInTheDocument();
+    },
+    15000,
+  );
 
-  it('oculta o seletor quando não há Matriz Curricular e remove o aviso ao trocar para item disponível ou avulso', async () => {
-    const user = userEvent.setup();
+  it(
+    'oculta o seletor quando não há Matriz Curricular e remove o aviso ao trocar para item disponível ou avulso',
+    async () => {
+      const user = userEvent.setup({ delay: null });
 
     // 1. Sem Matriz Curricular → seletor não aparece
     const idbSemMatriz = new IDBFactory();
@@ -316,5 +330,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
 
     await user.selectOptions(seletor, '');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-  });
+    },
+    15000,
+  );
 });

@@ -202,7 +202,7 @@ export function MateriaTarefasInfoTab({ materia }: MateriaTarefasInfoTabProps) {
       <section aria-label="Informações e Encontros" className="flex flex-col gap-gutter-md">
         <header className="flex items-baseline justify-between gap-gutter-sm">
           <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
-            Encontros semanais
+            encontros semanais
           </h2>
           <span className="font-body text-body-sm text-navy dark:text-blue-light">
             {encontrosOrdenados.length}{' '}

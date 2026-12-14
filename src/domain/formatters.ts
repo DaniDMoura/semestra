@@ -1,4 +1,5 @@
 import { DiaSemana, Encontro, SituacaoMateria } from './types';
+import { ROTULO_STATUS_ITEM_MATRIZ, StatusItemMatriz } from './matriz';
 
 export const DIAS_SEMANA_OPTIONS: {
   id: DiaSemana;
@@ -177,5 +178,57 @@ export function classesBadgeSituacao(situacao: SituacaoMateria): string {
     case 'Trancado':
     default:
       return 'bg-offwhite text-offwhite-muted dark:bg-charcoal-elevated dark:text-on-canvas-muted';
+  }
+}
+
+export function formatarFaixaHorario(horarioInicio: string, duracaoHoras: number): string {
+  const [hStr, mStr] = horarioInicio.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return horarioInicio;
+  const totalMin = h * 60 + m + Math.max(1, duracaoHoras || 2) * 60;
+  const fimH = String(Math.floor(totalMin / 60) % 24).padStart(2, '0');
+  const fimM = String(totalMin % 60).padStart(2, '0');
+  return `${horarioInicio} – ${fimH}:${fimM}`;
+}
+
+export function parseNumeroPtBr(valor: string, sufixoRegex?: RegExp): number {
+  const semSufixo = (sufixoRegex ? valor.trim().replace(sufixoRegex, '') : valor).trim();
+  if (!semSufixo) return Number.NaN;
+
+  let normalizado: string;
+  if (semSufixo.includes(',')) {
+    normalizado = semSufixo.replace(/\./g, '').replace(',', '.');
+  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(semSufixo)) {
+    normalizado = semSufixo.replace(/\./g, '');
+  } else {
+    normalizado = semSufixo;
+  }
+
+  return Number(normalizado);
+}
+
+export function rotuloBadgeStatusItemMatriz(
+  status: StatusItemMatriz,
+  semestrePlanejado?: string,
+): string {
+  if (status === 'planejada' && semestrePlanejado) {
+    return `no rascunho ${semestrePlanejado}`;
+  }
+  return ROTULO_STATUS_ITEM_MATRIZ[status].singular.toLowerCase();
+}
+
+export function classesBadgeStatusItemMatriz(status: StatusItemMatriz): string {
+  switch (status) {
+    case 'concluida':
+      return 'bg-offwhite text-navy dark:bg-blue-deep dark:text-blue-light';
+    case 'em_curso':
+      return 'bg-navy text-blue-tint';
+    case 'planejada':
+      return 'bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint';
+    case 'disponivel':
+      return 'bg-blue-tint text-navy';
+    case 'bloqueada':
+      return 'bg-offwhite text-offwhite-muted dark:bg-canvas dark:text-on-canvas-muted';
   }
 }

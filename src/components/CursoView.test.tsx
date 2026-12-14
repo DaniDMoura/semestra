@@ -874,8 +874,9 @@ describe('CursoView — Casca da Aba Curso', () => {
         </SemestraProvider>,
       );
 
-      // No demo, Estruturas de Dados II está em curso com média parcial 5,4
+      // No demo, Estruturas de Dados II está em curso com média parcial 5,4 (linha do acordeão limpa em 1 linha; detalhe no painel lateral)
       const btnEd2 = await screen.findByRole('button', { name: /^Estruturas de Dados II/i });
+      expect(btnEd2).not.toHaveTextContent(/média atual/i);
       const painelLateral = screen.getByRole('region', { name: /Detalhes da matéria/i });
       expect(within(painelLateral).getByText(/média atual/i)).toBeInTheDocument();
       expect(within(painelLateral).getByText('5,4')).toBeInTheDocument();

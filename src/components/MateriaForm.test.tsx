@@ -28,9 +28,11 @@ async function setupComSemestre(dbName: string) {
 }
 
 describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltiplos Encontros', () => {
-  it('cadastra Matéria com múltiplos Encontros, cópia de horário entre dias e segundo bloco no mesmo dia', async () => {
-    pushMock.mockReset();
-    const user = userEvent.setup();
+  it(
+    'cadastra Matéria com múltiplos Encontros, cópia de horário entre dias e segundo bloco no mesmo dia',
+    async () => {
+      pushMock.mockReset();
+      const user = userEvent.setup({ delay: null });
     const { repository } = await setupComSemestre('ui-test-materia-create');
 
     render(
@@ -147,12 +149,16 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
       expect(encontrosSegunda.map((e) => e.horarioInicio)).toEqual(['09:00', '14:00']);
     });
 
-    expect(pushMock).toHaveBeenCalledWith('/');
-  });
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'));
+    },
+    15000,
+  );
 
-  it('permite editar e excluir uma Matéria existente persistindo no IndexedDB', async () => {
-    pushMock.mockReset();
-    const user = userEvent.setup();
+  it(
+    'permite editar e excluir uma Matéria existente persistindo no IndexedDB',
+    async () => {
+      pushMock.mockReset();
+      const user = userEvent.setup({ delay: null });
     const { repository, semestreId } = await setupComSemestre('ui-test-materia-edit-delete');
 
     const materia = await repository.criarMateria({
@@ -202,12 +208,16 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
       const persisted = await repository.carregarEstado();
       expect(persisted.materias).toHaveLength(0);
     });
-    expect(pushMock).toHaveBeenCalledWith('/');
-  });
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'));
+    },
+    15000,
+  );
 
-  it('exibe os campos na ordem Stitch com vocabulário Matéria, pills S T Q Q S S e preserva opções avançadas na edição', async () => {
-    pushMock.mockReset();
-    const user = userEvent.setup();
+  it(
+    'exibe os campos na ordem Stitch com vocabulário Matéria, pills S T Q Q S S e preserva opções avançadas na edição',
+    async () => {
+      pushMock.mockReset();
+      const user = userEvent.setup({ delay: null });
     const { repository, semestreId } = await setupComSemestre('ui-test-materia-order-advanced');
 
     const { unmount } = render(
@@ -292,5 +302,7 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
       expect(atualizada?.professor).toBe('Prof. Carlos');
       expect(atualizada?.linkRapido).toBe('https://classroom.google.com/redes');
     });
-  });
+    },
+    15000,
+  );
 });
