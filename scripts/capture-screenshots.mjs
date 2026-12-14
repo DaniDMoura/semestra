@@ -411,7 +411,7 @@ async function captureAppScreenshots() {
       }
 
       for (const [route, file] of [
-        ['/historico', 'historico-mobile.png'],
+        ['/historico', 'historico-1periodo-mobile.png'],
         ['/semestres/fechar', 'fechar-semestre-mobile.png'],
         ['/ajustes', 'ajustes-mobile.png'],
         ['/materias/nova', 'materia-nova-mobile.png'],
@@ -427,7 +427,7 @@ async function captureAppScreenshots() {
         ['/', 'inicio-desktop.png'],
         ['/grade', 'grade-desktop.png'],
         ['/curso', 'curso-desktop.png'],
-        ['/historico', 'historico-desktop.png'],
+        ['/historico', 'historico-1periodo-desktop.png'],
         ['/semestres/fechar', 'fechar-semestre-desktop.png'],
         ['/materias/nova', 'materia-nova-desktop.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop.png'],
@@ -457,7 +457,7 @@ async function captureAppScreenshots() {
         ['/', 'inicio-mobile-light.png'],
         ['/grade', 'grade-mobile-light.png'],
         ['/curso', 'curso-mobile-light.png'],
-        ['/historico', 'historico-mobile-light.png'],
+        ['/historico', 'historico-1periodo-mobile-light.png'],
         ['/semestres/fechar', 'fechar-semestre-mobile-light.png'],
         ['/materias/nova', 'materia-nova-mobile-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-mobile-light.png'],
@@ -476,6 +476,7 @@ async function captureAppScreenshots() {
       for (const [route, file] of [
         ['/', 'inicio-desktop-light.png'],
         ['/grade', 'grade-desktop-light.png'],
+        ['/historico', 'historico-1periodo-desktop-light.png'],
         ['/semestres/fechar', 'fechar-semestre-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
@@ -484,6 +485,38 @@ async function captureAppScreenshots() {
         await gotoRoute(route);
         await capture(file, false);
       }
+
+      // 7. Histórico multi-semestre (lança 2 semestres adicionais e captura Dark + White Mode)
+      await setViewport(1280, 900, false);
+      await gotoRoute('/historico');
+      for (const registro of [
+        { nome: 'Estruturas de Dados I', semestre: '2025.2', nota: '7.8' },
+        { nome: 'Cálculo I', semestre: '2025.1', nota: '7.4' },
+      ]) {
+        if (await clickButtonMatching('lançar histórico')) {
+          await sleep(250);
+          await setInputValue('#rapido-nome', registro.nome);
+          await setInputValue('#rapido-semestre', registro.semestre);
+          await setInputValue('#rapido-nota', registro.nota);
+          await sleep(150);
+          await clickButtonMatching('salvar no histórico');
+          await sleep(350);
+        }
+      }
+
+      // Multi-semestre — White Mode
+      await setThemeDark(false);
+      await setViewport(390, 844, true);
+      await capture('historico-mobile-light.png', true);
+      await setViewport(1280, 900, false);
+      await capture('historico-desktop-light.png', false);
+
+      // Multi-semestre — Dark Mode
+      await setThemeDark(true);
+      await setViewport(390, 844, true);
+      await capture('historico-mobile.png', true);
+      await setViewport(1280, 900, false);
+      await capture('historico-desktop.png', false);
     });
   } finally {
     server.kill('SIGTERM');

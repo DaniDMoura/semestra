@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  classesBadgeSituacao,
   classesTextoSituacao,
   formatarHoras,
   formatarPrazoRelativo,
@@ -89,5 +90,15 @@ describe('classesTextoSituacao', () => {
     expect(classesTextoSituacao('Reprovado por falta')).toContain('text-danger');
     expect(classesTextoSituacao('Reprovado por nota')).toContain('text-danger');
     expect(classesTextoSituacao('Em VS')).not.toContain('bg-');
+  });
+});
+
+describe('classesBadgeSituacao', () => {
+  it('usa alto contraste Forest Green no White Mode e Dark Mode para Aprovado', () => {
+    const aprovado = classesBadgeSituacao('Aprovado');
+    expect(aprovado).toContain('bg-blue-tint');
+    expect(aprovado).toContain('text-navy');
+    expect(aprovado).toContain('dark:bg-blue-deep');
+    expect(aprovado).toContain('dark:text-blue-light');
   });
 });
