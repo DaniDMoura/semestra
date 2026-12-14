@@ -128,7 +128,7 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     // Prévia exibe metadados extraídos
     expect(await screen.findByText(/pronto para importar/i)).toBeInTheDocument();
     expect(screen.getByText('Engenharia de Software')).toBeInTheDocument();
-    expect(screen.getByText('3200h')).toBeInTheDocument();
+    expect(screen.getByText('3.200h')).toBeInTheDocument();
     expect(screen.getByText('200h')).toBeInTheDocument();
     expect(btnContinuarEtapa2).toBeEnabled();
 

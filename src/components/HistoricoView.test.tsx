@@ -76,7 +76,7 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
     expect(await within(hero).findByText(/\+1,33 vs 2025\.2/i)).toBeInTheDocument();
     expect(within(hero).getByTestId('cr-geral-valor')).toHaveTextContent('7,83');
     expect(within(hero).getByText(/3 matérias concluídas/i)).toBeInTheDocument();
-    expect(screen.getByText(/180h \/ 3200h/i)).toBeInTheDocument();
+    expect(screen.getByText(/180h \/ 3\.200h/i)).toBeInTheDocument();
   });
 
   it('permite editar e excluir registros no acordeão de Semestres arquivados recalculando o CR', async () => {
@@ -122,7 +122,7 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
     // Painel Integralização (layout Stitch v1.1.1) exibe horas concluídas, total e percentual
     const integralizacao = screen.getByRole('region', { name: /Integralização/i });
     expect(within(integralizacao).getAllByText('120h').length).toBeGreaterThanOrEqual(1);
-    expect(within(integralizacao).getByText(/de 3200h/i)).toBeInTheDocument();
+    expect(within(integralizacao).getByText(/de 3\.200h/i)).toBeInTheDocument();
     expect(within(integralizacao).getByText('4%')).toBeInTheDocument();
 
     // Acordeão 2026.1 inicia expandido e pode ser recolhido e reaberto
@@ -307,7 +307,7 @@ describe('HistoricoView — Histórico & CR, Lançamento Rápido e Semestres Arq
 
     const integComMatriz = await screen.findByRole('region', { name: /Integralização/i });
     expect(await within(integComMatriz).findByText('obrigatórias')).toBeInTheDocument();
-    expect(within(integComMatriz).getByText('1200h / 2400h')).toBeInTheDocument();
+    expect(within(integComMatriz).getByText('1.200h / 2.400h')).toBeInTheDocument();
     expect(within(integComMatriz).getByText('optativas')).toBeInTheDocument();
     expect(within(integComMatriz).getByText('60h / 600h')).toBeInTheDocument();
     expect(within(integComMatriz).getByText('complementares')).toBeInTheDocument();

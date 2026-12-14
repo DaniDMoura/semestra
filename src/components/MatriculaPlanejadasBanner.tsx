@@ -27,16 +27,16 @@ export function MatriculaPlanejadasBanner({
       : `${itensPlanejados.length} matérias planejadas`;
 
   return (
-    <div className="rounded-xl border border-light-outline-variant/60 dark:border-nocturne-border bg-bento-surface/70 dark:bg-nocturne-surface-elevated p-gutter-md flex flex-col gap-gutter-sm">
+    <div className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated p-gutter-md flex flex-col gap-gutter-sm">
       <label htmlFor={inputId} className="flex items-start gap-gutter-sm cursor-pointer">
         <input
           id={inputId}
           type="checkbox"
           checked={matricular}
           onChange={(e) => onToggle(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-light-outline-variant accent-navy"
+          className="mt-0.5 h-4 w-4 rounded border-outline-light dark:border-outline-dark accent-navy dark:accent-blue-light"
         />
-        <span className="font-title text-title-md text-light-on-surface dark:text-nocturne-ink">
+        <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal-elevated">
           Matricular {rotuloQuantidade} neste semestre
         </span>
       </label>
@@ -45,10 +45,10 @@ export function MatriculaPlanejadasBanner({
         {itensPlanejados.map(({ item }) => (
           <li
             key={item.id}
-            className="flex items-center justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted"
+            className="flex items-center justify-between gap-gutter-sm font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted"
           >
             <span className="truncate">{item.nome}</span>
-            <span className="font-metric tabular-nums text-navy dark:text-midnight-accent shrink-0">
+            <span className="font-metric tabular-nums text-navy dark:text-blue-light shrink-0">
               {formatarHoras(item.cargaHoraria)}
               {item.semestrePlanejado ? ` · no rascunho ${item.semestrePlanejado}` : ''}
             </span>
@@ -56,7 +56,7 @@ export function MatriculaPlanejadasBanner({
         ))}
       </ul>
 
-      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-nocturne-muted pl-6">
+      <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted pl-6">
         As matérias serão criadas vinculadas à Matriz Curricular e a marcação de planejada será
         limpa automaticamente.
       </p>

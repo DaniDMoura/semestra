@@ -1,11 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
-import { AppShell } from './AppShell';
+import { AppShell, DesktopHeaderSlot } from './AppShell';
 
 let mockPathname = '/';
 
@@ -292,5 +292,128 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
       const itensMatriz = persisted.matrizCurricular?.itens ?? [];
       expect(itensMatriz.every((i) => !i.planejada && !i.semestrePlanejado)).toBe(true);
     });
+  });
+
+  afterEach(() => {
+    mockPathname = '/';
+  });
+
+  it('posiciona Ajustes à esquerda e + à direita lado a lado no cabeçalho das telas principais', async () => {
+    mockPathname = '/';
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-header-horizontal',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <div>Conteúdo do Início</div>
+        </AppShell>
+      </SemestraProvider>,
+    );
+
+    expect(await screen.findByText('Conteúdo do Início')).toBeInTheDocument();
+
+    const header = screen.getByRole('banner');
+    const ajustesLink = within(header).getByRole('link', { name: /Ajustes/i });
+    const addButton = within(header).getByRole('button', { name: /Abrir menu rápido/i });
+
+    expect(ajustesLink.parentElement).toBe(addButton.parentElement);
+    expect(ajustesLink.parentElement).toHaveClass('flex-row');
+    expect(ajustesLink.parentElement).not.toHaveClass('flex-col');
+    expect(
+      ajustesLink.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('exibe + à esquerda e botão fechar (X) à direita lado a lado no cabeçalho em /ajustes', async () => {
+    mockPathname = '/ajustes';
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-header-ajustes',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <div>Conteúdo de Ajustes</div>
+        </AppShell>
+      </SemestraProvider>,
+    );
+
+    expect(await screen.findByText('Conteúdo de Ajustes')).toBeInTheDocument();
+
+    const header = screen.getByRole('banner');
+    const addButton = within(header).getByRole('button', { name: /Abrir menu rápido/i });
+    const closeLink = within(header).getByRole('link', { name: /Fechar ajustes/i });
+
+    expect(closeLink).toHaveAttribute('href', '/');
+    expect(within(header).queryByRole('link', { name: /^Ajustes$/i })).not.toBeInTheDocument();
+    expect(addButton.parentElement).toBe(closeLink.parentElement);
+    expect(addButton.parentElement).toHaveClass('flex-row');
+    expect(
+      addButton.compareDocumentPosition(closeLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('projeta controles de cabeçalho inline no header desktop via DesktopHeaderSlot com divisor inferior', async () => {
+    mockPathname = '/';
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-desktop-header-slot',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <div>
+            <DesktopHeaderSlot>
+              <div role="tablist" aria-label="Alternar visão">
+                <button type="button" role="tab" aria-selected="true">
+                  visão geral
+                </button>
+                <button type="button" role="tab" aria-selected="false">
+                  matérias
+                </button>
+              </div>
+            </DesktopHeaderSlot>
+            <p>Corpo da tela</p>
+          </div>
+        </AppShell>
+      </SemestraProvider>,
+    );
+
+    expect(await screen.findByText('Corpo da tela')).toBeInTheDocument();
+
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('lg:border-b');
+
+    const tablist = await within(header).findByRole('tablist', { name: /Alternar visão/i });
+    const ajustesLink = within(header).getByRole('link', { name: /Ajustes/i });
+    expect(
+      tablist.compareDocumentPosition(ajustesLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getAllByRole('tablist', { name: /Alternar visão/i })).toHaveLength(1);
+  });
+
+  it('não duplica nem falha quando DesktopHeaderSlot é montado fora do AppShell', () => {
+    render(
+      <div>
+        <DesktopHeaderSlot>
+          <button type="button">Controle desktop</button>
+        </DesktopHeaderSlot>
+        <button type="button">Controle mobile</button>
+      </div>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Controle desktop' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Controle mobile' })).toBeInTheDocument();
   });
 });

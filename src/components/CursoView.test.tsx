@@ -40,7 +40,7 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(tabComp).toHaveAttribute('aria-selected', 'false');
 
     // Cabeçalho de integralização (aguarda carga assíncrona do IndexedDB)
-    expect(await screen.findByText(/0h \/ 3200h/i)).toBeInTheDocument();
+    expect(await screen.findByText(/0h \/ 3\.200h/i)).toBeInTheDocument();
     expect(screen.getByText(/Integralização/i)).toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
 
@@ -570,7 +570,7 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(within(resumoComp).getByText('60%')).toBeInTheDocument();
 
     const integralizacao = screen.getByRole('region', { name: /Integralização do Curso/i });
-    expect(within(integralizacao).getByText(/180h \/ 3200h/i)).toBeInTheDocument();
+    expect(within(integralizacao).getByText(/180h \/ 3\.200h/i)).toBeInTheDocument();
     expect(within(integralizacao).getByText(/120h matérias \+ 60h compl\./i)).toBeInTheDocument();
 
     // 3. Cadastra 2ª atividade (Evento, 70h) -> total bruto 130h, mas teto na integralização é 100h (120 + 100 = 220h)
@@ -587,7 +587,7 @@ describe('CursoView — Casca da Aba Curso', () => {
       expect(within(resumoComp).getByText('130h')).toBeInTheDocument();
       expect(within(resumoComp).getByText('100%')).toBeInTheDocument();
       // Integralização aplica teto de 100h: 120 + 100 = 220h / 3200h
-      expect(within(integralizacao).getByText(/220h \/ 3200h/i)).toBeInTheDocument();
+      expect(within(integralizacao).getByText(/220h \/ 3\.200h/i)).toBeInTheDocument();
       expect(
         within(integralizacao).getByText(/120h matérias \+ 100h compl\./i),
       ).toBeInTheDocument();
@@ -617,7 +617,7 @@ describe('CursoView — Casca da Aba Curso', () => {
     await waitFor(() => {
       expect(within(resumoComp).getByText('80h')).toBeInTheDocument();
       expect(within(resumoComp).getByText('80%')).toBeInTheDocument();
-      expect(within(integralizacao).getByText(/200h \/ 3200h/i)).toBeInTheDocument();
+      expect(within(integralizacao).getByText(/200h \/ 3\.200h/i)).toBeInTheDocument();
     });
 
     // 6. Exclui atividade e confirma persistência no IndexedDB
@@ -627,7 +627,7 @@ describe('CursoView — Casca da Aba Curso', () => {
     await waitFor(() => {
       expect(screen.queryByText('Semana da Computação UFF')).not.toBeInTheDocument();
       expect(within(resumoComp).getByText('60h')).toBeInTheDocument();
-      expect(within(integralizacao).getByText(/180h \/ 3200h/i)).toBeInTheDocument();
+      expect(within(integralizacao).getByText(/180h \/ 3\.200h/i)).toBeInTheDocument();
     });
 
     const estadoPersistido = await repository.carregarEstado();

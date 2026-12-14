@@ -79,7 +79,7 @@ describe('FecharSemestreWizard — Wizard em 3 passos para arquivar Semestre e i
     expect(within(impactCard).getByText('-0,50')).toBeInTheDocument();
     expect(within(impactCard).getByText('8%')).toBeInTheDocument();
     expect(within(impactCard).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '8');
-    expect(within(impactCard).getByText(/240h \/ 3200h/i)).toBeInTheDocument();
+    expect(within(impactCard).getByText(/240h \/ 3\.200h/i)).toBeInTheDocument();
     expect(within(impactCard).getByText(/\+120h neste semestre/i)).toBeInTheDocument();
 
     // Avançar para Passo 3

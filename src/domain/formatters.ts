@@ -77,9 +77,20 @@ export function formatarDataCompletaPtBr(data: Date): string {
   return `${diaSemana}, ${diaMes} de ${mes} de ${data.getFullYear()}`;
 }
 
+const FORMATADOR_HORAS_INTEIRO = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 0,
+});
+
+const FORMATADOR_HORAS_DECIMAL = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 export function formatarHoras(horas: number): string {
-  const arredondado = Number.isInteger(horas) ? String(horas) : horas.toFixed(1).replace('.', ',');
-  return `${arredondado}h`;
+  const formatado = Number.isInteger(horas)
+    ? FORMATADOR_HORAS_INTEIRO.format(horas)
+    : FORMATADOR_HORAS_DECIMAL.format(horas);
+  return `${formatado}h`;
 }
 
 export function classesBadgeSituacao(situacao: SituacaoMateria): string {
