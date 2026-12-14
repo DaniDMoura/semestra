@@ -121,8 +121,8 @@ export function ImportarMatrizIAPanel({
           </p>
         </div>
 
-        <details className="group rounded-xl bg-offwhite dark:bg-white px-3.5 py-2.5">
-          <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+        <details className="group">
+          <summary className="flex items-center justify-between gap-2 cursor-pointer list-none rounded-full bg-offwhite dark:bg-white px-4 py-3">
             <span className="font-label text-label-sm text-on-white">
               ver esquema json esperado
             </span>
@@ -131,7 +131,7 @@ export function ImportarMatrizIAPanel({
               className="text-[18px] text-offwhite-muted transition-transform duration-state-change ease-state-change group-open:rotate-180"
             />
           </summary>
-          <pre className="mt-2.5 pt-2.5 border-t border-outline-light font-metric text-[11px] leading-relaxed text-offwhite-muted overflow-x-auto">
+          <pre className="mt-2 rounded-2xl bg-offwhite dark:bg-white p-3.5 border border-outline-light font-metric text-[11px] leading-relaxed text-offwhite-muted overflow-x-auto">
             <code>{ESQUEMA_JSON_MATRIZ_EXEMPLO}</code>
           </pre>
         </details>
@@ -139,7 +139,7 @@ export function ImportarMatrizIAPanel({
         <button
           type="button"
           onClick={handleCopiarPrompt}
-          className="w-full rounded-xl bg-navy text-on-navy dark:bg-canvas dark:text-on-canvas py-3 px-4 inline-flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+          className="w-full rounded-full bg-navy text-on-navy dark:bg-canvas dark:text-on-canvas py-3.5 px-5 inline-flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
         >
           <MaterialIcon
             name={promptCopiado ? 'check' : 'content_copy'}
@@ -177,7 +177,7 @@ export function ImportarMatrizIAPanel({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-offwhite text-navy dark:bg-charcoal-elevated dark:text-blue-light px-3 py-1.5 font-label text-label-sm hover:bg-bar-inactive dark:hover:bg-blue-mid dark:hover:text-on-blue-mid transition-colors duration-state-change ease-state-change"
+              className="inline-flex items-center gap-1.5 rounded-full bg-offwhite text-navy dark:bg-charcoal-elevated dark:text-blue-light px-3.5 py-1.5 font-label text-label-sm hover:bg-bar-inactive dark:hover:bg-blue-mid dark:hover:text-on-blue-mid transition-colors duration-state-change ease-state-change"
             >
               <MaterialIcon name="upload_file" className="text-[16px]" />
               <span>enviar .json</span>

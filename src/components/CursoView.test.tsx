@@ -30,7 +30,7 @@ async function renderCursoComOnboarding(dbName: string) {
 }
 
 describe('CursoView — Casca da Aba Curso', () => {
-  it('exibe seletor segmentado, cabeçalho de integralização e estado vazio Grade não importada para usuário sem Matriz Curricular', async () => {
+  it('exibe seletor segmentado, estado vazio Grade não importada sem card completo de integralização acima do hero e barra compacta no rodapé', async () => {
     const user = userEvent.setup();
     await renderCursoComOnboarding('ui-curso-empty');
 
@@ -39,18 +39,24 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(tabGrade).toHaveAttribute('aria-selected', 'true');
     expect(tabComp).toHaveAttribute('aria-selected', 'false');
 
-    // Cabeçalho de integralização (aguarda carga assíncrona do IndexedDB)
-    expect(await screen.findByText(/0h \/ 3\.200h/i)).toBeInTheDocument();
-    expect(screen.getByText(/Integralização/i)).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
+    // Estado vazio "Grade não importada" com 2 CTAs empilhados em largura total
+    expect(await screen.findByText(/Grade não importada/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: /Integralização do Curso/i }),
+    ).not.toBeInTheDocument();
 
-    // Estado vazio "Grade não importada" com CTAs
-    expect(screen.getByText(/Grade não importada/i)).toBeInTheDocument();
     const importarLink = screen.getByRole('link', { name: /Importar.*com IA/i });
     expect(importarLink).toHaveAttribute('href', '/curso/importar');
-    expect(
-      screen.getByRole('button', { name: /Adicionar períodos manualmente/i }),
-    ).toBeInTheDocument();
+    expect(importarLink.className).toContain('w-full');
+
+    const btnManual = screen.getByRole('button', { name: /Adicionar períodos manualmente/i });
+    expect(btnManual).toBeInTheDocument();
+    expect(btnManual.className).toContain('w-full');
+
+    // Barra compacta de progresso no rodapé (aguarda carga assíncrona do IndexedDB)
+    const rodapeProgresso = screen.getByRole('region', { name: /Progresso da matriz/i });
+    expect(within(rodapeProgresso).getByText(/progresso da matriz/i)).toBeInTheDocument();
+    expect(await within(rodapeProgresso).findByText(/0h \/ 3\.200h · 0%/i)).toBeInTheDocument();
 
     // Alterna para a sub-aba Horas Complementares
     await user.click(tabComp);
@@ -72,42 +78,51 @@ describe('CursoView — Casca da Aba Curso', () => {
       </SemestraProvider>,
     );
 
+    // Sem faixa 3-colunas "concluídas / em curso / disponíveis"
+    expect(screen.queryByLabelText(/Resumo da Matriz Curricular/i)).not.toBeInTheDocument();
+
     // Ação sempre disponível para Importar com IA
     const importarLink = await screen.findByRole('link', { name: /Importar com IA/i });
     expect(importarLink).toHaveAttribute('href', '/curso/importar');
 
-    // Períodos auto-gerados e Optativas com botões colapsáveis
+    // Períodos auto-gerados e Optativas: recolhidos por padrão exceto o período ativo (2º período em curso)
     const btnPeriodo1 = screen.getByRole('button', { name: /1º período/i });
     const btnPeriodo2 = screen.getByRole('button', { name: /2º período/i });
     const btnOptativas = screen.getByRole('button', { name: /Optativas/i });
 
-    expect(btnPeriodo1).toHaveAttribute('aria-expanded', 'true');
+    expect(btnPeriodo1).toHaveAttribute('aria-expanded', 'false');
     expect(btnPeriodo2).toHaveAttribute('aria-expanded', 'true');
-    expect(btnOptativas).toHaveAttribute('aria-expanded', 'true');
+    expect(btnOptativas).toHaveAttribute('aria-expanded', 'false');
 
     // Totais de horas nos períodos (demo tem 2 matérias de 60h = 120h no 1º período e 3 matérias de 60h = 180h no 2º período)
     expect(btnPeriodo1).toHaveTextContent(/120h/i);
     expect(btnPeriodo2).toHaveTextContent(/180h/i);
     expect(btnOptativas).toHaveTextContent(/0h/i);
 
-    // Itens da Matriz visíveis
-    expect(screen.getByText('Estruturas de Dados II')).toBeInTheDocument();
-    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
+    // Itens da Matriz do período ativo visíveis (sem botões CRUD expostos inline em todas as linhas)
+    const btnEd2 = screen.getByRole('button', { name: /^Estruturas de Dados II/i });
+    expect(btnEd2).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Banco de Dados/i })).toBeInTheDocument();
+
+    // Painel lateral de detalhe exibe pré-requisitos e desbloqueia do item selecionado
+    const painelDetalhe = screen.getByRole('region', { name: /Detalhes da matéria/i });
+    expect(within(painelDetalhe).getByText(/pré-requisitos/i)).toBeInTheDocument();
+    expect(within(painelDetalhe).getByText(/desbloqueia/i)).toBeInTheDocument();
 
     // Colapsar e expandir 2º período
     await user.click(btnPeriodo2);
     expect(btnPeriodo2).toHaveAttribute('aria-expanded', 'false');
     await waitFor(() => {
-      expect(screen.queryByText('Estruturas de Dados II')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Estruturas de Dados II/i })).not.toBeInTheDocument();
     });
 
     await user.click(btnPeriodo2);
     expect(btnPeriodo2).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByText('Estruturas de Dados II')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Estruturas de Dados II/i })).toBeInTheDocument();
 
     // Filtro sem resultados exibe mensagem amigável e permite limpar
     const grupoFiltros = screen.getByRole('group', { name: /Filtrar matérias por status/i });
-    await user.click(within(grupoFiltros).getByRole('button', { name: 'Planejadas' }));
+    await user.click(within(grupoFiltros).getByRole('button', { name: /^planejadas$/i }));
     expect(
       screen.getByText(/Nenhuma matéria encontrada para este filtro/i),
     ).toBeInTheDocument();
@@ -312,49 +327,56 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(btnP4).toHaveTextContent(/60h/i);
     expect(btnP4).toHaveTextContent(/bloqueado/i);
 
-    // Verifica pré-requisitos cumpridos na matéria Disponível e pendentes na Bloqueada
-    expect(screen.getByText(/Pré-req: Programação I/i)).toBeInTheDocument();
-    expect(screen.getByText(/Falta: Cálculo I/i)).toBeInTheDocument();
+    // 2º período (ativo) começa expandido; expande 4º período para verificar Falta: Cálculo I
+    expect(screen.getByText(/pré-req: Programação I/i)).toBeInTheDocument();
+    await user.click(btnP4);
+    expect(await screen.findByText(/falta: Cálculo I/i)).toBeInTheDocument();
 
-    // Verifica todas as 6 pílulas de filtro
+    // Selecionar Programação I (expandindo 1º período) exibe "desbloqueia" no painel lateral
+    await user.click(btnP1);
+    await user.click(await screen.findByRole('button', { name: /^Programação I/i }));
+    const painelDetalhe = screen.getByRole('region', { name: /Detalhes da matéria/i });
+    expect(within(painelDetalhe).getByText(/desbloqueia/i)).toBeInTheDocument();
+    expect(within(painelDetalhe).getByText('Estrutura de Dados')).toBeInTheDocument();
+    expect(within(painelDetalhe).getByText('Banco de Dados')).toBeInTheDocument();
+
+    // Verifica todas as 6 pílulas de filtro em lowercase
     const grupoFiltros = screen.getByRole('group', { name: /Filtrar matérias por status/i });
-    const pillTodas = within(grupoFiltros).getByRole('button', { name: 'Todas' });
-    const pillDisponiveis = within(grupoFiltros).getByRole('button', { name: 'Disponíveis' });
-    const pillEmCurso = within(grupoFiltros).getByRole('button', { name: 'Em curso' });
-    const pillPlanejadas = within(grupoFiltros).getByRole('button', { name: 'Planejadas' });
-    const pillBloqueadas = within(grupoFiltros).getByRole('button', { name: 'Bloqueadas' });
-    const pillConcluidas = within(grupoFiltros).getByRole('button', { name: 'Concluídas' });
+    const pillTodas = within(grupoFiltros).getByRole('button', { name: /^todas$/i });
+    const pillDisponiveis = within(grupoFiltros).getByRole('button', { name: /^disponíveis$/i });
+    const pillEmCurso = within(grupoFiltros).getByRole('button', { name: /^em curso$/i });
+    const pillPlanejadas = within(grupoFiltros).getByRole('button', { name: /^planejadas$/i });
+    const pillBloqueadas = within(grupoFiltros).getByRole('button', { name: /^bloqueadas$/i });
+    const pillConcluidas = within(grupoFiltros).getByRole('button', { name: /^concluídas$/i });
 
     expect(pillTodas).toHaveAttribute('aria-pressed', 'true');
 
     // Filtra por Bloqueadas → apenas 4º período (Cálculo II) fica visível
     await user.click(pillBloqueadas);
     expect(pillBloqueadas).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
-    expect(screen.queryByText('Programação I')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cálculo II/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /1º período/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /4º período/i })).toBeInTheDocument();
 
     // Filtra por Disponíveis → apenas 2º período (Estrutura de Dados) fica visível
     await user.click(pillDisponiveis);
-    expect(screen.getByText('Estrutura de Dados')).toBeInTheDocument();
-    expect(screen.queryByText('Cálculo I')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cálculo II')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Estrutura de Dados.*disponível/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cálculo II/i })).not.toBeInTheDocument();
 
     // Filtra por Em curso → apenas Cálculo I
     await user.click(pillEmCurso);
-    expect(screen.getByText('Cálculo I')).toBeInTheDocument();
-    expect(screen.queryByText('Estrutura de Dados')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cálculo I.*em curso/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Estrutura de Dados.*disponível/i })).not.toBeInTheDocument();
 
     // Filtra por Planejadas → apenas Banco de Dados
     await user.click(pillPlanejadas);
-    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
-    expect(screen.queryByText('Cálculo I')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Banco de Dados.*no rascunho/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cálculo I.*em curso/i })).not.toBeInTheDocument();
 
     // Filtra por Concluídas → apenas Programação I
     await user.click(pillConcluidas);
-    expect(screen.getByText('Programação I')).toBeInTheDocument();
-    expect(screen.queryByText('Banco de Dados')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Programação I.*concluída/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Banco de Dados.*no rascunho/i })).not.toBeInTheDocument();
 
     // Volta para Todas → todos os períodos retornam
     await user.click(pillTodas);
@@ -456,7 +478,10 @@ describe('CursoView — Casca da Aba Curso', () => {
       </SemestraProvider>,
     );
 
-    // 1) Planejar Banco de Dados (Disponível) com rótulo "2027.1"
+    // 1) Expande 2º período, seleciona Banco de Dados e planeja via painel de detalhe com rótulo "2027.1"
+    const btnP2Inicial = await screen.findByRole('button', { name: /2º período/i });
+    await user.click(btnP2Inicial);
+    await user.click(await screen.findByRole('button', { name: /^Banco de Dados/i }));
     await user.click(await screen.findByRole('button', { name: /Planejar Banco de Dados/i }));
     const dialogBd = await screen.findByRole('dialog', { name: /Planejar Banco de Dados/i });
     expect(within(dialogBd).queryByRole('alert')).not.toBeInTheDocument();
@@ -465,12 +490,13 @@ describe('CursoView — Casca da Aba Curso', () => {
     await user.click(within(dialogBd).getByRole('button', { name: /Marcar como planejada/i }));
 
     // Badge "no rascunho 2027.1" e contador "1 planejada" no 2º período
-    expect(await screen.findByText('no rascunho 2027.1')).toBeInTheDocument();
+    expect(await screen.findAllByText('no rascunho 2027.1')).not.toHaveLength(0);
     const btnP2 = screen.getByRole('button', { name: /2º período/i });
     expect(btnP2).toHaveTextContent(/1 planejada/i);
 
-    // 2) Planejar Cálculo II (Bloqueada por Cálculo I) → aviso suave listando pré-requisito pendente
-    await user.click(screen.getByRole('button', { name: /Planejar Cálculo II/i }));
+    // 2) Seleciona Cálculo II (Bloqueada por Cálculo I) e planeja → aviso suave listando pré-requisito pendente
+    await user.click(screen.getByRole('button', { name: /^Cálculo II/i }));
+    await user.click(await screen.findByRole('button', { name: /Planejar Cálculo II/i }));
     const dialogCalc2 = await screen.findByRole('dialog', { name: /Planejar Cálculo II/i });
     const alerta = within(dialogCalc2).getByRole('alert');
     expect(alerta).toHaveTextContent(/Cálculo I/i);
@@ -481,14 +507,14 @@ describe('CursoView — Casca da Aba Curso', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /2º período/i })).toHaveTextContent(/2 planejadas/i);
     });
-    expect(screen.getByText('planejada')).toBeInTheDocument();
+    expect(screen.getAllByText('planejada').length).toBeGreaterThan(0);
 
     // 3) Filtro Planejadas isola as 2 matérias planejadas
     const grupoFiltros = screen.getByRole('group', { name: /Filtrar matérias por status/i });
-    await user.click(within(grupoFiltros).getByRole('button', { name: 'Planejadas' }));
-    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
-    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
-    expect(screen.queryByText('Cálculo I')).not.toBeInTheDocument();
+    await user.click(within(grupoFiltros).getByRole('button', { name: /^planejadas$/i }));
+    expect(screen.getByRole('button', { name: /^Banco de Dados/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cálculo II/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cálculo I\b/i })).not.toBeInTheDocument();
 
     // 4) Persistência no IndexedDB sem criar Semestre rascunho nem Matéria extra
     const estadoAposPlanejar = await repository.carregarEstado();
@@ -502,12 +528,13 @@ describe('CursoView — Casca da Aba Curso', () => {
     ).toMatchObject({ planejada: true });
 
     // 5) Remover Cálculo II do planejamento
-    await user.click(screen.getByRole('button', { name: /Editar planejamento de Cálculo II/i }));
+    await user.click(screen.getByRole('button', { name: /^Cálculo II/i }));
+    await user.click(await screen.findByRole('button', { name: /Editar planejamento de Cálculo II/i }));
     const dialogEditar = await screen.findByRole('dialog', { name: /Planejar Cálculo II/i });
     await user.click(within(dialogEditar).getByRole('button', { name: /Remover do planejamento/i }));
 
     await waitFor(() => {
-      expect(screen.queryByText('Cálculo II')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Cálculo II/i })).not.toBeInTheDocument();
     });
     const estadoFinal = await repository.carregarEstado();
     expect(
@@ -547,7 +574,7 @@ describe('CursoView — Casca da Aba Curso', () => {
       expect(within(resumoComp).getByText(/Faltam 100h/i)).toBeInTheDocument();
     });
 
-    // 2. Cadastra 1ª atividade (Ensino, 60h, com data, certificado e observação)
+    // 2. Cadastra 1ª atividade (Ensino, 60h, com data, comprovante e observação)
     await user.click(screen.getByRole('button', { name: /Registrar atividade/i }));
     const dialog = await screen.findByRole('dialog');
 
@@ -556,22 +583,23 @@ describe('CursoView — Casca da Aba Curso', () => {
     await user.type(within(dialog).getByLabelText(/Horas/i), '60');
     await user.type(within(dialog).getByLabelText(/Data/i), '2026-05-12');
     await user.type(
-      within(dialog).getByLabelText(/Link do certificado/i),
-      'https://certificados.uff.br/ed',
+      within(dialog).getByLabelText(/Link do comprovante/i),
+      'https://comprovantes.uff.br/ed',
     );
     await user.type(within(dialog).getByLabelText(/Observação/i), 'Monitoria voluntária');
     await user.click(within(dialog).getByRole('button', { name: /Salvar atividade/i }));
 
-    // Verifica exibição imediata, link do certificado e atualização da integralização (120 + 60 = 180h)
+    // Integralização completa não aparece acima da aba horas complementares
+    expect(screen.queryByRole('region', { name: /Integralização do Curso/i })).not.toBeInTheDocument();
+
+    // Verifica exibição imediata, ícone de link do comprovante (sem rótulo "Certificado") e impacto real no curso
     expect(await screen.findByText('Monitoria de Estruturas de Dados')).toBeInTheDocument();
-    const certLink = screen.getByRole('link', { name: /Certificado/i });
-    expect(certLink).toHaveAttribute('href', 'https://certificados.uff.br/ed');
+    const linkComprovante = screen.getByRole('link', { name: /Abrir comprovante/i });
+    expect(linkComprovante).toHaveAttribute('href', 'https://comprovantes.uff.br/ed');
+    expect(screen.queryByText(/Certificado/i)).not.toBeInTheDocument();
     expect(screen.getByText('Monitoria voluntária')).toBeInTheDocument();
     expect(within(resumoComp).getByText('60%')).toBeInTheDocument();
-
-    const integralizacao = screen.getByRole('region', { name: /Integralização do Curso/i });
-    expect(within(integralizacao).getByText(/180h \/ 3\.200h/i)).toBeInTheDocument();
-    expect(within(integralizacao).getByText(/120h matérias \+ 60h compl\./i)).toBeInTheDocument();
+    expect(screen.getByText(/120h matérias \+ 60h complementares/i)).toBeInTheDocument();
 
     // 3. Cadastra 2ª atividade (Evento, 70h) -> total bruto 130h, mas teto na integralização é 100h (120 + 100 = 220h)
     await user.click(screen.getByRole('button', { name: /Registrar atividade/i }));
@@ -586,22 +614,25 @@ describe('CursoView — Casca da Aba Curso', () => {
       // Barra de complementares mostra 130h / 100h (100%)
       expect(within(resumoComp).getByText('130h')).toBeInTheDocument();
       expect(within(resumoComp).getByText('100%')).toBeInTheDocument();
-      // Integralização aplica teto de 100h: 120 + 100 = 220h / 3200h
-      expect(within(integralizacao).getByText(/220h \/ 3\.200h/i)).toBeInTheDocument();
-      expect(
-        within(integralizacao).getByText(/120h matérias \+ 100h compl\./i),
-      ).toBeInTheDocument();
+      // Impacto no curso aplica teto de 100h: 120h matérias + 100h complementares
+      expect(screen.getByText(/120h matérias \+ 100h complementares/i)).toBeInTheDocument();
     });
 
-    // 4. Filtra por categoria (Evento vs Todas)
+    // 4. Filtra por categoria e busca por texto ("buscar atividade...")
     const filtros = screen.getByRole('group', { name: /Filtrar atividades por categoria/i });
-    await user.click(within(filtros).getByRole('button', { name: 'Evento' }));
+    await user.click(within(filtros).getByRole('button', { name: /^Evento$/i }));
     expect(screen.getByText('Semana da Computação UFF')).toBeInTheDocument();
     expect(screen.queryByText('Monitoria de Estruturas de Dados')).not.toBeInTheDocument();
 
-    await user.click(within(filtros).getByRole('button', { name: 'Todas' }));
+    await user.click(within(filtros).getByRole('button', { name: /^Todas$/i }));
     expect(screen.getByText('Monitoria de Estruturas de Dados')).toBeInTheDocument();
     expect(screen.getByText('Semana da Computação UFF')).toBeInTheDocument();
+
+    const campoBusca = screen.getByPlaceholderText(/buscar atividade/i);
+    await user.type(campoBusca, 'Monitoria');
+    expect(screen.getByText('Monitoria de Estruturas de Dados')).toBeInTheDocument();
+    expect(screen.queryByText('Semana da Computação UFF')).not.toBeInTheDocument();
+    await user.clear(campoBusca);
 
     // 5. Edita atividade existente
     await user.click(
@@ -613,11 +644,11 @@ describe('CursoView — Casca da Aba Curso', () => {
     await user.type(horasEditInput, '20');
     await user.click(within(dialogEdit).getByRole('button', { name: /Salvar alterações/i }));
 
-    // Agora total = 60 + 20 = 80h / 100h (80%) e integralização = 120 + 80 = 200h
+    // Agora total = 60 + 20 = 80h / 100h (80%) e impacto = 120h matérias + 80h complementares
     await waitFor(() => {
       expect(within(resumoComp).getByText('80h')).toBeInTheDocument();
       expect(within(resumoComp).getByText('80%')).toBeInTheDocument();
-      expect(within(integralizacao).getByText(/200h \/ 3\.200h/i)).toBeInTheDocument();
+      expect(screen.getByText(/120h matérias \+ 80h complementares/i)).toBeInTheDocument();
     });
 
     // 6. Exclui atividade e confirma persistência no IndexedDB
@@ -627,7 +658,7 @@ describe('CursoView — Casca da Aba Curso', () => {
     await waitFor(() => {
       expect(screen.queryByText('Semana da Computação UFF')).not.toBeInTheDocument();
       expect(within(resumoComp).getByText('60h')).toBeInTheDocument();
-      expect(within(integralizacao).getByText(/180h \/ 3\.200h/i)).toBeInTheDocument();
+      expect(screen.getByText(/120h matérias \+ 60h complementares/i)).toBeInTheDocument();
     });
 
     const estadoPersistido = await repository.carregarEstado();
@@ -684,14 +715,16 @@ describe('CursoView — Casca da Aba Curso', () => {
       expect(within(resumoComp).getByText(/Faltam 120h/i)).toBeInTheDocument();
     });
 
-    // Estado vazio guiado para 0 atividades com CTA direto que abre o modal de registro
+    // Estado vazio guiado para 0 atividades sem CTA duplicado (mantém apenas o CTA principal "+ registrar atividade")
     expect(
       screen.getByText(/Nenhuma atividade complementar registrada ainda/i),
     ).toBeInTheDocument();
-    const btnPrimeiraAtividade = screen.getByRole('button', {
-      name: /Registrar primeira atividade/i,
-    });
-    await user.click(btnPrimeiraAtividade);
+    expect(
+      screen.queryByRole('button', { name: /Registrar primeira atividade/i }),
+    ).not.toBeInTheDocument();
+    const btnsRegistrar = screen.getAllByRole('button', { name: /registrar atividade/i });
+    expect(btnsRegistrar).toHaveLength(1);
+    await user.click(btnsRegistrar[0]);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
@@ -738,16 +771,16 @@ describe('CursoView — Casca da Aba Curso', () => {
     expect(within(painel).getByText('40%')).toBeInTheDocument();
     expect(painel.textContent).not.toMatch(/em validação|validada|aguardando validação/i);
 
-    // Lista em grid bento 2 colunas
+    // Lista em grid bento 2 colunas desde o mobile (grid-cols-2)
     const lista = within(painel).getByRole('list', { name: /Atividades complementares registradas/i });
     expect(lista.className).toContain('grid');
-    expect(lista.className).toContain('sm:grid-cols-2');
+    expect(lista.className).toContain('grid-cols-2');
 
     // Filtro sem resultados oferece CTA para limpar
     const filtros = within(painel).getByRole('group', {
       name: /Filtrar atividades por categoria/i,
     });
-    await user.click(within(filtros).getByRole('button', { name: 'Pesquisa' }));
+    await user.click(within(filtros).getByRole('button', { name: /^Pesquisa$/i }));
     expect(
       within(painel).getByText(/Nenhuma atividade registrada na categoria Pesquisa/i),
     ).toBeInTheDocument();

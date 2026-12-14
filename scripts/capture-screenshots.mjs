@@ -390,6 +390,10 @@ async function captureAppScreenshots() {
         await capture('curso-horas-mobile.png', true);
       }
 
+      await setViewport(390, 844, true);
+      await gotoRoute('/curso/importar');
+      await capture('curso-importar-mobile.png', true);
+
       for (const [route, file] of [
         ['/historico', 'historico-mobile.png'],
         ['/ajustes', 'ajustes-mobile.png'],
@@ -414,6 +418,14 @@ async function captureAppScreenshots() {
         await setViewport(1280, 900, false);
         await gotoRoute(route);
         await capture(file, false);
+        if (
+          route === '/curso' &&
+          (await clickButtonMatching('horas complementares', 'i', '[data-desktop-header-slot]'))
+        ) {
+          await sleep(500);
+          await setViewport(1280, 900, false);
+          await capture('curso-horas-desktop.png', false);
+        }
       }
 
       // 4. Switch to White Mode via Ajustes theme toggle
@@ -435,6 +447,7 @@ async function captureAppScreenshots() {
         ['/', 'inicio-mobile-light.png'],
         ['/grade', 'grade-mobile-light.png'],
         ['/curso', 'curso-mobile-light.png'],
+        ['/curso/importar', 'curso-importar-mobile-light.png'],
         ['/historico', 'historico-mobile-light.png'],
         ['/materias/nova', 'materia-nova-mobile-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-mobile-light.png'],
@@ -447,18 +460,64 @@ async function captureAppScreenshots() {
           await setViewport(390, 844, true);
           await capture('agenda-mobile-light.png', true);
         }
+        if (route === '/curso' && (await clickButtonMatching('horas complementares'))) {
+          await sleep(500);
+          await setViewport(390, 844, true);
+          await capture('curso-horas-mobile-light.png', true);
+        }
       }
 
       // 6. White Mode — Desktop screens
       for (const [route, file] of [
         ['/', 'inicio-desktop-light.png'],
+        ['/curso', 'curso-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
       ]) {
         await setViewport(1280, 900, false);
         await gotoRoute(route);
         await capture(file, false);
+        if (
+          route === '/curso' &&
+          (await clickButtonMatching('horas complementares', 'i', '[data-desktop-header-slot]'))
+        ) {
+          await sleep(500);
+          await setViewport(1280, 900, false);
+          await capture('curso-horas-desktop-light.png', false);
+        }
       }
+
+      // 7. Estado Vazio de /curso (sem matriz importada — Dark + Light)
+      await cdp.send('Runtime.evaluate', {
+        expression: `new Promise((resolve) => {
+          const req = indexedDB.deleteDatabase('semestra-db');
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+          req.onblocked = () => resolve(false);
+        })`,
+        awaitPromise: true,
+      });
+      await setViewport(390, 844, true);
+      await gotoRoute('/');
+      await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
+      await setInputValue('#onboarding-curso', 'Engenharia de Software');
+      await setInputValue('#onboarding-semestre', '2026.2');
+      await sleep(150);
+      await clickButtonMatching('continuar');
+      await sleep(400);
+      await clickButtonMatching('adicionar matérias depois');
+      await sleep(250);
+      await clickButtonMatching('começar semestre');
+      await sleep(900);
+      await clickButtonMatching('entendi|fechar');
+      await sleep(300);
+      await gotoRoute('/curso');
+      await setThemeDark(true);
+      await setViewport(390, 844, true);
+      await capture('curso-vazio-mobile.png', true);
+      await setThemeDark(false);
+      await setViewport(390, 844, true);
+      await capture('curso-vazio-mobile-light.png', true);
     });
   } finally {
     server.kill('SIGTERM');
