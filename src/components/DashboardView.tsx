@@ -11,10 +11,11 @@ import {
   calcularProgressoSemestre,
   obterAulasDeHoje,
 } from '@/domain/calculations';
-import { construirGradeSemanal, obterProximasAvaliacoes } from '@/domain/agenda';
+import { construirGradeSemanal } from '@/domain/agenda';
 import { gerarAlertasOndeFocar } from '@/domain/alertas';
 import { formatarDataIsoLocal, obterEncontrosPendentesNoDia } from '@/domain/faltas';
-import { formatarDataDDMM, formatarHoras } from '@/domain/formatters';
+import { formatarHoras } from '@/domain/formatters';
+import { DesktopHeaderSlot } from './AppShell';
 import { DashboardBentoHeader, DashboardStatusStrip } from './DashboardBentoHeader';
 import { DashboardSuaSemanaCard } from './DashboardSuaSemanaCard';
 import { DashboardFocusCard } from './DashboardFocusCard';
@@ -94,11 +95,6 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
     [state.materias, semestreAtivo?.id, hoje],
   );
 
-  const proximasAvaliacoes = useMemo(
-    () => obterProximasAvaliacoes(state.materias, semestreAtivo?.id, hoje),
-    [state.materias, semestreAtivo?.id, hoje],
-  );
-
   const alertasFoco = useMemo(
     () =>
       gerarAlertasOndeFocar(
@@ -175,48 +171,63 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
     return null;
   }
 
+  const renderTabSwitcher = (variant: 'mobile' | 'desktop') => (
+    <div
+      role="tablist"
+      aria-label="Visões do painel"
+      className={`grid grid-cols-2 p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal ${
+        variant === 'desktop' ? 'w-64' : 'w-full'
+      }`}
+    >
+      {(
+        [
+          { id: 'visao-geral', label: 'visão geral' },
+          { id: 'materias', label: 'matérias' },
+        ] as const
+      ).map((tab) => {
+        const ativa = abaAtiva === tab.id;
+        return (
+          <button
+            key={tab.id}
+            id={variant === 'desktop' ? `d-tab-${tab.id}` : `tab-${tab.id}`}
+            type="button"
+            role="tab"
+            aria-selected={ativa}
+            aria-controls={`panel-${tab.id}`}
+            onClick={() => setAbaAtiva(tab.id)}
+            className={`relative rounded-full ${
+              variant === 'desktop' ? 'py-2' : 'py-2.5'
+            } px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
+              ativa
+                ? 'text-on-navy dark:text-on-offwhite'
+                : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
+            }`}
+          >
+            {ativa && (
+              <motion.span
+                layoutId={
+                  variant === 'desktop'
+                    ? 'inicio-tab-indicator-desktop'
+                    : 'inicio-tab-indicator'
+                }
+                transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
+              />
+            )}
+            <span className="relative z-10">{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-gutter-sm">
-      {/* Segmented Pill Switcher */}
-      <div
-        role="tablist"
-        aria-label="Visões do painel"
-        className="grid grid-cols-2 w-full lg:w-64 p-1 rounded-full bg-offwhite dark:bg-charcoal"
-      >
-        {(
-          [
-            { id: 'visao-geral', label: 'visão geral' },
-            { id: 'materias', label: 'matérias' },
-          ] as const
-        ).map((tab) => {
-          const ativa = abaAtiva === tab.id;
-          return (
-            <button
-              key={tab.id}
-              id={`tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={ativa}
-              aria-controls={`panel-${tab.id}`}
-              onClick={() => setAbaAtiva(tab.id)}
-              className={`relative rounded-full py-2.5 lg:py-2 px-4 font-label text-label-lg text-center transition-colors duration-state-change ease-state-change ${
-                ativa
-                  ? 'text-on-navy dark:text-on-offwhite'
-                  : 'text-offwhite-muted dark:text-on-charcoal hover:text-navy dark:hover:text-blue-light'
-              }`}
-            >
-              {ativa && (
-                <motion.span
-                  layoutId="inicio-tab-indicator"
-                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                  className="absolute inset-0 rounded-full bg-navy dark:bg-offwhite"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Desktop Inline Header Segmented Pill Switcher */}
+      <DesktopHeaderSlot>{renderTabSwitcher('desktop')}</DesktopHeaderSlot>
+
+      {/* Mobile Segmented Pill Switcher */}
+      <div className="lg:hidden">{renderTabSwitcher('mobile')}</div>
 
       {/* Tab Panels */}
       <AnimatePresence mode="wait" initial={false}>
@@ -294,23 +305,24 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
               {/* Asymmetric Bento Grid — Forest · Metrics Top (Mobile: stacked; Desktop: 7-col 2x2 Metrics Left / 5-col Focus Right) */}
               <div className="grid grid-cols-12 gap-gutter-xs items-stretch">
                 {/* Left 7 Cols on Desktop / Top on Mobile: 2x2 Asymmetric 5/7 Metrics */}
-                <div className="col-span-12 lg:col-span-7 grid grid-cols-12 gap-gutter-xs items-stretch">
+                <div className="col-span-12 lg:col-span-7 flex flex-col gap-gutter-xs">
                   <DashboardBentoHeader
                     curso={state.curso}
                     progressoCurso={progressoCurso}
                     resumoCR={resumoCR}
-                  />
-
-                  <DashboardSuaSemanaCard
-                    gradeSemanal={gradeSemanal}
-                    ctaHref={
-                      materiasAtivas.length === 0
-                        ? '/materias/nova'
-                        : materiasAtivas.length === 1
-                          ? `/materias/${materiasAtivas[0].id}/editar`
-                          : '/grade'
+                    suaSemanaSlot={
+                      <DashboardSuaSemanaCard
+                        gradeSemanal={gradeSemanal}
+                        ctaHref={
+                          materiasAtivas.length === 0
+                            ? '/materias/nova'
+                            : materiasAtivas.length === 1
+                              ? `/materias/${materiasAtivas[0].id}/editar`
+                              : '/grade'
+                        }
+                        className="col-span-7"
+                      />
                     }
-                    className="col-span-7"
                   />
                 </div>
 
@@ -328,56 +340,12 @@ export function DashboardView({ dataReferencia }: DashboardViewProps) {
                 </div>
               </div>
 
-              {/* Lower Row: Próximas Avaliações + Matérias em Curso */}
-              <div className="grid grid-cols-12 gap-gutter-xs items-start">
-                <section
-                  aria-label="Próximas Avaliações"
-                  className="col-span-12 lg:col-span-5 rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col justify-between gap-gutter-sm"
-                >
-                  <header className="flex items-center justify-between gap-2">
-                    <h2 className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
-                      próximas avaliações
-                    </h2>
-                    <Link
-                      href="/grade?tab=agenda"
-                      className="font-label text-label-sm text-navy dark:text-blue-light hover:text-blue-mid dark:hover:text-blue-tint transition-colors duration-state-change ease-state-change shrink-0"
-                    >
-                      ver agenda
-                    </Link>
-                  </header>
-
-                  {proximasAvaliacoes.length === 0 ? (
-                    <p className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted py-gutter-sm">
-                      Nenhuma avaliação ou trabalho futuro agendado neste semestre.
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col divide-y divide-outline-light dark:divide-outline-dark">
-                      {proximasAvaliacoes.slice(0, 6).map((item) => (
-                        <li key={item.id} data-testid="proxima-avaliacao-item">
-                          <Link
-                            href={`/materias/${item.materiaId}`}
-                            className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 hover:opacity-80 transition-opacity duration-state-change ease-state-change"
-                          >
-                            <span className="font-body text-body-md text-on-offwhite dark:text-on-charcoal truncate">
-                              {item.titulo} · {item.materiaNome}
-                            </span>
-                            <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light shrink-0">
-                              {formatarDataDDMM(item.data)}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-
-                {/* Matérias em Curso (Quick Overview List) */}
+              {/* Mobile-only Subject Cards below Focus Card (Desktop ends Visão Geral after 7/5 Bento) */}
+              <div className="lg:hidden">
                 <DashboardMateriasSection
                   materiasAtivas={materiasAtivas}
                   regrasAprovacao={state.curso?.regrasAprovacao}
                   variant="overview"
-                  onExpandir={() => setAbaAtiva('materias')}
-                  className="col-span-12 lg:col-span-7"
                 />
               </div>
             </section>

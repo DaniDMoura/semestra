@@ -109,7 +109,7 @@ export function AgendaSection({
       return (
         <article
           key={item.id}
-          className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col justify-between gap-2 h-full"
+          className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col gap-2 h-full"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-metric text-metric-sm tabular-nums text-navy">
@@ -153,7 +153,7 @@ export function AgendaSection({
       <Link
         key={item.id}
         href={`/materias/${item.materiaId}`}
-        className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col justify-between gap-2 h-full hover:bg-offwhite dark:hover:bg-white transition-colors duration-state-change ease-state-change"
+        className="rounded-xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-md flex flex-col gap-2 h-full hover:bg-offwhite dark:hover:bg-white transition-colors duration-state-change ease-state-change"
       >
         <span className="font-metric text-metric-sm tabular-nums text-navy">
           {item.data ? formatarDataDDMM(item.data) : 'Sem data'}
@@ -244,26 +244,14 @@ export function AgendaSection({
 
   return (
     <section aria-label="Agenda" className="flex flex-col gap-gutter-sm">
-      {/* Header + Quick Action */}
-      <header className="flex items-center justify-between gap-gutter-sm px-1">
-        <div className="flex items-baseline gap-2">
-          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
-            agenda
-          </h2>
-          <span className="font-metric text-body-sm tabular-nums text-navy dark:text-blue-light">
-            {totalEventos} {totalEventos === 1 ? 'evento' : 'eventos'}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={abrirFormNovaTarefa}
-          disabled={materiasAtivas.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-3.5 py-1.5 font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white disabled:opacity-50 transition-colors duration-state-change ease-state-change"
-        >
-          <MaterialIcon name="add_task" className="text-[16px]" />
-          <span>Nova tarefa / avaliação</span>
-        </button>
+      {/* Desktop Column Header (mirrors Grade Semanal header, single line without button) */}
+      <header className="hidden lg:flex items-center justify-between gap-2 px-1">
+        <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas whitespace-nowrap">
+          agenda
+        </h2>
+        <span className="font-body text-body-sm tabular-nums text-offwhite-muted dark:text-on-canvas-muted whitespace-nowrap">
+          {totalEventos} {totalEventos === 1 ? 'evento' : 'eventos'}
+        </span>
       </header>
 
       {/* Formulário rápido Nocturne Bento (colapsável com motion) */}
@@ -440,7 +428,7 @@ export function AgendaSection({
       {totalEventos === 0 ? (
         <div
           data-testid="agenda-empty-state"
-          className="rounded-2xl bg-white border border-outline-light dark:border-outline-dark dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl flex flex-col gap-gutter-md"
+          className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-xl flex flex-col gap-gutter-md"
         >
           <div className="flex items-start gap-gutter-md">
             <div className="w-10 h-10 shrink-0 rounded-full bg-blue-tint dark:bg-navy flex items-center justify-center text-navy dark:text-blue-tint">
@@ -473,8 +461,7 @@ export function AgendaSection({
                 onClick={abrirFormNovaTarefa}
                 className="inline-flex items-center gap-gutter-xs rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change"
               >
-                <MaterialIcon name="add_task" className="text-[18px]" />
-                <span>Nova tarefa / avaliação</span>
+                <span>+ nova tarefa</span>
               </button>
             )}
           </div>
@@ -486,7 +473,7 @@ export function AgendaSection({
             <Link
               href={`/materias/${proximaAvaliacao.materiaId}`}
               data-testid="agenda-proxima-avaliacao"
-              className="rounded-xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm hover:bg-blue-deep transition-colors duration-state-change ease-state-change"
+              className="rounded-2xl bg-navy text-on-navy p-gutter-lg flex flex-col gap-gutter-sm hover:bg-blue-deep transition-colors duration-state-change ease-state-change"
             >
               <header className="flex items-center justify-between gap-2">
                 <span className="font-label text-label-sm text-blue-tint">
@@ -518,6 +505,19 @@ export function AgendaSection({
 
           {/* Remaining chronological bento rows */}
           {listaRestante.map((item) => renderFullRowCard(item))}
+
+          {/* Discreet footer action to create Tarefa/Avaliação */}
+          {materiasAtivas.length > 0 && !formTarefaAberto && (
+            <div className="pt-1 flex justify-start">
+              <button
+                type="button"
+                onClick={abrirFormNovaTarefa}
+                className="inline-flex items-center gap-1 rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-charcoal px-3.5 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change"
+              >
+                <span>+ nova tarefa</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>
