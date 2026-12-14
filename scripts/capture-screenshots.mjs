@@ -392,6 +392,7 @@ async function captureAppScreenshots() {
 
       for (const [route, file] of [
         ['/historico', 'historico-mobile.png'],
+        ['/semestres/fechar', 'fechar-semestre-mobile.png'],
         ['/ajustes', 'ajustes-mobile.png'],
         ['/materias/nova', 'materia-nova-mobile.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-mobile.png'],
@@ -407,6 +408,7 @@ async function captureAppScreenshots() {
         ['/grade', 'grade-desktop.png'],
         ['/curso', 'curso-desktop.png'],
         ['/historico', 'historico-desktop.png'],
+        ['/semestres/fechar', 'fechar-semestre-desktop.png'],
         ['/materias/nova', 'materia-nova-desktop.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop.png'],
         ['/ajustes', 'ajustes-desktop.png'],
@@ -436,6 +438,7 @@ async function captureAppScreenshots() {
         ['/grade', 'grade-mobile-light.png'],
         ['/curso', 'curso-mobile-light.png'],
         ['/historico', 'historico-mobile-light.png'],
+        ['/semestres/fechar', 'fechar-semestre-mobile-light.png'],
         ['/materias/nova', 'materia-nova-mobile-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-mobile-light.png'],
       ]) {
@@ -452,6 +455,7 @@ async function captureAppScreenshots() {
       // 6. White Mode — Desktop screens
       for (const [route, file] of [
         ['/', 'inicio-desktop-light.png'],
+        ['/semestres/fechar', 'fechar-semestre-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
       ]) {
