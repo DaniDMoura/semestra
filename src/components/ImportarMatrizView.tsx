@@ -78,22 +78,15 @@ export function ImportarMatrizView() {
       )}
 
       {/* Sticky Bottom Primary CTA */}
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-canvas border-t border-outline-light dark:border-outline-dark px-gutter-sm py-3">
-        <div className="max-w-2xl mx-auto flex items-center gap-gutter-sm">
-          <Link
-            href="/curso"
-            className="inline-flex items-center justify-center rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal px-gutter-lg py-3 font-label text-label-lg text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
-          >
-            cancelar
-          </Link>
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-canvas border-t border-outline-light dark:border-outline-dark px-gutter-md py-3">
+        <div className="max-w-2xl mx-auto">
           <button
             type="button"
             disabled={!analise?.valido || importando}
             onClick={handleConfirmarImportacao}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-5 py-3.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
+            className="w-full inline-flex items-center justify-center rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-5 py-3.5 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
           >
-            <MaterialIcon name="check" className="text-[18px]" />
-            <span>{importando ? 'importando...' : 'confirmar importação'}</span>
+            {importando ? 'importando...' : 'confirmar importação'}
           </button>
         </div>
       </div>

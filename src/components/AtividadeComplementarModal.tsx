@@ -14,6 +14,7 @@ interface AtividadeComplementarModalProps {
   atividadeEditando?: AtividadeComplementar | null;
   onFechar: () => void;
   onSalvar: (input: AtividadeComplementarInput, atividadeId?: string) => Promise<void>;
+  onExcluir?: (atividadeId: string) => Promise<void>;
 }
 
 export function AtividadeComplementarModal({
@@ -21,6 +22,7 @@ export function AtividadeComplementarModal({
   atividadeEditando,
   onFechar,
   onSalvar,
+  onExcluir,
 }: AtividadeComplementarModalProps) {
   const [titulo, setTitulo] = useState('');
   const [categoria, setCategoria] = useState<CategoriaAtividadeComplementar>('Curso');
@@ -201,13 +203,13 @@ export function AtividadeComplementarModal({
 
             <div className="flex flex-col gap-gutter-xs">
               <label
-                htmlFor="ac-certificado"
+                htmlFor="ac-comprovante"
                 className="font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted"
               >
-                Link do certificado (opcional)
+                Link do comprovante (opcional)
               </label>
               <input
-                id="ac-certificado"
+                id="ac-comprovante"
                 type="url"
                 value={linkCertificado}
                 onChange={(e) => setLinkCertificado(e.target.value)}
@@ -229,7 +231,7 @@ export function AtividadeComplementarModal({
               rows={2}
               value={observacao}
               onChange={(e) => setObservacao(e.target.value)}
-              placeholder="Detalhes sobre o certificado, instituição ou carga horária"
+              placeholder="Detalhes sobre o comprovante, instituição ou carga horária"
               className="rounded-lg border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal-elevated px-gutter-md py-gutter-sm text-body-md text-on-offwhite dark:text-on-charcoal-elevated focus:outline-none focus:border-navy dark:focus:border-blue-tint"
             />
           </div>
@@ -243,26 +245,48 @@ export function AtividadeComplementarModal({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
-            <button
-              type="button"
-              onClick={onFechar}
-              disabled={salvando}
-              className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={salvando}
-              className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
-            >
-              {salvando
-                ? 'Salvando...'
-                : atividadeEditando
-                  ? 'Salvar alterações'
-                  : 'Salvar atividade'}
-            </button>
+          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm">
+            {atividadeEditando && onExcluir ? (
+              <button
+                type="button"
+                disabled={salvando}
+                onClick={async () => {
+                  setSalvando(true);
+                  try {
+                    await onExcluir(atividadeEditando.id);
+                    onFechar();
+                  } finally {
+                    setSalvando(false);
+                  }
+                }}
+                className="rounded-full px-gutter-md py-gutter-sm font-label text-label-sm text-danger-light dark:text-danger hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors duration-state-change ease-state-change"
+              >
+                Excluir atividade
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-gutter-sm">
+              <button
+                type="button"
+                onClick={onFechar}
+                disabled={salvando}
+                className="rounded-full border border-outline-light dark:border-outline-dark px-gutter-lg py-gutter-sm font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={salvando}
+                className="rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite px-gutter-lg py-gutter-sm font-label text-label-sm hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-60"
+              >
+                {salvando
+                  ? 'Salvando...'
+                  : atividadeEditando
+                    ? 'Salvar alterações'
+                    : 'Salvar atividade'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

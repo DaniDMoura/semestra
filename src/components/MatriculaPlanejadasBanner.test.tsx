@@ -21,6 +21,7 @@ const ITENS_EXEMPLO: ItemMatrizResolvido[] = [
     preRequisitos: [],
     preRequisitosCumpridos: [],
     preRequisitosPendentes: [],
+    dependentes: [],
     possuiCicloPreRequisito: false,
   },
   {
@@ -38,6 +39,7 @@ const ITENS_EXEMPLO: ItemMatrizResolvido[] = [
     preRequisitos: [],
     preRequisitosCumpridos: [],
     preRequisitosPendentes: [],
+    dependentes: [],
     possuiCicloPreRequisito: false,
   },
 ];

@@ -58,6 +58,11 @@ export interface PreRequisitoInfo {
   cumprido: boolean;
 }
 
+export interface DependenteInfo {
+  id: string;
+  nome: string;
+}
+
 export interface ItemMatrizResolvido {
   item: ItemMatriz;
   status: StatusItemMatriz;
@@ -67,6 +72,7 @@ export interface ItemMatrizResolvido {
   preRequisitos: PreRequisitoInfo[];
   preRequisitosCumpridos: PreRequisitoInfo[];
   preRequisitosPendentes: PreRequisitoInfo[];
+  dependentes: DependenteInfo[];
   possuiCicloPreRequisito: boolean;
 }
 
@@ -174,6 +180,21 @@ export function resolverItensMatriz(
   }
 
   const { nosEmCiclo } = analisarCiclosPreRequisitos(itens);
+  const dependentesPorItemId = new Map<string, DependenteInfo[]>();
+  for (const item of itens) {
+    const vistosPrereq = new Set<string>();
+    for (const prereqId of item.preRequisitos) {
+      if (vistosPrereq.has(prereqId) || !itemPorId.has(prereqId)) continue;
+      vistosPrereq.add(prereqId);
+      const lista = dependentesPorItemId.get(prereqId);
+      const info: DependenteInfo = { id: item.id, nome: item.nome };
+      if (lista) {
+        lista.push(info);
+      } else {
+        dependentesPorItemId.set(prereqId, [info]);
+      }
+    }
+  }
   const resultado = new Map<string, ItemMatrizResolvido>();
 
   for (const item of itens) {
@@ -221,6 +242,7 @@ export function resolverItensMatriz(
       preRequisitos,
       preRequisitosCumpridos,
       preRequisitosPendentes,
+      dependentes: dependentesPorItemId.get(item.id) ?? [],
       possuiCicloPreRequisito,
     });
   }

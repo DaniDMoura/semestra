@@ -269,7 +269,9 @@ async function captureAppScreenshots() {
             if (!el) return false;
             const proto = el.tagName === 'TEXTAREA'
               ? window.HTMLTextAreaElement.prototype
-              : window.HTMLInputElement.prototype;
+              : el.tagName === 'SELECT'
+                ? window.HTMLSelectElement.prototype
+                : window.HTMLInputElement.prototype;
             const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
             if (setter) setter.call(el, ${JSON.stringify(value)});
             else el.value = ${JSON.stringify(value)};
@@ -404,11 +406,12 @@ async function captureAppScreenshots() {
       await setViewport(390, 844, true);
       await gotoRoute('/curso');
       await capture('curso-mobile.png', true);
-      if (await clickButtonMatching('horas complementares')) {
-        await sleep(500);
-        await setViewport(390, 844, true);
-        await capture('curso-horas-mobile.png', true);
-      }
+
+      await setViewport(390, 844, true);
+      await gotoRoute('/curso/importar');
+      await setInputValue('#matriz-json-input', sampleMatrizJson);
+      await sleep(300);
+      await capture('curso-importar-mobile.png', true);
 
       for (const [route, file] of [
         ['/historico', 'historico-1periodo-mobile.png'],
@@ -457,6 +460,7 @@ async function captureAppScreenshots() {
         ['/', 'inicio-mobile-light.png'],
         ['/grade', 'grade-mobile-light.png'],
         ['/curso', 'curso-mobile-light.png'],
+        ['/curso/importar', 'curso-importar-mobile-light.png'],
         ['/historico', 'historico-1periodo-mobile-light.png'],
         ['/semestres/fechar', 'fechar-semestre-mobile-light.png'],
         ['/materias/nova', 'materia-nova-mobile-light.png'],
@@ -464,6 +468,10 @@ async function captureAppScreenshots() {
       ]) {
         await setViewport(390, 844, true);
         await gotoRoute(route);
+        if (route === '/curso/importar') {
+          await setInputValue('#matriz-json-input', sampleMatrizJson);
+          await sleep(300);
+        }
         await capture(file, true);
         if (route === '/grade' && (await clickButtonMatching('^agenda$'))) {
           await sleep(500);
@@ -476,6 +484,7 @@ async function captureAppScreenshots() {
       for (const [route, file] of [
         ['/', 'inicio-desktop-light.png'],
         ['/grade', 'grade-desktop-light.png'],
+        ['/curso', 'curso-desktop-light.png'],
         ['/historico', 'historico-1periodo-desktop-light.png'],
         ['/semestres/fechar', 'fechar-semestre-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
@@ -517,6 +526,92 @@ async function captureAppScreenshots() {
       await capture('historico-mobile.png', true);
       await setViewport(1280, 900, false);
       await capture('historico-desktop.png', false);
+
+      // 7b. Horas Complementares populado (cadastra 3 atividades e captura Dark + White Mode, Mobile + Desktop)
+      await setViewport(1280, 900, false);
+      await gotoRoute('/curso?tab=complementares');
+      for (const atividade of [
+        {
+          titulo: 'Monitoria de Estruturas de Dados',
+          categoria: 'Ensino',
+          horas: '60',
+          data: '2025-11-12',
+          link: 'https://comprovantes.uff.br/monitoria-ed',
+        },
+        {
+          titulo: 'Curso de TypeScript Avançado',
+          categoria: 'Curso',
+          horas: '40',
+          data: '2026-03-02',
+          link: 'https://comprovantes.uff.br/ts-avancado',
+        },
+        {
+          titulo: 'Semana da Computação UFF',
+          categoria: 'Evento',
+          horas: '20',
+          data: '2026-05-14',
+          link: '',
+        },
+      ]) {
+        if (await clickButtonMatching('registrar atividade')) {
+          await sleep(250);
+          await setInputValue('#ac-titulo', atividade.titulo);
+          await setInputValue('#ac-categoria', atividade.categoria);
+          await setInputValue('#ac-horas', atividade.horas);
+          await setInputValue('#ac-data', atividade.data);
+          if (atividade.link) {
+            await setInputValue('#ac-comprovante', atividade.link);
+          }
+          await sleep(150);
+          await clickButtonMatching('salvar atividade');
+          await sleep(350);
+        }
+      }
+
+      await setThemeDark(true);
+      await setViewport(390, 844, true);
+      await capture('curso-horas-mobile.png', true);
+      await setViewport(1280, 900, false);
+      await capture('curso-horas-desktop.png', false);
+
+      await setThemeDark(false);
+      await setViewport(390, 844, true);
+      await capture('curso-horas-mobile-light.png', true);
+      await setViewport(1280, 900, false);
+      await capture('curso-horas-desktop-light.png', false);
+      await setThemeDark(true);
+
+      // 8. Estado Vazio de /curso (sem matriz importada — Dark + Light)
+      await cdp.send('Runtime.evaluate', {
+        expression: `new Promise((resolve) => {
+          const req = indexedDB.deleteDatabase('semestra-db');
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+          req.onblocked = () => resolve(false);
+        })`,
+        awaitPromise: true,
+      });
+      await setViewport(390, 844, true);
+      await gotoRoute('/');
+      await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
+      await setInputValue('#onboarding-curso', 'Engenharia de Software');
+      await setInputValue('#onboarding-semestre', '2026.2');
+      await sleep(150);
+      await clickButtonMatching('continuar');
+      await sleep(400);
+      await clickButtonMatching('adicionar matérias depois');
+      await sleep(250);
+      await clickButtonMatching('começar semestre');
+      await sleep(900);
+      await clickButtonMatching('entendi|fechar');
+      await sleep(300);
+      await gotoRoute('/curso');
+      await setThemeDark(true);
+      await setViewport(390, 844, true);
+      await capture('curso-vazio-mobile.png', true);
+      await setThemeDark(false);
+      await setViewport(390, 844, true);
+      await capture('curso-vazio-mobile-light.png', true);
     });
   } finally {
     server.kill('SIGTERM');

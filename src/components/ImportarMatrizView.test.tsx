@@ -217,4 +217,41 @@ describe('ImportarMatrizView — fluxo de Importar com IA (BYO Chatbot)', () => 
       metaHorasComplementares: 240,
     });
   });
+
+  it('usa controles rounded-full e mantém barra inferior fixa com CTA único confirmar importação (sem botão cancelar redundante)', async () => {
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-importar-stitch-pills',
+    });
+    await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+
+    render(
+      <SemestraProvider repository={repository}>
+        <ImportarMatrizView />
+      </SemestraProvider>,
+    );
+
+    const btnCopiar = await screen.findByRole('button', { name: /Copiar prompt/i });
+    const btnEnviar = screen.getByRole('button', { name: /Enviar \.json/i });
+    const btnConfirmar = screen.getByRole('button', { name: /Confirmar importação/i });
+    const resumoEsquema = screen.getByText(/Ver esquema JSON esperado/i).closest('summary');
+
+    expect(btnCopiar.className).toContain('rounded-full');
+    expect(btnEnviar.className).toContain('rounded-full');
+    expect(btnConfirmar.className).toContain('rounded-full');
+    expect(resumoEsquema?.className).toContain('rounded-full');
+
+    // Sem botão/link "cancelar" redundante com o X do header
+    expect(screen.queryByRole('link', { name: /^cancelar$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^cancelar$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Voltar para grade curricular/i })).toBeInTheDocument();
+  });
 });

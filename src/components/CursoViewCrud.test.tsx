@@ -77,10 +77,13 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
     await user.click(within(modalOptativa).getByRole('button', { name: /^Optativa$/i }));
     await user.click(within(modalOptativa).getByRole('button', { name: /Salvar matéria/i }));
 
-    expect(await screen.findByText('Tópicos em IA')).toBeInTheDocument();
+    // Expande Optativas para confirmar Tópicos em IA
+    await user.click(screen.getByRole('button', { name: /Optativas/i }));
+    expect(await screen.findByRole('button', { name: /Tópicos em IA/i })).toBeInTheDocument();
 
-    // Exclui o 2º período (Núcleo)
-    await user.click(screen.getByRole('button', { name: /Excluir período 2/i }));
+    // Expande o 2º período (Núcleo) e exclui
+    await user.click(screen.getByRole('button', { name: /Núcleo/i }));
+    await user.click(await screen.findByRole('button', { name: /Excluir período 2/i }));
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /Núcleo/i })).not.toBeInTheDocument();
     });
@@ -151,7 +154,8 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
       </SemestraProvider>,
     );
 
-    // Abre edição de "Algoritmos" e tenta marcar "Estruturas de Dados" como pré-requisito (ciclo direto)
+    // 1º período está ativo (Algoritmos em curso); seleciona Algoritmos e abre edição via painel de detalhe
+    await user.click(await screen.findByRole('button', { name: /^Algoritmos/i }));
     const btnEditarAlg = await screen.findByRole('button', { name: /Editar Algoritmos/i });
     await user.click(btnEditarAlg);
 
@@ -231,13 +235,15 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
       </SemestraProvider>,
     );
 
-    // Inicialmente Cálculo II está bloqueada (Falta: Cálculo I)
-    expect(await screen.findByText(/Falta: Cálculo I/i)).toBeInTheDocument();
-    expect(screen.getByText(/Falta: Programação I/i)).toBeInTheDocument();
+    // Expande 2º período para observar matérias bloqueadas inicialmente (Falta: Cálculo I / Programação I)
+    await user.click(await screen.findByRole('button', { name: /2º período/i }));
+    expect(await screen.findByText(/falta: Cálculo I/i)).toBeInTheDocument();
+    expect(screen.getByText(/falta: Programação I/i)).toBeInTheDocument();
 
-    // 1. Marca Cálculo I como Dispensada
+    // 1. Seleciona Cálculo I e marca como Dispensada via painel de detalhe
+    await user.click(screen.getByRole('button', { name: /^Cálculo I\b/i }));
     await user.click(
-      screen.getByRole('button', { name: /^Já cursada \/ Dispensada: Cálculo I$/i }),
+      await screen.findByRole('button', { name: /^Já cursada \/ Dispensada: Cálculo I$/i }),
     );
     const modalRetro1 = await screen.findByRole('dialog', { name: /Já cursada \/ Dispensada/i });
     await user.click(within(modalRetro1).getByRole('button', { name: /^Dispensada$/i }));
@@ -245,17 +251,19 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
 
     // Cálculo II é desbloqueada imediatamente e horas sobem para 60h
     await waitFor(() => {
-      expect(screen.queryByText(/Falta: Cálculo I/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/falta: Cálculo I/i)).not.toBeInTheDocument();
     });
-    expect(await screen.findByText(/60h \/ 3\.200h/i)).toBeInTheDocument();
+    const integralizacao = screen.getByRole('region', { name: /Integralização do Curso/i });
+    expect(await within(integralizacao).findByText(/^60h$/i)).toBeInTheDocument();
 
     let estado = await repository.carregarEstado();
     const semAtivoId = estado.semestres.find((s) => s.ativo)?.id ?? null;
     expect(calcularCR(estado.materias, semAtivoId).crAtual).toBeNull();
 
-    // 2. Marca Programação I como Já cursada com nota 9.0 em 2025.2
+    // 2. Seleciona Programação I e marca como Já cursada com nota 9.0 em 2025.2
+    await user.click(screen.getByRole('button', { name: /^Programação I\b/i }));
     await user.click(
-      screen.getByRole('button', { name: /^Já cursada \/ Dispensada: Programação I$/i }),
+      await screen.findByRole('button', { name: /^Já cursada \/ Dispensada: Programação I$/i }),
     );
     const modalRetro2 = await screen.findByRole('dialog', { name: /Já cursada \/ Dispensada/i });
     await user.type(within(modalRetro2).getByLabelText(/Nota final/i), '9');
@@ -264,9 +272,9 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
 
     // Programação II é desbloqueada imediatamente e horas sobem para 120h
     await waitFor(() => {
-      expect(screen.queryByText(/Falta: Programação I/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/falta: Programação I/i)).not.toBeInTheDocument();
     });
-    expect(await screen.findByText(/120h \/ 3\.200h/i)).toBeInTheDocument();
+    expect(await within(integralizacao).findByText(/^120h$/i)).toBeInTheDocument();
 
     estado = await repository.carregarEstado();
     expect(calcularCR(estado.materias, semAtivoId).crAtual).toBeCloseTo(9.0, 2);

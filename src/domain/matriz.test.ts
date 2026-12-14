@@ -402,4 +402,23 @@ describe('matriz.ts — prevenção de ciclos e operações CRUD puras', () => {
     expect(atualizada.itens.find((i) => i.id === 'i2')?.preRequisitos).toEqual([]);
     expect(atualizada.itens.find((i) => i.id === 'i3')?.preRequisitos).toEqual(['i2']);
   });
+
+  it('deriva dependentes (desbloqueia) para cada Item da Matriz sem duplicatas', () => {
+    const itens: ItemMatriz[] = [
+      criarItem({ id: 'prog1', nome: 'Programação I', periodo: 1 }),
+      criarItem({ id: 'ed', nome: 'Estrutura de Dados', periodo: 2, preRequisitos: ['prog1'] }),
+      criarItem({ id: 'grafos', nome: 'Algoritmos e Grafos', periodo: 3, preRequisitos: ['ed'] }),
+      criarItem({ id: 'bd', nome: 'Banco de Dados', periodo: 3, preRequisitos: ['ed', 'ed'] }),
+    ];
+
+    const resolvidos = resolverItensMatriz(itens, []);
+    expect(resolvidos.get('prog1')?.dependentes).toEqual([
+      { id: 'ed', nome: 'Estrutura de Dados' },
+    ]);
+    expect(resolvidos.get('ed')?.dependentes).toEqual([
+      { id: 'grafos', nome: 'Algoritmos e Grafos' },
+      { id: 'bd', nome: 'Banco de Dados' },
+    ]);
+    expect(resolvidos.get('grafos')?.dependentes).toEqual([]);
+  });
 });
