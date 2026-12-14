@@ -82,31 +82,17 @@ export function DashboardFocusCard({
                     data-severidade={alerta.severidade}
                     className="flex items-center justify-between gap-gutter-sm group"
                   >
-                    <div className="flex items-start gap-gutter-sm min-w-0">
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-body text-body-md text-on-blue-deep group-hover:text-blue-tint truncate transition-colors duration-state-change ease-state-change">
+                        {alerta.materiaNome}
+                      </span>
                       <span
-                        className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center mt-0.5 ${
-                          ehErro
-                            ? 'bg-dark-error-container text-danger'
-                            : 'bg-blue-tint/10 text-blue-tint'
+                        className={`font-body text-body-sm ${
+                          ehErro ? 'text-danger font-medium' : 'text-blue-light'
                         }`}
                       >
-                        <MaterialIcon
-                          name={ehErro ? 'priority_high' : 'warning'}
-                          className="text-[15px]"
-                        />
+                        {alerta.descricao}
                       </span>
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-body text-body-md text-on-blue-deep group-hover:text-blue-tint truncate transition-colors duration-state-change ease-state-change">
-                          {alerta.materiaNome}
-                        </span>
-                        <span
-                          className={`font-body text-body-sm ${
-                            ehErro ? 'text-danger font-medium' : 'text-blue-light'
-                          }`}
-                        >
-                          {alerta.descricao}
-                        </span>
-                      </div>
                     </div>
                     <MaterialIcon
                       name="arrow_forward"
@@ -121,19 +107,7 @@ export function DashboardFocusCard({
       </section>
 
       {/* Aulas de Hoje */}
-      <section aria-label="Aulas de Hoje" className="flex flex-col gap-gutter-sm flex-1 justify-between">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-mid text-on-blue-mid px-3 py-1">
-            <MaterialIcon name="flare" className="text-[14px] text-blue-tint" />
-            <h2 className="font-label text-label-sm">
-              aulas de hoje ·{' '}
-              <span className="font-metric tabular-nums">
-                {aulasDeHoje.length} {aulasDeHoje.length === 1 ? 'matéria' : 'matérias'}
-              </span>
-            </h2>
-          </div>
-        </header>
-
+      <section aria-label="Aulas de Hoje" className="flex flex-col gap-gutter-md flex-1 justify-between">
         {aulasDeHoje.length === 0 ? (
           <div className="rounded-xl bg-blue-deep p-gutter-lg flex flex-col items-center text-center gap-gutter-xs flex-1 justify-center">
             <MaterialIcon name="event_available" className="text-[26px] text-blue-light" />
@@ -147,7 +121,7 @@ export function DashboardFocusCard({
         ) : (
           <>
             <ul
-              className={`grid gap-2 ${
+              className={`grid gap-2 lg:gap-2.5 flex-1 ${
                 aulasDeHoje.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'
               }`}
             >

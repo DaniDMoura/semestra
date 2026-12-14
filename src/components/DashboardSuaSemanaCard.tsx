@@ -43,17 +43,17 @@ export function DashboardSuaSemanaCard({
 
       <div
         className={`grid grid-cols-6 gap-1.5 lg:gap-2 items-end pt-gutter-sm ${
-          semEncontros ? 'h-14' : 'h-24 pt-gutter-md'
+          semEncontros ? 'h-14' : 'h-24 lg:h-28 pt-gutter-md'
         }`}
         aria-label="Carga de aulas de segunda a sábado"
       >
         {gradeSemanal.map((dia, index) => {
           const horasDia = Number.isFinite(dia.totalHoras) ? dia.totalHoras : 0;
           const alturaPx = semEncontros
-            ? 12
+            ? 14
             : horasDia === 0
-              ? 16
-              : Math.max(24, Math.round((horasDia / maxHorasDia) * 56));
+              ? 14
+              : Math.max(32, Math.round((horasDia / maxHorasDia) * 64));
 
           const barTone = semEncontros
             ? 'bg-bar-inactive/70'
@@ -62,7 +62,7 @@ export function DashboardSuaSemanaCard({
               : horasDia === 0
                 ? 'bg-bar-inactive'
                 : horasDia >= maxHorasDia * 0.7
-                  ? 'bg-blue-slate'
+                  ? 'bg-blue-mid'
                   : 'bg-blue-soft';
 
           return (
@@ -83,7 +83,7 @@ export function DashboardSuaSemanaCard({
                   ease: [0.2, 0, 0, 1],
                 }}
                 style={{ height: `${alturaPx}px`, transformOrigin: 'bottom' }}
-                className={`w-full rounded-full ${barTone}`}
+                className={`w-full max-w-[26px] lg:max-w-[30px] rounded-full ${barTone}`}
               />
               <span
                 className={`font-label text-label-sm ${
