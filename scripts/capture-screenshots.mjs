@@ -215,6 +215,26 @@ async function captureAppScreenshots() {
     await waitForUrl(BASE_URL);
 
     await withChromiumCdp(async ({ cdp, setViewport, navigateAndWait, captureTo }) => {
+      // Fix browser clock to a weekday (Wed 2026-12-02 09:00 local) so demo data always
+      // renders the "hoje" (bg-navy) card and future Agenda items ("próxima avaliação" hero).
+      const fixedDemoNowMs = new Date(2026, 11, 2, 9, 0, 0).getTime();
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `(() => {
+          const fixedNow = ${fixedDemoNowMs};
+          const RealDate = Date;
+          class FixedDate extends RealDate {
+            constructor(...args) {
+              if (args.length === 0) super(fixedNow);
+              else super(...args);
+            }
+            static now() {
+              return fixedNow;
+            }
+          }
+          window.Date = FixedDate;
+        })();`,
+      });
+
       async function gotoRoute(route) {
         await navigateAndWait(`${BASE_URL}${route}`);
       }
@@ -452,6 +472,7 @@ async function captureAppScreenshots() {
       // 6. White Mode — Desktop screens
       for (const [route, file] of [
         ['/', 'inicio-desktop-light.png'],
+        ['/grade', 'grade-desktop-light.png'],
         ['/materias/nova', 'materia-nova-desktop-light.png'],
         ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
       ]) {
