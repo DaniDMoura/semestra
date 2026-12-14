@@ -29,8 +29,8 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
     const hero = await screen.findByRole('region', { name: /Progresso do Curso/i });
     expect(within(hero).getByText('Engenharia de Software')).toBeInTheDocument();
     expect(within(hero).getByText('4%')).toBeInTheDocument();
-    expect(within(hero).getByText(/120h \/ 3200h/i)).toBeInTheDocument();
-    expect(within(hero).getByText(/Faltam 3080h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/120h \/ 3\.200h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/Faltam 3\.080h/i)).toBeInTheDocument();
     expect(within(hero).getByText(/2026\.2/)).toBeInTheDocument();
     expect(within(hero).getByText(/10\/08 a 18\/12/)).toBeInTheDocument();
     expect(within(hero).getByText('88%')).toBeInTheDocument();
@@ -119,8 +119,8 @@ describe('DashboardView — Progresso do Curso, Aulas de Hoje e Minhas Matérias
 
     const hero = await screen.findByRole('region', { name: /Progresso do Curso/i });
     expect(within(hero).getByText('10%')).toBeInTheDocument();
-    expect(within(hero).getByText(/320h \/ 3200h/i)).toBeInTheDocument();
-    expect(within(hero).getByText(/Faltam 2880h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/320h \/ 3\.200h/i)).toBeInTheDocument();
+    expect(within(hero).getByText(/Faltam 2\.880h/i)).toBeInTheDocument();
     expect(within(hero).getByText(/120h matérias \+ 200h compl\./i)).toBeInTheDocument();
   });
 

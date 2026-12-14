@@ -247,7 +247,7 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
     await waitFor(() => {
       expect(screen.queryByText(/Falta: Cálculo I/i)).not.toBeInTheDocument();
     });
-    expect(await screen.findByText(/60h \/ 3200h/i)).toBeInTheDocument();
+    expect(await screen.findByText(/60h \/ 3\.200h/i)).toBeInTheDocument();
 
     let estado = await repository.carregarEstado();
     const semAtivoId = estado.semestres.find((s) => s.ativo)?.id ?? null;
@@ -266,7 +266,7 @@ describe('CursoView — Edição Manual da Matriz Curricular (CRUD) e Cadastro R
     await waitFor(() => {
       expect(screen.queryByText(/Falta: Programação I/i)).not.toBeInTheDocument();
     });
-    expect(await screen.findByText(/120h \/ 3200h/i)).toBeInTheDocument();
+    expect(await screen.findByText(/120h \/ 3\.200h/i)).toBeInTheDocument();
 
     estado = await repository.carregarEstado();
     expect(calcularCR(estado.materias, semAtivoId).crAtual).toBeCloseTo(9.0, 2);
