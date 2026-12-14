@@ -1,14 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 
 const PORT = Number(process.env.SCREENSHOT_PORT || 3199);
 const CDP_PORT = Number(process.env.SCREENSHOT_CDP_PORT || 9229);
 const OUT_DIR = path.resolve(process.env.SCREENSHOT_OUT_DIR || '.screenshots');
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const CHROMIUM_BIN = process.env.CHROMIUM_BIN || '/usr/bin/chromium';
+const CHROMIUM_CANDIDATES = [
+  process.env.CHROMIUM_BIN,
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/google-chrome',
+  '/usr/bin/brave',
+].filter(Boolean);
 
-fs.mkdirSync(OUT_DIR, { recursive: true });
+function resolveChromiumBin() {
+  for (const candidate of CHROMIUM_CANDIDATES) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error(
+    `No Chromium/Chrome binary found. Tried: ${CHROMIUM_CANDIDATES.join(', ')}. Set CHROMIUM_BIN to override.`,
+  );
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,25 +72,15 @@ class CDPClient {
   }
 }
 
-async function main() {
-  if (!fs.existsSync(path.resolve('.next'))) {
-    console.error('Build output ".next" not found. Run "pnpm build" first.');
-    process.exit(1);
-  }
-
-  const server = spawn('pnpm', ['start', '-p', String(PORT)], {
-    stdio: 'ignore',
-    detached: false,
-  });
-
-  const userDataDir = `/tmp/semestra-screenshot-chrome-${Date.now()}`;
+async function withChromiumCdp(run) {
+  const userDataDir = `/tmp/semestra-screenshot-chrome-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   let chrome = null;
 
-  try {
-    await waitForUrl(BASE_URL);
+  const chromiumBin = resolveChromiumBin();
 
+  try {
     chrome = spawn(
-      CHROMIUM_BIN,
+      chromiumBin,
       [
         '--headless=new',
         '--no-sandbox',
@@ -106,9 +111,9 @@ async function main() {
       });
     }
 
-    async function gotoAndWait(route) {
-      await cdp.send('Page.navigate', { url: `${BASE_URL}${route}` });
-      await sleep(1400);
+    async function navigateAndWait(url, settleMs = 1400) {
+      await cdp.send('Page.navigate', { url });
+      await sleep(settleMs);
       await cdp.send('Runtime.evaluate', {
         expression: 'document.fonts.ready.then(() => true)',
         awaitPromise: true,
@@ -116,10 +121,10 @@ async function main() {
       await sleep(300);
     }
 
-    async function capture(filename, fullHeight = false) {
+    async function captureTo(outPath, fullHeight = false, maxHeight = 1800) {
       if (fullHeight) {
         const { result: hRes } = await cdp.send('Runtime.evaluate', {
-          expression: 'Math.min(document.documentElement.scrollHeight, 1600)',
+          expression: `Math.min(document.documentElement.scrollHeight, ${maxHeight})`,
           returnByValue: true,
         });
         const { result: wRes } = await cdp.send('Runtime.evaluate', {
@@ -129,73 +134,225 @@ async function main() {
         await setViewport(wRes.value || 390, hRes.value || 900, (wRes.value || 390) < 500);
         await sleep(250);
       }
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
-      const outPath = path.join(OUT_DIR, filename);
       fs.writeFileSync(outPath, Buffer.from(data, 'base64'));
       console.log(`Saved ${path.relative(process.cwd(), outPath)}`);
     }
 
-    // Onboarding
-    await setViewport(390, 844, true);
-    await gotoAndWait('/');
-    await capture('onboarding-mobile.png');
-
-    // Load demo seed
-    await cdp.send('Runtime.evaluate', {
-      expression: `(() => {
-        const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-          /carregar dados de demonstração/i.test(b.textContent || '')
-        );
-        if (btn) btn.click();
-      })()`,
-    });
-    await sleep(1400);
-
-    // Dismiss release notes modal if shown
-    await cdp.send('Runtime.evaluate', {
-      expression: `(() => {
-        const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-          /entendi|fechar/i.test(b.textContent || '')
-        );
-        if (btn) btn.click();
-      })()`,
-    });
-    await sleep(400);
-
-    // Mobile screens
-    await setViewport(390, 844, true);
-    await capture('inicio-mobile.png', true);
-
-    for (const [route, file] of [
-      ['/grade', 'grade-mobile.png'],
-      ['/curso', 'curso-mobile.png'],
-      ['/historico', 'historico-mobile.png'],
-      ['/ajustes', 'ajustes-mobile.png'],
-    ]) {
-      await setViewport(390, 844, true);
-      await gotoAndWait(route);
-      await capture(file, true);
-    }
-
-    // Desktop screens
-    for (const [route, file] of [
-      ['/', 'inicio-desktop.png'],
-      ['/curso', 'curso-desktop.png'],
-    ]) {
-      await setViewport(1280, 900, false);
-      await gotoAndWait(route);
-      await capture(file, false);
-    }
-
+    await run({ cdp, setViewport, navigateAndWait, captureTo });
     cdp.close();
   } finally {
     if (chrome) chrome.kill('SIGTERM');
-    server.kill('SIGTERM');
     await sleep(300);
     try {
       fs.rmSync(userDataDir, { recursive: true, force: true });
     } catch {}
   }
+}
+
+function parseRenderHtmlArgs(argv) {
+  const idx = argv.indexOf('--render-html');
+  if (idx === -1) return null;
+
+  const inputHtml = argv[idx + 1];
+  const outputPng = argv[idx + 2];
+  if (!inputHtml || !outputPng || inputHtml.startsWith('--') || outputPng.startsWith('--')) {
+    console.error(
+      'Usage: node scripts/capture-screenshots.mjs --render-html <input.html> <output.png> [--width 390] [--height 844]',
+    );
+    process.exit(1);
+  }
+
+  let width = 390;
+  let height = 844;
+  for (let i = idx + 3; i < argv.length; i++) {
+    if (argv[i] === '--width' && argv[i + 1]) {
+      width = Number(argv[++i]);
+    } else if (argv[i] === '--height' && argv[i + 1]) {
+      height = Number(argv[++i]);
+    }
+  }
+
+  return {
+    inputPath: path.resolve(inputHtml),
+    outputPath: path.resolve(outputPng),
+    width,
+    height,
+  };
+}
+
+async function renderHtmlFile({ inputPath, outputPath, width, height }) {
+  if (!fs.existsSync(inputPath)) {
+    console.error(`HTML file not found: ${inputPath}`);
+    process.exit(1);
+  }
+
+  const fileUrl = pathToFileURL(inputPath).href;
+  const mobile = width < 768;
+
+  await withChromiumCdp(async ({ setViewport, navigateAndWait, captureTo }) => {
+    await setViewport(width, height, mobile);
+    await navigateAndWait(fileUrl, 800);
+    await captureTo(outputPath, true, 2400);
+  });
+}
+
+async function captureAppScreenshots() {
+  if (!fs.existsSync(path.resolve('.next'))) {
+    console.error('Build output ".next" not found. Run "pnpm build" first.');
+    process.exit(1);
+  }
+
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const server = spawn('pnpm', ['start', '-p', String(PORT)], {
+    stdio: 'ignore',
+    detached: false,
+  });
+
+  try {
+    await waitForUrl(BASE_URL);
+
+    await withChromiumCdp(async ({ cdp, setViewport, navigateAndWait, captureTo }) => {
+      async function gotoRoute(route) {
+        await navigateAndWait(`${BASE_URL}${route}`);
+      }
+
+      async function capture(filename, fullHeight = false) {
+        await captureTo(path.join(OUT_DIR, filename), fullHeight, 1800);
+      }
+
+      async function clickButtonMatching(patternSource, flags = 'i', scopeSelector = 'body') {
+        const { result } = await cdp.send('Runtime.evaluate', {
+          expression: `(() => {
+            const root = document.querySelector(${JSON.stringify(scopeSelector)}) || document.body;
+            const re = new RegExp(${JSON.stringify(patternSource)}, ${JSON.stringify(flags)});
+            const btn = Array.from(root.querySelectorAll('button')).find((b) =>
+              re.test((b.textContent || '').trim())
+            );
+            if (btn) {
+              btn.click();
+              return true;
+            }
+            return false;
+          })()`,
+          returnByValue: true,
+        });
+        return Boolean(result?.value);
+      }
+
+      // 1. Onboarding (Dark Mode)
+      await setViewport(390, 844, true);
+      await gotoRoute('/');
+      await capture('onboarding-mobile.png', true);
+
+      // Load demo seed
+      const loadedDemo = await clickButtonMatching(
+        'explorar demonstração|carregar dados de demonstração',
+      );
+      if (!loadedDemo) {
+        console.warn('Warning: demo seed button not found on onboarding screen.');
+      }
+      await sleep(1400);
+
+      // Dismiss release notes modal if shown
+      await clickButtonMatching('entendi|fechar');
+      await sleep(400);
+
+      // 2. Dark Mode — Mobile screens
+      await setViewport(390, 844, true);
+      await capture('inicio-mobile.png', true);
+
+      await setViewport(390, 844, true);
+      await gotoRoute('/grade');
+      await capture('grade-mobile.png', true);
+      if (await clickButtonMatching('^agenda$')) {
+        await sleep(500);
+        await setViewport(390, 844, true);
+        await capture('agenda-mobile.png', true);
+      }
+
+      await setViewport(390, 844, true);
+      await gotoRoute('/curso');
+      await capture('curso-mobile.png', true);
+      if (await clickButtonMatching('horas complementares')) {
+        await sleep(500);
+        await setViewport(390, 844, true);
+        await capture('curso-horas-mobile.png', true);
+      }
+
+      for (const [route, file] of [
+        ['/historico', 'historico-mobile.png'],
+        ['/ajustes', 'ajustes-mobile.png'],
+      ]) {
+        await setViewport(390, 844, true);
+        await gotoRoute(route);
+        await capture(file, true);
+      }
+
+      // 3. Dark Mode — Desktop screens
+      for (const [route, file] of [
+        ['/', 'inicio-desktop.png'],
+        ['/grade', 'grade-desktop.png'],
+        ['/curso', 'curso-desktop.png'],
+        ['/historico', 'historico-desktop.png'],
+        ['/ajustes', 'ajustes-desktop.png'],
+      ]) {
+        await setViewport(1280, 900, false);
+        await gotoRoute(route);
+        await capture(file, false);
+      }
+
+      // 4. Switch to White Mode via Ajustes theme toggle
+      const switchedLight = await clickButtonMatching(
+        'claro',
+        'i',
+        '[aria-label="Tema da interface"]',
+      );
+      if (!switchedLight) {
+        console.warn('Warning: White Mode toggle ("Claro") not found on /ajustes.');
+      }
+      await sleep(500);
+
+      // 5. White Mode — Mobile screens
+      await setViewport(390, 844, true);
+      await capture('ajustes-mobile-light.png', true);
+
+      for (const [route, file] of [
+        ['/', 'inicio-mobile-light.png'],
+        ['/grade', 'grade-mobile-light.png'],
+        ['/curso', 'curso-mobile-light.png'],
+        ['/historico', 'historico-mobile-light.png'],
+      ]) {
+        await setViewport(390, 844, true);
+        await gotoRoute(route);
+        await capture(file, true);
+        if (route === '/grade' && (await clickButtonMatching('^agenda$'))) {
+          await sleep(500);
+          await setViewport(390, 844, true);
+          await capture('agenda-mobile-light.png', true);
+        }
+      }
+
+      // 6. White Mode — Desktop screen
+      await setViewport(1280, 900, false);
+      await gotoRoute('/');
+      await capture('inicio-desktop-light.png', false);
+    });
+  } finally {
+    server.kill('SIGTERM');
+    await sleep(300);
+  }
+}
+
+async function main() {
+  const renderHtmlOpts = parseRenderHtmlArgs(process.argv.slice(2));
+  if (renderHtmlOpts) {
+    await renderHtmlFile(renderHtmlOpts);
+    return;
+  }
+  await captureAppScreenshots();
 }
 
 main().catch((err) => {

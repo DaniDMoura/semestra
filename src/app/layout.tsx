@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0A291E',
+  themeColor: '#0A291E', // conventions-ignore
 };
 
 const THEME_INIT_SCRIPT = `

@@ -12,6 +12,10 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
 
+### Coding standards
+
+Before reviewing changes or marking a PR ready, read `CODING_STANDARDS.md` and run `pnpm verify`.
+
 ### Design system
 
-Before creating or modifying screens, themes, or visual components, read `docs/design-system.md`. For redesigns or visual discrepancies, verify against the authoritative Google Stitch project (`projects/808615340233074606`, screen IDs indexed in `docs/design-system.md`).
+Before creating or modifying screens, themes, or visual components, read `docs/design-system.md` and inspect the authoritative Google Stitch screen (`projects/808615340233074606`, screen IDs indexed in `docs/design-system.md`) visually — when Stitch returns HTML without a screenshot, render it to `.stitch-ref/*.png` via `pnpm screenshot -- --render-html`. Before completing any UI ticket or marking a PR ready, run `pnpm build && pnpm screenshot` and visually compare the rendered Dark + White Mode PNGs in `.screenshots/` against `.stitch-ref/*.png` with `read_file`.

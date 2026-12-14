@@ -6,6 +6,7 @@ const FILE_EXTS = new Set(['.ts', '.tsx']);
 const IGNORE_MARKER = 'conventions-ignore';
 
 const ARBITRARY_HEX_CLASS_RE = /\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|decoration|divide|placeholder|accent|caret|shadow)-\[#[0-9a-fA-F]{3,8}(?:\/[0-9.]+)?\]/g;
+const RAW_HEX_LITERAL_RE = /['"`](#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))['"`]/g;
 
 // Retired v1.0 fonts replaced by Mulish + Radio Canada Big + Spline Sans Mono in v1.1.
 const RETIRED_FONTS_RE = /\b(?:Crimson\+Pro|Crimson Pro|crimson-pro|family=Lato|font-lato)\b/g;
@@ -70,6 +71,15 @@ for (const dir of UI_DIRS) {
         return;
       }
 
+      const rawHexMatches = [...line.matchAll(RAW_HEX_LITERAL_RE)];
+      if (rawHexMatches.length > 0) {
+        for (const match of rawHexMatches) {
+          violations.push(
+            `${file}:${lineNumber} — hardcoded hex color literal "${match[1]}" (use a semantic Tailwind token in tailwind.config.ts)`
+          );
+        }
+      }
+
       for (const { term, preferred, re } of AVOIDED_GLOSSARY_TERMS) {
         if (re.test(line)) {
           violations.push(
@@ -106,4 +116,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log('Convention check passed (0 arbitrary Tailwind hex classes, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts).');
+console.log('Convention check passed (0 arbitrary Tailwind hex classes, 0 raw hex literals, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts).');

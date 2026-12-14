@@ -37,7 +37,7 @@
   - **Segmented Pill Tabs:** `grid grid-cols-2 p-1 rounded-full bg-charcoal`; active segment `rounded-full bg-offwhite text-on-offwhite`.
   - **Primary Metric Bento Cards:** `rounded-xl bg-offwhite text-on-offwhite p-gutter-lg` (light mode: `bg-white border border-outline-light`).
   - **Focus / Hero Containers:** `rounded-2xl bg-navy text-on-navy p-gutter-lg` with `bg-blue-mid` pills and `bg-blue-deep` nested highlight blocks.
-  - **Subject Rows:** `rounded-xl bg-offwhite text-on-offwhite p-gutter-lg` with circular Midnight Blue (`bg-navy`/`bg-blue-mid`/`bg-blue-slate`) icon badge and `font-metric text-metric-lg text-navy` grade.
+  - **Subject Rows:** `rounded-xl bg-offwhite text-on-offwhite p-gutter-lg` with circular Forest Green (`bg-navy`/`bg-blue-mid`/`bg-blue-slate`) icon badge and `font-metric text-metric-lg text-navy` grade.
 
 ---
 
@@ -55,3 +55,17 @@
 | `/materias/nova`, `/materias/[id]/editar` | `node_2364493854419063352` | Back header + Matrix Picker + `bg-offwhite` / `bg-charcoal` form sections |
 | `/semestres/fechar` | `node_2154915924550470855` | Back header + 3-step pill stepper (`1. notas` → `2. impacto cr` → `3. próximo`) |
 | Onboarding | `node_18103398847219567133`, `node_3213991270660902138`, `node_13057165963271539432` | 3-step dark-native / white-mode flow: Step 1 (course/semester/absence limit + discreet backup/demo links) → Step 2 (AI import or manual + approval rules) → Step 3 (conditional period-grouped subject confirmation + optional prior-period completion) |
+
+---
+
+## 4. Visual Verification Workflow
+
+1. **Render Stitch references once into `.stitch-ref/` (gitignored):** During exploration (or before editing a screen), download each target Stitch screen's HTML via `stitch.download_file` and render it to PNG using headless Chromium:
+   ```bash
+   pnpm screenshot -- --render-html .stitch-ref/<screen>.html .stitch-ref/<screen>.png --width 390
+   # Desktop screen:
+   pnpm screenshot -- --render-html .stitch-ref/<screen>-desktop.html .stitch-ref/<screen>-desktop.png --width 1280 --height 900
+   ```
+   Open the generated `.stitch-ref/*.png` with `read_file` and list every structural difference (card hierarchy, grid proportions, typography scale, section order, density) against the current view before editing.
+2. **Capture and inspect the built app:** After implementing, run `pnpm build && pnpm screenshot` to generate Dark Mode and White Mode screenshots (mobile + desktop + secondary tabs) in `.screenshots/`.
+3. **Side-by-side visual sign-off:** Open the relevant `.screenshots/*.png` and `.stitch-ref/*.png` with `read_file` and verify layout structure, hierarchy, contrast, and White Mode parity before completing the ticket or marking a PR ready.
