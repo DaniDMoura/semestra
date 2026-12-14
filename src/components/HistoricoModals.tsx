@@ -255,6 +255,7 @@ interface EditarHistoricoModalProps {
   onChangeSituacao: (val: SituacaoHistorico) => void;
   onChangeNota: (val: string) => void;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  onExcluir?: () => void;
 }
 
 export function EditarHistoricoModal({
@@ -270,6 +271,7 @@ export function EditarHistoricoModal({
   onChangeSituacao,
   onChangeNota,
   onSubmit,
+  onExcluir,
 }: EditarHistoricoModalProps) {
   return (
     <HistoricoModalShell
@@ -374,6 +376,16 @@ export function EditarHistoricoModal({
                   Salvar alterações
                 </button>
               </div>
+              {onExcluir && (
+                <button
+                  type="button"
+                  onClick={onExcluir}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2 font-label text-label-sm text-danger-light dark:text-danger hover:bg-light-error-container/50 dark:hover:bg-dark-error-container/30 transition-colors duration-state-change ease-state-change"
+                >
+                  <MaterialIcon name="delete" className="text-[16px]" />
+                  <span>Excluir registro</span>
+                </button>
+              )}
             </form>
     </HistoricoModalShell>
   );

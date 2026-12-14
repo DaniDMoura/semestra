@@ -20,8 +20,8 @@ const TONAL_BAR_FILL_CLASSES = [
   'fill-navy',
 ] as const;
 
-const SLOTS_FUTUROS_1_PERIODO = [0, 1, 2, 3] as const;
-const SLOTS_VAZIOS_0_PERIODOS = [0, 1, 2, 3, 4] as const;
+const SLOTS_FUTUROS_1_SEMESTRE = [0, 1, 2, 3] as const;
+const SLOTS_VAZIOS_0_SEMESTRES = [0, 1, 2, 3, 4] as const;
 
 function classeBarraTonal(index: number, total: number): string {
   if (total <= 1) return 'fill-navy';
@@ -43,15 +43,15 @@ export function GraficoEvolucaoCR({
   onLancarHistorico,
   possuiSemestreAtivo = false,
 }: GraficoEvolucaoCRProps) {
-  const width = 520;
-  const height = 132;
-  const padX = 20;
-  const padTop = 24;
+  const width = 460;
+  const height = 148;
+  const padX = 16;
+  const padTop = 26;
   const padBottom = 26;
   const innerW = width - padX * 2;
   const innerH = height - padTop - padBottom;
 
-  const periodoIntervalo =
+  const semestreIntervalo =
     pontos.length >= 2
       ? `${pontos[0].semestreNome} – ${pontos[pontos.length - 1].semestreNome}`
       : pontos.length === 1
@@ -59,23 +59,23 @@ export function GraficoEvolucaoCR({
         : null;
 
   const valores = pontos.map((p) => sanitizarValorCr(p.crAcumulado));
-  const minVal = valores.length > 0 ? Math.max(0, Math.floor(Math.min(...valores) - 1.5)) : 0;
-  const maxVal = 10;
-  const span = Math.max(1, maxVal - minVal);
+  const minVal = valores.length > 0 ? Math.min(...valores) : 0;
+  const maxVal = valores.length > 0 ? Math.max(...valores) : 10;
+  const span = maxVal - minVal;
 
   const count = Math.max(1, pontos.length);
   const slotW = innerW / count;
-  const barW = Math.min(64, Math.max(24, slotW * 0.56));
+  const barW = Math.min(64, Math.max(32, slotW * 0.64));
 
   return (
-    <div className="rounded-xl lg:rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+    <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-offwhite text-on-offwhite p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
       <div className="flex items-center justify-between gap-gutter-sm">
         <span className="font-body text-body-sm text-offwhite-muted">
-          evolução por período
+          evolução por semestre
         </span>
-        {periodoIntervalo && (
+        {semestreIntervalo && (
           <span className="font-metric tabular-nums text-body-sm text-navy">
-            {periodoIntervalo}
+            {semestreIntervalo}
           </span>
         )}
       </div>
@@ -90,7 +90,7 @@ export function GraficoEvolucaoCR({
             aria-label="Evolução do CR sem semestres concluídos"
             className="grid grid-cols-5 gap-2 items-end"
           >
-            {SLOTS_VAZIOS_0_PERIODOS.map((slot) => (
+            {SLOTS_VAZIOS_0_SEMESTRES.map((slot) => (
               <div
                 key={slot}
                 aria-hidden="true"
@@ -127,43 +127,39 @@ export function GraficoEvolucaoCR({
         (() => {
           const unico = pontos[0];
           const valorSeguro = sanitizarValorCr(unico.crAcumulado);
-          const alturaPx = Math.max(40, Math.min(84, Math.round((valorSeguro / 10) * 84)));
+          const alturaPx = Math.max(58, Math.min(82, Math.round((valorSeguro / 10) * 82)));
           return (
-            <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
-              <div
-                role="img"
-                data-testid="grafico-evolucao-1-periodo"
-                aria-label={`Evolução do CR — 1 período concluído (${unico.semestreNome}: ${formatarNotaPtBr(valorSeguro, 2)})`}
-                className="grid grid-cols-5 gap-2 lg:gap-2.5 items-end"
-              >
-                <div className="flex flex-col items-center gap-1">
-                  <span className="font-metric tabular-nums text-label-sm font-semibold text-navy">
-                    {formatarNotaPtBr(valorSeguro, 2)}
-                  </span>
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: alturaPx }}
-                    transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
-                    className="w-full rounded-full bg-navy"
-                  />
-                  <span className="font-metric tabular-nums text-label-sm font-semibold text-navy">
-                    {unico.semestreNome}
-                  </span>
-                </div>
-                {SLOTS_FUTUROS_1_PERIODO.map((slot) => (
-                  <div
-                    key={slot}
-                    aria-hidden="true"
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <div className="w-full h-12 rounded-full border border-dashed border-bar-inactive" />
-                    <span className="h-4" />
-                  </div>
-                ))}
+            <div
+              role="img"
+              data-testid="grafico-evolucao-1-periodo"
+              aria-label={`Evolução do CR — 1 semestre concluído (${unico.semestreNome}: ${formatarNotaPtBr(valorSeguro, 2)})`}
+              className="grid grid-cols-5 gap-2 items-end pt-gutter-xs"
+            >
+              <div className="flex flex-col items-center gap-1.5">
+                <span className="font-metric tabular-nums text-label-sm font-semibold text-navy">
+                  {formatarNotaPtBr(valorSeguro, 2)}
+                </span>
+                <motion.div
+                  data-testid="grafico-barra-1-semestre"
+                  initial={{ height: 0 }}
+                  animate={{ height: alturaPx }}
+                  transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                  className="w-11 rounded-full bg-navy"
+                />
+                <span className="font-metric tabular-nums text-label-sm font-semibold text-navy">
+                  {unico.semestreNome}
+                </span>
               </div>
-              <p className="font-body text-body-sm text-offwhite-muted">
-                Feche o próximo semestre ou lance outro período para comparar a tendência.
-              </p>
+              {SLOTS_FUTUROS_1_SEMESTRE.map((slot) => (
+                <div
+                  key={slot}
+                  aria-hidden="true"
+                  className="flex flex-col items-center gap-1.5"
+                >
+                  <div className="w-11 max-w-full h-11 rounded-full border border-dashed border-bar-inactive" />
+                  <span className="h-3.5" />
+                </div>
+              ))}
             </div>
           );
         })()
@@ -173,25 +169,27 @@ export function GraficoEvolucaoCR({
           data-testid="grafico-evolucao-multi"
           aria-label="Evolução do CR acumulado semestre a semestre"
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-32 overflow-visible"
+          className="w-full h-36 overflow-visible"
         >
           {pontos.map((ponto, idx) => {
             const valorSeguro = sanitizarValorCr(ponto.crAcumulado);
             const isLatest = idx === pontos.length - 1;
-            const normalized = Math.max(0.18, Math.min(1, (valorSeguro - minVal) / span));
-            const barH = Math.max(18, normalized * innerH);
+            const normalized =
+              span < 0.01 ? 0.82 : 0.44 + ((valorSeguro - minVal) / span) * 0.54;
+            const barH = Math.max(36, normalized * innerH);
             const cx = padX + slotW * idx + slotW / 2;
             const x = cx - barW / 2;
             const y = padTop + (innerH - barH);
+            const radius = Math.min(barW, barH) / 2;
             const fillClass = classeBarraTonal(idx, pontos.length);
 
             return (
               <g key={ponto.semestreId}>
                 <text
                   x={cx}
-                  y={y - 7}
+                  y={y - 8}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize="13"
                   fontWeight={isLatest ? '600' : '500'}
                   className={`font-metric tabular-nums ${
                     isLatest ? 'fill-navy' : 'fill-offwhite-muted'
@@ -203,8 +201,8 @@ export function GraficoEvolucaoCR({
                 <motion.rect
                   x={x}
                   width={barW}
-                  rx={barW / 2}
-                  ry={barW / 2}
+                  rx={radius}
+                  ry={radius}
                   className={fillClass}
                   initial={{ height: 0, y: padTop + innerH }}
                   animate={{ height: barH, y }}
@@ -219,7 +217,7 @@ export function GraficoEvolucaoCR({
                   x={cx}
                   y={height - 6}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize="13"
                   fontWeight={isLatest ? '600' : '500'}
                   className={`font-metric tabular-nums ${
                     isLatest ? 'fill-navy' : 'fill-offwhite-muted'
