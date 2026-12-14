@@ -177,9 +177,9 @@ export function CursoPeriodoCard({
             transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
             className="overflow-hidden border-t border-outline-light dark:border-outline-dark"
           >
-            <div className="px-gutter-lg py-gutter-sm flex flex-col gap-gutter-xs">
+            <div className="px-gutter-sm lg:px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
               {itens.length === 0 ? (
-                <p className="py-2 font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+                <p className="px-2.5 py-2 font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
                   {vazioMensagem}
                 </p>
               ) : (
@@ -195,9 +195,9 @@ export function CursoPeriodoCard({
                           type="button"
                           onClick={() => onSelecionarItem?.(resolvido)}
                           aria-pressed={selecionado}
-                          className={`w-full text-left rounded-xl px-2.5 py-2.5 -mx-2.5 flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change ${
+                          className={`w-full text-left rounded-xl px-2.5 py-2.5 flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change ${
                             selecionado
-                              ? 'bg-offwhite dark:bg-charcoal-elevated'
+                              ? 'lg:bg-offwhite lg:dark:bg-charcoal-elevated hover:bg-offwhite/60 dark:hover:bg-charcoal-elevated/60'
                               : 'hover:bg-offwhite/60 dark:hover:bg-charcoal-elevated/50'
                           }`}
                         >
@@ -233,7 +233,7 @@ export function CursoPeriodoCard({
 
               {(onAdicionarItem ||
                 (periodoNumero !== undefined && (onEditarPeriodo || onExcluirPeriodo))) && (
-                <div className="flex items-center justify-between gap-2 pt-2 pb-1 border-t border-outline-light/60 dark:border-outline-dark/60 flex-wrap">
+                <div className="flex items-center justify-between gap-2 px-1 pt-2 pb-0.5 border-t border-outline-light/60 dark:border-outline-dark/60">
                   {onAdicionarItem ? (
                     <button
                       type="button"
@@ -243,26 +243,26 @@ export function CursoPeriodoCard({
                           : 'Adicionar matéria optativa'
                       }
                       onClick={onAdicionarItem}
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label text-label-sm text-navy dark:text-blue-tint hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-label text-label-sm text-navy dark:text-blue-tint hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change whitespace-nowrap"
                     >
                       <MaterialIcon name="add" className="text-[15px]" />
-                      <span>adicionar matéria</span>
+                      <span>matéria</span>
                     </button>
                   ) : (
                     <span />
                   )}
 
                   {periodoNumero !== undefined && (onEditarPeriodo || onExcluirPeriodo) && (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 shrink-0">
                       {onEditarPeriodo && (
                         <button
                           type="button"
                           aria-label={`Editar período ${periodoNumero}`}
                           onClick={onEditarPeriodo}
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-canvas hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-canvas hover:bg-offwhite dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change whitespace-nowrap"
                         >
                           <MaterialIcon name="edit" className="text-[14px]" />
-                          <span>editar período</span>
+                          <span>editar</span>
                         </button>
                       )}
                       {onExcluirPeriodo && (
@@ -270,7 +270,7 @@ export function CursoPeriodoCard({
                           type="button"
                           aria-label={`Excluir período ${periodoNumero}`}
                           onClick={onExcluirPeriodo}
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change"
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container transition-colors duration-state-change ease-state-change whitespace-nowrap"
                         >
                           <MaterialIcon name="delete_outline" className="text-[14px]" />
                           <span>excluir</span>

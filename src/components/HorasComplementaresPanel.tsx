@@ -131,7 +131,7 @@ export function HorasComplementaresPanel() {
       }
       return 'Meta atingida · somadas ao progresso total do curso';
     }
-    return `Faltam ${formatarHoras(progresso.horasFaltantes)} · somadas ao progresso total do curso`;
+    return `faltam ${formatarHoras(progresso.horasFaltantes)} · somadas ao progresso total do curso`;
   }, [progresso]);
 
   return (
@@ -276,15 +276,13 @@ export function HorasComplementaresPanel() {
 
       {/* Coluna Direita / Abaixo: Filtros e Lista de Atividades */}
       <div className="lg:col-span-8 flex flex-col gap-gutter-md min-w-0">
-        <header className="flex items-center justify-between gap-gutter-sm px-1">
-          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas">
+        <header className="flex items-center justify-between gap-gutter-md px-1">
+          <h2 className="font-title text-title-md text-on-offwhite dark:text-on-canvas shrink-0">
             atividades registradas · {atividadesOrdenadas.length}{' '}
             {atividadesOrdenadas.length === 1 ? 'item' : 'itens'}
           </h2>
-        </header>
 
-        <div className="flex flex-col gap-gutter-sm">
-          <div className="hidden lg:flex items-center gap-2 flex-1 min-w-0 rounded-full bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark px-3.5 py-1.5">
+          <div className="hidden lg:flex items-center gap-2 w-64 shrink-0 rounded-full bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark px-3.5 py-1.5">
             <MaterialIcon
               name="search"
               className="text-[16px] text-offwhite-muted dark:text-on-canvas-muted shrink-0"
@@ -298,31 +296,31 @@ export function HorasComplementaresPanel() {
               className="w-full bg-transparent font-body text-body-sm text-on-offwhite dark:text-on-charcoal placeholder:text-offwhite-muted dark:placeholder:text-on-canvas-muted focus:outline-none"
             />
           </div>
+        </header>
 
-          <div
-            role="group"
-            aria-label="Filtrar atividades por categoria"
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible"
-          >
-            {(['Todas', ...CATEGORIAS_ATIVIDADE_COMPLEMENTAR] as FiltroCategoria[]).map((cat) => {
-              const ativo = categoriaSelecionada === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={ativo}
-                  onClick={() => setCategoriaSelecionada(cat)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 font-label text-label-sm lowercase transition-colors duration-state-change ease-state-change ${
-                    ativo
-                      ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
-                      : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
+        <div
+          role="group"
+          aria-label="Filtrar atividades por categoria"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0"
+        >
+          {(['Todas', ...CATEGORIAS_ATIVIDADE_COMPLEMENTAR] as FiltroCategoria[]).map((cat) => {
+            const ativo = categoriaSelecionada === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={ativo}
+                onClick={() => setCategoriaSelecionada(cat)}
+                className={`shrink-0 rounded-full px-3 py-1.5 font-label text-label-sm lowercase transition-colors duration-state-change ease-state-change ${
+                  ativo
+                    ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
+                    : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
 
         {atividadesOrdenadas.length === 0 ? (

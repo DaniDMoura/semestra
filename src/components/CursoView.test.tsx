@@ -848,4 +848,99 @@ describe('CursoView — Casca da Aba Curso', () => {
       anchorClickSpy.mockRestore();
     }
   });
+
+  it('exibe média atual no painel de detalhe de matéria em curso, abre modal no mobile ao tocar no item e navega por dependentes em desbloqueia', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({ indexedDB: idb, dbName: 'ui-curso-detalhe-mobile' });
+    await repository.carregarDadosDemonstracao();
+
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      render(
+        <SemestraProvider repository={repository}>
+          <CursoView />
+        </SemestraProvider>,
+      );
+
+      // No demo, Estruturas de Dados II está em curso com média parcial 5,4
+      const btnEd2 = await screen.findByRole('button', { name: /^Estruturas de Dados II/i });
+      const painelLateral = screen.getByRole('region', { name: /Detalhes da matéria/i });
+      expect(within(painelLateral).getByText(/média atual/i)).toBeInTheDocument();
+      expect(within(painelLateral).getByText('5,4')).toBeInTheDocument();
+
+      // Em viewport mobile (matchMedia false para min-width: 1024px), tocar no item abre modal de detalhe com ações CRUD
+      await user.click(btnEd2);
+      const modalDetalhe = await screen.findByRole('dialog', {
+        name: /Detalhes de Estruturas de Dados II/i,
+      });
+      expect(within(modalDetalhe).getByText(/pré-requisitos/i)).toBeInTheDocument();
+      expect(within(modalDetalhe).getByText(/desbloqueia/i)).toBeInTheDocument();
+      expect(within(modalDetalhe).getByRole('button', { name: /Editar Estruturas de Dados II/i })).toBeInTheDocument();
+      expect(within(modalDetalhe).getByRole('button', { name: /Excluir Estruturas de Dados II/i })).toBeInTheDocument();
+
+      await user.click(within(modalDetalhe).getByRole('button', { name: /Fechar detalhes/i }));
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('dialog', { name: /Detalhes de Estruturas de Dados II/i }),
+        ).not.toBeInTheDocument();
+      });
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it('permite editar e excluir Atividade Complementar tocando diretamente no card (fluxo mobile sem botões inline)', async () => {
+    const user = userEvent.setup();
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-curso-comp-mobile-card-tap',
+    });
+    await repository.salvarOnboarding({
+      faculdade: 'UFF',
+      nomeCurso: 'Engenharia de Software',
+      cargaHorariaTotal: 3200,
+      semestreNome: '2026.2',
+      semestreInicio: '2026-08-10',
+      semestreFim: '2026-12-18',
+    });
+    await repository.atualizarMetaHorasComplementares(200);
+    await repository.criarAtividadeComplementar({
+      titulo: 'Curso de TypeScript Avançado',
+      categoria: 'Curso',
+      horas: 40,
+      data: '2026-03-02',
+    });
+
+    render(
+      <SemestraProvider repository={repository}>
+        <CursoView abaInicial="complementares" />
+      </SemestraProvider>,
+    );
+
+    const cardTitulo = await screen.findByText('Curso de TypeScript Avançado');
+    await user.click(cardTitulo);
+
+    const modal = await screen.findByRole('dialog', { name: /Editar atividade complementar/i });
+    await user.click(within(modal).getByRole('button', { name: /Excluir atividade/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Curso de TypeScript Avançado')).not.toBeInTheDocument();
+    });
+
+    const estadoFinal = await repository.carregarEstado();
+    expect(estadoFinal.atividadesComplementares).toHaveLength(0);
+  });
 });

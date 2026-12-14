@@ -329,44 +329,53 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     setModalItemAberto(true);
   }
 
-  const segmentedTabs = (idPrefix?: string) => (
-    <div
-      role="tablist"
-      aria-label="Seções do Curso"
-      className="grid grid-cols-2 p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal"
-    >
-      <button
-        type="button"
-        role="tab"
-        id={idPrefix ? `${idPrefix}-tab-grade-curricular` : 'tab-grade-curricular'}
-        aria-selected={abaAtiva === 'grade'}
-        aria-controls="panel-grade-curricular"
-        onClick={() => setAbaAtiva('grade')}
-        className={`rounded-full py-2 px-4 text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
-          abaAtiva === 'grade'
-            ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
-            : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
-        }`}
+  const segmentedTabs = (idPrefix?: string) => {
+    const isDesktop = idPrefix === 'desktop';
+    return (
+      <div
+        role="tablist"
+        aria-label="Seções do Curso"
+        className={`${
+          isDesktop ? 'inline-flex items-center' : 'grid grid-cols-2'
+        } p-1 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal`}
       >
-        grade curricular
-      </button>
-      <button
-        type="button"
-        role="tab"
-        id={idPrefix ? `${idPrefix}-tab-horas-complementares` : 'tab-horas-complementares'}
-        aria-selected={abaAtiva === 'complementares'}
-        aria-controls="panel-horas-complementares"
-        onClick={() => setAbaAtiva('complementares')}
-        className={`rounded-full py-2 px-4 text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
-          abaAtiva === 'complementares'
-            ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
-            : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
-        }`}
-      >
-        horas complementares
-      </button>
-    </div>
-  );
+        <button
+          type="button"
+          role="tab"
+          id={idPrefix ? `${idPrefix}-tab-grade-curricular` : 'tab-grade-curricular'}
+          aria-selected={abaAtiva === 'grade'}
+          aria-controls="panel-grade-curricular"
+          onClick={() => setAbaAtiva('grade')}
+          className={`rounded-full ${
+            isDesktop ? 'py-2 px-3.5' : 'py-2 px-4'
+          } text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
+            abaAtiva === 'grade'
+              ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+              : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
+          }`}
+        >
+          grade curricular
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id={idPrefix ? `${idPrefix}-tab-horas-complementares` : 'tab-horas-complementares'}
+          aria-selected={abaAtiva === 'complementares'}
+          aria-controls="panel-horas-complementares"
+          onClick={() => setAbaAtiva('complementares')}
+          className={`rounded-full ${
+            isDesktop ? 'py-2 px-3.5' : 'py-2 px-4'
+          } text-center font-label text-label-sm whitespace-nowrap transition-colors duration-state-change ease-state-change ${
+            abaAtiva === 'complementares'
+              ? 'bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite'
+              : 'text-offwhite-muted dark:text-on-charcoal hover:text-on-offwhite dark:hover:text-blue-light'
+          }`}
+        >
+          horas complementares
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-gutter-md">
@@ -377,17 +386,17 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
           <div className="flex items-center gap-2">
             <Link
               href="/curso/importar"
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-navy text-blue-tint py-2.5 px-3.5 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-navy text-blue-tint py-2 px-3 font-label text-label-sm hover:bg-blue-mid transition-colors duration-state-change ease-state-change whitespace-nowrap"
             >
-              <MaterialIcon name="auto_awesome" className="text-[16px]" />
+              <MaterialIcon name="auto_awesome" className="text-[15px]" />
               <span>importar com ia</span>
             </Link>
             <button
               type="button"
               onClick={handleExportarMatriz}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal py-2.5 px-3.5 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal py-2 px-3 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change whitespace-nowrap"
             >
-              <MaterialIcon name="download" className="text-[16px]" />
+              <MaterialIcon name="download" className="text-[15px]" />
               <span>exportar matriz</span>
             </button>
           </div>

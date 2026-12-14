@@ -269,7 +269,9 @@ async function captureAppScreenshots() {
             if (!el) return false;
             const proto = el.tagName === 'TEXTAREA'
               ? window.HTMLTextAreaElement.prototype
-              : window.HTMLInputElement.prototype;
+              : el.tagName === 'SELECT'
+                ? window.HTMLSelectElement.prototype
+                : window.HTMLInputElement.prototype;
             const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
             if (setter) setter.call(el, ${JSON.stringify(value)});
             else el.value = ${JSON.stringify(value)};
@@ -404,14 +406,11 @@ async function captureAppScreenshots() {
       await setViewport(390, 844, true);
       await gotoRoute('/curso');
       await capture('curso-mobile.png', true);
-      if (await clickButtonMatching('horas complementares')) {
-        await sleep(500);
-        await setViewport(390, 844, true);
-        await capture('curso-horas-mobile.png', true);
-      }
 
       await setViewport(390, 844, true);
       await gotoRoute('/curso/importar');
+      await setInputValue('#matriz-json-input', sampleMatrizJson);
+      await sleep(300);
       await capture('curso-importar-mobile.png', true);
 
       for (const [route, file] of [
@@ -440,14 +439,6 @@ async function captureAppScreenshots() {
         await setViewport(1280, 900, false);
         await gotoRoute(route);
         await capture(file, false);
-        if (
-          route === '/curso' &&
-          (await clickButtonMatching('horas complementares', 'i', '[data-desktop-header-slot]'))
-        ) {
-          await sleep(500);
-          await setViewport(1280, 900, false);
-          await capture('curso-horas-desktop.png', false);
-        }
       }
 
       // 4. Switch to White Mode via Ajustes theme toggle
@@ -477,16 +468,15 @@ async function captureAppScreenshots() {
       ]) {
         await setViewport(390, 844, true);
         await gotoRoute(route);
+        if (route === '/curso/importar') {
+          await setInputValue('#matriz-json-input', sampleMatrizJson);
+          await sleep(300);
+        }
         await capture(file, true);
         if (route === '/grade' && (await clickButtonMatching('^agenda$'))) {
           await sleep(500);
           await setViewport(390, 844, true);
           await capture('agenda-mobile-light.png', true);
-        }
-        if (route === '/curso' && (await clickButtonMatching('horas complementares'))) {
-          await sleep(500);
-          await setViewport(390, 844, true);
-          await capture('curso-horas-mobile-light.png', true);
         }
       }
 
@@ -503,14 +493,6 @@ async function captureAppScreenshots() {
         await setViewport(1280, 900, false);
         await gotoRoute(route);
         await capture(file, false);
-        if (
-          route === '/curso' &&
-          (await clickButtonMatching('horas complementares', 'i', '[data-desktop-header-slot]'))
-        ) {
-          await sleep(500);
-          await setViewport(1280, 900, false);
-          await capture('curso-horas-desktop-light.png', false);
-        }
       }
 
       // 7. Histórico multi-semestre (lança 2 semestres adicionais e captura Dark + White Mode)
@@ -544,6 +526,60 @@ async function captureAppScreenshots() {
       await capture('historico-mobile.png', true);
       await setViewport(1280, 900, false);
       await capture('historico-desktop.png', false);
+
+      // 7b. Horas Complementares populado (cadastra 3 atividades e captura Dark + White Mode, Mobile + Desktop)
+      await setViewport(1280, 900, false);
+      await gotoRoute('/curso?tab=complementares');
+      for (const atividade of [
+        {
+          titulo: 'Monitoria de Estruturas de Dados',
+          categoria: 'Ensino',
+          horas: '60',
+          data: '2025-11-12',
+          link: 'https://comprovantes.uff.br/monitoria-ed',
+        },
+        {
+          titulo: 'Curso de TypeScript Avançado',
+          categoria: 'Curso',
+          horas: '40',
+          data: '2026-03-02',
+          link: 'https://comprovantes.uff.br/ts-avancado',
+        },
+        {
+          titulo: 'Semana da Computação UFF',
+          categoria: 'Evento',
+          horas: '20',
+          data: '2026-05-14',
+          link: '',
+        },
+      ]) {
+        if (await clickButtonMatching('registrar atividade')) {
+          await sleep(250);
+          await setInputValue('#ac-titulo', atividade.titulo);
+          await setInputValue('#ac-categoria', atividade.categoria);
+          await setInputValue('#ac-horas', atividade.horas);
+          await setInputValue('#ac-data', atividade.data);
+          if (atividade.link) {
+            await setInputValue('#ac-comprovante', atividade.link);
+          }
+          await sleep(150);
+          await clickButtonMatching('salvar atividade');
+          await sleep(350);
+        }
+      }
+
+      await setThemeDark(true);
+      await setViewport(390, 844, true);
+      await capture('curso-horas-mobile.png', true);
+      await setViewport(1280, 900, false);
+      await capture('curso-horas-desktop.png', false);
+
+      await setThemeDark(false);
+      await setViewport(390, 844, true);
+      await capture('curso-horas-mobile-light.png', true);
+      await setViewport(1280, 900, false);
+      await capture('curso-horas-desktop-light.png', false);
+      await setThemeDark(true);
 
       // 8. Estado Vazio de /curso (sem matriz importada — Dark + Light)
       await cdp.send('Runtime.evaluate', {

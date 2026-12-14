@@ -6,6 +6,7 @@ import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup } from '@/domain/types';
 import { AppShell, DesktopHeaderSlot } from './AppShell';
+import { CursoView } from './CursoView';
 
 let mockPathname = '/';
 
@@ -415,5 +416,44 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
 
     expect(screen.queryByRole('button', { name: 'Controle desktop' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Controle mobile' })).toBeInTheDocument();
+  });
+
+  it('projeta segmented tabs e ações importar/exportar de CursoView inline no header desktop em /curso e oculta ações na aba horas complementares', async () => {
+    const user = userEvent.setup();
+    mockPathname = '/curso';
+    const idb = new IDBFactory();
+    const repository = createSemestraRepository({
+      indexedDB: idb,
+      dbName: 'ui-test-curso-desktop-header-slot',
+    });
+    await repository.carregarDadosDemonstracao();
+
+    render(
+      <SemestraProvider repository={repository}>
+        <AppShell>
+          <CursoView />
+        </AppShell>
+      </SemestraProvider>,
+    );
+
+    const header = await screen.findByRole('banner');
+    expect(within(header).getByRole('heading', { name: /^curso$/i })).toBeInTheDocument();
+
+    const tablistHeader = await within(header).findByRole('tablist', {
+      name: /Seções do Curso/i,
+    });
+    expect(
+      within(tablistHeader).getByRole('tab', { name: /grade curricular/i }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(within(header).getByRole('link', { name: /importar com ia/i })).toHaveAttribute(
+      'href',
+      '/curso/importar',
+    );
+    expect(within(header).getByRole('button', { name: /exportar matriz/i })).toBeInTheDocument();
+
+    // Ao alternar para horas complementares, importar/exportar saem do header desktop
+    await user.click(within(tablistHeader).getByRole('tab', { name: /horas complementares/i }));
+    expect(within(header).queryByRole('link', { name: /importar com ia/i })).not.toBeInTheDocument();
+    expect(within(header).queryByRole('button', { name: /exportar matriz/i })).not.toBeInTheDocument();
   });
 });

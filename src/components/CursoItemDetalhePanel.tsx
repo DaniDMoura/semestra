@@ -3,6 +3,7 @@
 import React from 'react';
 import { ItemMatriz } from '@/domain/types';
 import { ItemMatrizResolvido, ROTULO_STATUS_ITEM_MATRIZ } from '@/domain/matriz';
+import { calcularMediaParcialMateria } from '@/domain/notas';
 import { formatarHoras, formatarNotaPtBr } from '@/domain/formatters';
 import { MaterialIcon } from './MaterialIcon';
 
@@ -64,6 +65,10 @@ export function CursoItemDetalhePanel({
 }: CursoItemDetalhePanelProps) {
   const { item } = resolvido;
   const badge = resolverBadgeStatus(resolvido);
+  const mediaAtual =
+    resolvido.status === 'em_curso' && resolvido.materiaAtiva
+      ? calcularMediaParcialMateria(resolvido.materiaAtiva)
+      : null;
   const eyebrow = item.optativa
     ? 'optativa'
     : `${periodoTitulo ?? `${item.periodo ?? ''}º período`} · obrigatória`;
@@ -109,6 +114,15 @@ export function CursoItemDetalhePanel({
               </strong>
             </span>
           )}
+
+        {mediaAtual !== null && (
+          <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
+            média atual{' '}
+            <strong className="font-metric tabular-nums text-navy dark:text-blue-tint font-medium">
+              {formatarNotaPtBr(mediaAtual)}
+            </strong>
+          </span>
+        )}
       </div>
 
       <div className="border-t border-outline-light dark:border-outline-dark pt-gutter-md flex flex-col gap-gutter-md">
