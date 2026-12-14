@@ -69,25 +69,17 @@ function OnboardingItemMatrizRow({
       type="button"
       aria-pressed={selecionado}
       onClick={() => onToggle(item.id)}
-      className={`rounded-xl px-gutter-lg py-3 flex items-center justify-between gap-gutter-md text-left transition-colors duration-state-change ease-state-change ${
-        selecionado
-          ? 'bg-navy text-on-navy'
-          : 'bg-white border border-outline-light text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal dark:hover:bg-charcoal-elevated'
-      }`}
+      className="rounded-xl px-gutter-lg py-3 flex items-center justify-between gap-gutter-md text-left transition-colors duration-state-change ease-state-change bg-white border border-outline-light text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal dark:hover:bg-charcoal-elevated"
     >
       <div className="flex flex-col min-w-0">
         <span className="font-title text-title-md truncate">{item.nome}</span>
-        <span
-          className={`font-body text-body-sm ${
-            selecionado ? 'text-blue-light' : 'text-offwhite-muted dark:text-on-canvas-muted'
-          }`}
-        >
+        <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
           {formatarHoras(item.cargaHoraria)}
           {sufixoSubtitulo}
         </span>
       </div>
       <span
-        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change ${
           selecionado
             ? 'bg-blue-tint text-on-blue-tint'
             : dispensado
@@ -120,6 +112,7 @@ export function OnboardingView() {
 
   // Etapa 2
   const [modo, setModo] = useState<ModoConfiguracaoGrade>('ai');
+  const [importandoMatrizIa, setImportandoMatrizIa] = useState(false);
   const [jsonMatrizTexto, setJsonMatrizTexto] = useState('');
   const [mediaAprovacao, setMediaAprovacao] = useState('6,0');
   const [minimoVs, setMinimoVs] = useState('4,0');
@@ -258,6 +251,11 @@ export function OnboardingView() {
 
     if (modo === 'manual') {
       await handleFinalizarOnboarding(false);
+      return;
+    }
+
+    if (!importandoMatrizIa) {
+      setImportandoMatrizIa(true);
       return;
     }
 
@@ -503,7 +501,7 @@ export function OnboardingView() {
             </motion.form>
           )}
 
-          {etapa === 2 && (
+          {etapa === 2 && !importandoMatrizIa && (
             <motion.div
               key="onboarding-etapa-2"
               initial={{ opacity: 0, y: 8 }}
@@ -511,18 +509,19 @@ export function OnboardingView() {
               transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
               className="flex flex-col gap-gutter-xl flex-1 justify-between"
             >
-              <main className="flex flex-col gap-gutter-lg flex-1">
+              <main className="flex flex-col gap-gutter-xl flex-1 justify-center">
                 <section className="flex flex-col gap-gutter-sm">
                   <h1 className="font-display text-display-lg-mobile sm:text-display-lg tracking-tight text-on-offwhite dark:text-on-canvas">
                     Monte sua grade em segundos.
                   </h1>
                   <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
-                    Escolha como trazer a matriz do seu curso e defina os critérios de aprovação.
+                    Escolha como trazer a matriz curricular do seu curso e defina os critérios de
+                    aprovação.
                   </p>
                 </section>
 
                 <section className="flex flex-col gap-gutter-md">
-                  {/* Opção 1: Importar com IA */}
+                  {/* Opção 1: Importar Matriz Curricular com IA */}
                   <button
                     type="button"
                     aria-pressed={modo === 'ai'}
@@ -547,7 +546,7 @@ export function OnboardingView() {
                         >
                           <MaterialIcon name="auto_awesome" className="text-[18px]" />
                         </span>
-                        <span className="font-title text-title-md">Importar grade com IA</span>
+                        <span className="font-title text-title-md">Importar matriz com IA</span>
                       </div>
                       <span
                         className={`font-label text-label-sm px-2.5 py-0.5 rounded-full shrink-0 ${
@@ -566,28 +565,10 @@ export function OnboardingView() {
                           : 'text-offwhite-muted dark:text-on-canvas-muted'
                       }`}
                     >
-                      Use o prompt pronto em qualquer chatbot de IA para extrair matérias, horas e
-                      pré-requisitos.
+                      Use o prompt pronto em qualquer chatbot de IA para gerar a matriz curricular
+                      com matérias, horas e pré-requisitos.
                     </p>
                   </button>
-
-                  {/* Fluxo inline de importação com IA */}
-                  {modo === 'ai' && (
-                    <ImportarMatrizIAPanel
-                      jsonTexto={jsonMatrizTexto}
-                      onJsonTextoChange={(valor) => {
-                        setJsonMatrizTexto(valor);
-                        setSelecionadosIds([]);
-                        setMarcarAnterioresDispensados(false);
-                        setErro(null);
-                      }}
-                      analise={analiseMatriz}
-                      mostrarNotasHistorico={false}
-                      compacto
-                      textareaId="onboarding-matriz-json-input"
-                      fileInputId="onboarding-matriz-json-file"
-                    />
-                  )}
 
                   {/* Opção 2: Adicionar matérias depois */}
                   <button
@@ -680,6 +661,7 @@ export function OnboardingView() {
                   aria-label="Voltar para etapa 1"
                   onClick={() => {
                     setErro(null);
+                    setImportandoMatrizIa(false);
                     setEtapa(1);
                   }}
                   className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-outline-light bg-white text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal-elevated dark:text-on-charcoal-elevated shrink-0 dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
@@ -688,7 +670,7 @@ export function OnboardingView() {
                 </button>
                 <button
                   type="button"
-                  disabled={salvando || (modo === 'ai' && !analiseMatriz?.valido)}
+                  disabled={salvando}
                   onClick={() => void handleAvancarEtapa2()}
                   className="flex-1 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite py-3.5 px-6 flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-45 disabled:cursor-not-allowed"
                 >
@@ -699,6 +681,76 @@ export function OnboardingView() {
                         ? 'começar semestre'
                         : 'continuar'}
                   </span>
+                  <MaterialIcon name="arrow_forward" className="text-[18px]" />
+                </button>
+              </footer>
+            </motion.div>
+          )}
+
+          {etapa === 2 && importandoMatrizIa && (
+            <motion.div
+              key="onboarding-etapa-2-ia"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              className="flex flex-col gap-gutter-xl flex-1 justify-between"
+            >
+              <main className="flex flex-col gap-gutter-lg flex-1">
+                <section className="flex flex-col gap-gutter-sm">
+                  <h1 className="font-display text-display-lg-mobile sm:text-display-lg tracking-tight text-on-offwhite dark:text-on-canvas">
+                    Importar matriz curricular.
+                  </h1>
+                  <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
+                    Gere o JSON da matriz curricular com qualquer chatbot de IA e cole abaixo para
+                    confirmar as matérias do semestre.
+                  </p>
+                </section>
+
+                <ImportarMatrizIAPanel
+                  jsonTexto={jsonMatrizTexto}
+                  onJsonTextoChange={(valor) => {
+                    setJsonMatrizTexto(valor);
+                    setSelecionadosIds([]);
+                    setMarcarAnterioresDispensados(false);
+                    setErro(null);
+                  }}
+                  analise={analiseMatriz}
+                  mostrarNotasHistorico={false}
+                  compacto
+                  textareaId="onboarding-matriz-json-input"
+                  fileInputId="onboarding-matriz-json-file"
+                />
+
+                {erro && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container px-gutter-md py-gutter-sm text-body-sm text-light-on-error-container dark:text-dark-on-error-container"
+                  >
+                    {erro}
+                  </p>
+                )}
+              </main>
+
+              <footer className="flex items-center gap-gutter-sm pt-gutter-md">
+                <button
+                  type="button"
+                  disabled={salvando}
+                  aria-label="Voltar para opções da etapa 2"
+                  onClick={() => {
+                    setErro(null);
+                    setImportandoMatrizIa(false);
+                  }}
+                  className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-outline-light bg-white text-on-offwhite hover:bg-offwhite dark:border-transparent dark:bg-charcoal-elevated dark:text-on-charcoal-elevated shrink-0 dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
+                >
+                  <MaterialIcon name="arrow_back" className="text-[20px]" />
+                </button>
+                <button
+                  type="button"
+                  disabled={salvando || !analiseMatriz?.valido}
+                  onClick={() => void handleAvancarEtapa2()}
+                  className="flex-1 rounded-full bg-navy text-on-navy dark:bg-offwhite dark:text-on-offwhite py-3.5 px-6 flex items-center justify-center gap-2 font-label text-label-lg hover:bg-blue-mid dark:hover:bg-white transition-colors duration-state-change ease-state-change disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <span>continuar</span>
                   <MaterialIcon name="arrow_forward" className="text-[18px]" />
                 </button>
               </footer>
@@ -781,7 +833,7 @@ export function OnboardingView() {
                     return (
                       <div key={grupo.numero} className="flex flex-col gap-gutter-xs">
                         <div className="flex items-center justify-between gap-2 px-1">
-                          <h2 className="font-label text-label-sm uppercase tracking-wider text-navy dark:text-blue-light">
+                          <h2 className="font-label text-label-sm text-navy dark:text-blue-light">
                             {grupo.titulo}
                           </h2>
                           {grupo.itens.length > 0 && (
@@ -810,7 +862,7 @@ export function OnboardingView() {
 
                   {itensOptativas.length > 0 && (
                     <div className="flex flex-col gap-gutter-xs">
-                      <h2 className="font-label text-label-sm uppercase tracking-wider text-navy dark:text-blue-light px-1">
+                      <h2 className="font-label text-label-sm text-navy dark:text-blue-light px-1">
                         optativas
                       </h2>
                       {itensOptativas.map((item) => (

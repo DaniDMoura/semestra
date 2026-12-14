@@ -93,10 +93,18 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     await user.type(inputSemestre, '2026.2');
     await user.click(screen.getByRole('button', { name: /continuar/i }));
 
-    // Etapa 2 (modo IA selecionado por padrão)
+    // Etapa 2 (escolha limpa em 1 viewport, modo IA selecionado por padrão)
     expect(await screen.findByText('2 / 3')).toBeInTheDocument();
-    const btnContinuarEtapa2 = screen.getByRole('button', { name: /continuar/i });
-    expect(btnContinuarEtapa2).toBeDisabled();
+    expect(screen.queryByLabelText(/cole o json gerado/i)).not.toBeInTheDocument();
+    const btnContinuarEscolha = screen.getByRole('button', { name: /continuar/i });
+    expect(btnContinuarEscolha).toBeEnabled();
+
+    // Avançar no modo IA abre a sub-etapa dedicada de importação
+    await user.click(btnContinuarEscolha);
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    const btnContinuarSubEtapa = screen.getByRole('button', { name: /continuar/i });
+    expect(btnContinuarSubEtapa).toBeDisabled();
 
     const jsonMatriz = JSON.stringify({
       curso: 'Engenharia de Software',
@@ -130,9 +138,9 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     expect(screen.getByText('Engenharia de Software')).toBeInTheDocument();
     expect(screen.getByText('3.200h')).toBeInTheDocument();
     expect(screen.getByText('200h')).toBeInTheDocument();
-    expect(btnContinuarEtapa2).toBeEnabled();
+    expect(btnContinuarSubEtapa).toBeEnabled();
 
-    await user.click(btnContinuarEtapa2);
+    await user.click(btnContinuarSubEtapa);
 
     // Etapa 3
     expect(await screen.findByText('3 / 3')).toBeInTheDocument();
@@ -199,8 +207,10 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     await user.type(inputSemestre, '2026.2');
     await user.click(screen.getByRole('button', { name: /continuar/i }));
 
-    // Etapa 2
+    // Etapa 2 -> sub-etapa IA
     expect(await screen.findByText('2 / 3')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+
     const jsonMatriz = JSON.stringify({
       curso: 'Engenharia de Software',
       cargaHorariaTotal: 3200,
@@ -323,5 +333,88 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
       expect(estado.preferencias.onboardingConcluido).toBe(true);
       expect(estado.curso?.nome).toBe('Engenharia de Software');
     });
+  });
+
+  it('permite voltar da sub-etapa de importação IA para a escolha limpa da Etapa 2 preservando as regras', async () => {
+    const user = userEvent.setup();
+    renderOnboarding('ui-onboarding-step2-substep-back');
+
+    // Etapa 1
+    await user.type(await screen.findByLabelText(/faculdade/i), 'UFF');
+    await user.type(screen.getByLabelText(/^curso$/i), 'Engenharia de Software');
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+
+    // Etapa 2 — escolha limpa
+    expect(await screen.findByText('2 / 3')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/cole o json gerado/i)).not.toBeInTheDocument();
+
+    const inputMedia = screen.getByLabelText(/média aprovação/i);
+    await user.clear(inputMedia);
+    await user.type(inputMedia, '7,0');
+
+    // Entra na sub-etapa de importação IA
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+    expect(screen.getByLabelText(/cole o json gerado/i)).toBeInTheDocument();
+
+    // Volta para a escolha da Etapa 2
+    await user.click(screen.getByRole('button', { name: /voltar/i }));
+    expect(screen.queryByLabelText(/cole o json gerado/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/média aprovação/i)).toHaveValue('7,0');
+  });
+
+  it('Etapa 3 destaca apenas o círculo de seleção em linhas neutras e suporta seleção por período e optativas', async () => {
+    const user = userEvent.setup();
+    renderOnboarding('ui-onboarding-step3-row-style');
+
+    await user.type(await screen.findByLabelText(/faculdade/i), 'UFF');
+    await user.type(screen.getByLabelText(/^curso$/i), 'Engenharia de Software');
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+
+    // Etapa 2 -> sub-etapa IA -> Etapa 3
+    await user.click(await screen.findByRole('button', { name: /continuar/i }));
+    const jsonMatriz = JSON.stringify({
+      curso: 'Engenharia de Software',
+      periodos: [
+        {
+          numero: 1,
+          materias: [
+            { nome: 'Algoritmos', ch: 60, prereq: [] },
+            { nome: 'Cálculo I', ch: 60, prereq: [] },
+          ],
+        },
+      ],
+      optativas: [{ nome: 'Tópicos em IA', ch: 60, prereq: [] }],
+    });
+
+    const textarea = screen.getByLabelText(/cole o json gerado/i);
+    await user.click(textarea);
+    await user.paste(jsonMatriz);
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+
+    expect(await screen.findByText('3 / 3')).toBeInTheDocument();
+
+    const headingPeriodo = screen.getByRole('heading', { name: /1º período/i });
+    const headingOptativas = screen.getByRole('heading', { name: /optativas/i });
+    expect(headingPeriodo.className).not.toContain('uppercase');
+    expect(headingOptativas.className).not.toContain('uppercase');
+
+    const rowAlgoritmos = screen.getByRole('button', { name: /Algoritmos/i });
+    expect(rowAlgoritmos).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(rowAlgoritmos);
+    expect(rowAlgoritmos).toHaveAttribute('aria-pressed', 'true');
+    // Linha selecionada preserva superfície neutra (charcoal/white) em vez de bg-navy
+    expect(rowAlgoritmos.className).not.toContain('bg-navy');
+    expect(rowAlgoritmos.className).toContain('dark:bg-charcoal');
+
+    // Círculo direito de seleção recebe bg-blue-tint
+    const circulo = rowAlgoritmos.querySelector('span.rounded-full');
+    expect(circulo?.className).toContain('bg-blue-tint');
+
+    // Permite selecionar optativa também
+    const rowOptativa = screen.getByRole('button', { name: /Tópicos em IA/i });
+    await user.click(rowOptativa);
+    expect(rowOptativa).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/2 matérias · 120h/i)).toBeInTheDocument();
   });
 });

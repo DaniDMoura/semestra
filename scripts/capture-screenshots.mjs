@@ -242,12 +242,120 @@ async function captureAppScreenshots() {
         return Boolean(result?.value);
       }
 
-      // 1. Onboarding (Dark Mode)
+      async function setInputValue(selector, value) {
+        const { result } = await cdp.send('Runtime.evaluate', {
+          expression: `(() => {
+            const el = document.querySelector(${JSON.stringify(selector)});
+            if (!el) return false;
+            const proto = el.tagName === 'TEXTAREA'
+              ? window.HTMLTextAreaElement.prototype
+              : window.HTMLInputElement.prototype;
+            const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+            if (setter) setter.call(el, ${JSON.stringify(value)});
+            else el.value = ${JSON.stringify(value)};
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          })()`,
+          returnByValue: true,
+        });
+        return Boolean(result?.value);
+      }
+
+      async function setThemeDark(isDark) {
+        await cdp.send('Runtime.evaluate', {
+          expression: `document.documentElement.classList.toggle('dark', ${JSON.stringify(isDark)})`,
+        });
+        await sleep(200);
+      }
+
+      async function captureOnboardingStep(prefix) {
+        await setThemeDark(true);
+        await setViewport(390, 844, true);
+        await capture(`${prefix}-mobile.png`, true);
+        await setViewport(1280, 900, false);
+        await capture(`${prefix}-desktop.png`, false);
+
+        await setThemeDark(false);
+        await setViewport(390, 844, true);
+        await capture(`${prefix}-mobile-light.png`, true);
+        await setViewport(1280, 900, false);
+        await capture(`${prefix}-desktop-light.png`, false);
+
+        await setThemeDark(true);
+      }
+
+      // 1. Onboarding — Etapas 1, 2, 2-IA e 3 (Dark + White Mode, Mobile + Desktop)
       await setViewport(390, 844, true);
       await gotoRoute('/');
-      await capture('onboarding-mobile.png', true);
+      await captureOnboardingStep('onboarding-1');
 
-      // Load demo seed
+      // Preencher Etapa 1 e avançar para Etapa 2
+      await setViewport(390, 844, true);
+      await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
+      await setInputValue('#onboarding-curso', 'Engenharia de Software');
+      await setInputValue('#onboarding-semestre', '2026.2');
+      await setInputValue('#onboarding-limite-faltas', '25');
+      await sleep(150);
+      await clickButtonMatching('continuar');
+      await sleep(400);
+      await captureOnboardingStep('onboarding-2');
+
+      // Abrir sub-etapa de importação IA e colar JSON de exemplo
+      await setViewport(390, 844, true);
+      await clickButtonMatching('continuar');
+      await sleep(400);
+      const sampleMatrizJson = JSON.stringify({
+        curso: 'Engenharia de Software',
+        cargaHorariaTotal: 3200,
+        metaHorasComplementares: 200,
+        periodos: [
+          {
+            numero: 1,
+            materias: [
+              { nome: 'Programação I', ch: 60, prereq: [] },
+              { nome: 'Cálculo I', ch: 60, prereq: [] },
+            ],
+          },
+          {
+            numero: 2,
+            materias: [
+              { nome: 'Estruturas de Dados II', ch: 60, prereq: ['Programação I'] },
+              { nome: 'Banco de Dados I', ch: 60, prereq: ['Programação I'] },
+              { nome: 'Cálculo Numérico', ch: 60, prereq: ['Cálculo I'] },
+              { nome: 'Redes de Computadores', ch: 60, prereq: [] },
+            ],
+          },
+        ],
+        optativas: [{ nome: 'Tópicos em IA', ch: 60, prereq: [] }],
+      });
+      await setInputValue('#onboarding-matriz-json-input', sampleMatrizJson);
+      await sleep(300);
+      await setThemeDark(true);
+      await setViewport(390, 844, true);
+      await capture('onboarding-2-ia-mobile.png', true);
+      await setThemeDark(false);
+      await setViewport(390, 844, true);
+      await capture('onboarding-2-ia-mobile-light.png', true);
+      await setThemeDark(true);
+
+      // Avançar para Etapa 3 e selecionar matérias do 2º período
+      await clickButtonMatching('continuar');
+      await sleep(400);
+      for (const nome of [
+        'Estruturas de Dados II',
+        'Banco de Dados I',
+        'Cálculo Numérico',
+        'Redes de Computadores',
+      ]) {
+        await clickButtonMatching(nome);
+      }
+      await sleep(250);
+      await captureOnboardingStep('onboarding-3');
+
+      // Recarregar Onboarding limpo e carregar demonstração
+      await setViewport(390, 844, true);
+      await gotoRoute('/');
       const loadedDemo = await clickButtonMatching(
         'explorar demonstração|carregar dados de demonstração',
       );
