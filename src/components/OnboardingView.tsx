@@ -790,7 +790,7 @@ export function OnboardingView() {
 
                 {/* Atalho opcional para marcar períodos anteriores como Dispensado */}
                 {itensPeriodosAnteriores.length > 0 && (
-                  <div className="rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-md flex items-center justify-between gap-gutter-md">
+                  <div className="rounded-xl border border-outline-light dark:border-transparent bg-white dark:bg-charcoal p-gutter-md flex items-center justify-between gap-gutter-md">
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <span className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
                         Marcar períodos anteriores como concluídos

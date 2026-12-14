@@ -252,7 +252,7 @@ export function HorasComplementaresPanel() {
         </section>
 
         {/* Card compacto de impacto no curso */}
-        <section className="hidden lg:flex rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex-col gap-1.5">
+        <section className="hidden lg:flex rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-lg flex-col gap-1.5">
           <h2 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
             impacto no curso
           </h2>
@@ -282,7 +282,7 @@ export function HorasComplementaresPanel() {
             {atividadesOrdenadas.length === 1 ? 'item' : 'itens'}
           </h2>
 
-          <div className="hidden lg:flex items-center gap-2 w-64 shrink-0 rounded-full bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark px-3.5 py-1.5">
+          <div className="hidden lg:flex items-center gap-2 w-64 shrink-0 rounded-full bg-white border border-outline-light dark:border-transparent dark:bg-charcoal px-3.5 py-1.5">
             <MaterialIcon
               name="search"
               className="text-[16px] text-offwhite-muted dark:text-on-canvas-muted shrink-0"
@@ -314,7 +314,7 @@ export function HorasComplementaresPanel() {
                 className={`shrink-0 rounded-full px-3 py-1.5 font-label text-label-sm lowercase transition-colors duration-state-change ease-state-change ${
                   ativo
                     ? 'bg-navy text-on-navy dark:bg-blue-tint dark:text-navy'
-                    : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas'
+                    : 'bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-canvas-muted dark:hover:bg-charcoal-elevated dark:hover:text-on-canvas'
                 }`}
               >
                 {cat}
@@ -324,7 +324,7 @@ export function HorasComplementaresPanel() {
         </div>
 
         {atividadesOrdenadas.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl flex flex-col gap-gutter-sm">
+          <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-xl flex flex-col gap-gutter-sm">
             <h3 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
               Nenhuma atividade complementar registrada ainda.
             </h3>
@@ -334,7 +334,7 @@ export function HorasComplementaresPanel() {
             </p>
           </div>
         ) : atividadesFiltradas.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl flex flex-col items-start gap-gutter-sm">
+          <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-xl flex flex-col items-start gap-gutter-sm">
             <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
               {termoBusca.trim()
                 ? 'Nenhuma atividade encontrada para a busca informada.'
@@ -364,7 +364,7 @@ export function HorasComplementaresPanel() {
                 <li
                   key={atividade.id}
                   onClick={() => abrirEdicaoAtividade(atividade)}
-                  className="cursor-pointer rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm hover:border-navy/40 dark:hover:border-blue-mid transition-colors duration-state-change ease-state-change"
+                  className="cursor-pointer rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm hover:border-navy/40 dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
                 >
                   <div className="flex flex-col gap-gutter-sm">
                     <div className="flex items-center justify-between gap-gutter-xs">

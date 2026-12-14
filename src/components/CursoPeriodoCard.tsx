@@ -112,7 +112,7 @@ export function CursoPeriodoCard({
     resumo.totalItens === 1 ? '1 matéria' : `${resumo.totalItens} matérias`;
 
   return (
-    <article className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark overflow-hidden flex flex-col">
+    <article className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal overflow-hidden flex flex-col">
       <button
         type="button"
         aria-expanded={expandido}

@@ -47,7 +47,7 @@ export function CursoItemDetalhePanel({
   return (
     <section
       aria-label="Detalhes da matéria"
-      className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-md"
+      className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-lg flex flex-col gap-gutter-md"
     >
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
@@ -127,7 +127,7 @@ export function CursoItemDetalhePanel({
                   key={dep.id}
                   type="button"
                   onClick={() => onSelecionarItem?.(dep.id)}
-                  className="rounded-full bg-offwhite border border-outline-light dark:bg-canvas dark:border-outline-dark px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                  className="rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-canvas px-3 py-1 font-label text-label-sm text-on-offwhite dark:text-on-charcoal hover:border-navy dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change"
                 >
                   {dep.nome}
                 </button>
@@ -181,7 +181,7 @@ export function CursoItemDetalhePanel({
                   type="button"
                   aria-label={`Editar ${item.nome}`}
                   onClick={() => onEditarItem(item)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-light dark:border-outline-dark px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-canvas hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:text-navy dark:hover:text-on-canvas hover:border-navy dark:hover:bg-blue-mid transition-colors duration-state-change ease-state-change"
                 >
                   <MaterialIcon name="edit" className="text-[14px]" />
                   <span>editar</span>
@@ -192,7 +192,7 @@ export function CursoItemDetalhePanel({
                   type="button"
                   aria-label={`Excluir ${item.nome}`}
                   onClick={() => onExcluirItem(item)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-light dark:border-outline-dark px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container hover:border-transparent transition-colors duration-state-change ease-state-change"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal-elevated px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted hover:bg-light-error-container dark:hover:bg-dark-error-container hover:text-light-on-error-container dark:hover:text-dark-on-error-container hover:border-transparent transition-colors duration-state-change ease-state-change"
                 >
                   <MaterialIcon name="delete_outline" className="text-[14px]" />
                   <span>excluir</span>

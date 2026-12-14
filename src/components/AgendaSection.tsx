@@ -267,7 +267,7 @@ export function AgendaSection({
             aria-label={
               tipoNovoItem === 'avaliacao' ? 'Criar nova avaliação' : 'Criar nova tarefa'
             }
-            className="rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
+            className="rounded-2xl border border-outline-light dark:border-transparent bg-white dark:bg-charcoal text-on-offwhite dark:text-on-charcoal p-gutter-lg flex flex-col gap-gutter-md"
           >
             <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-light dark:border-outline-dark pb-gutter-sm">
               <span className="font-label text-label-sm uppercase text-offwhite-muted dark:text-on-canvas-muted">

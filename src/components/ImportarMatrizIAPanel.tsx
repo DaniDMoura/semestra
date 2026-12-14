@@ -150,7 +150,7 @@ export function ImportarMatrizIAPanel({
       </section>
 
       {/* Passo 02: Charcoal Input Block */}
-      <section className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm">
+      <section className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-lg flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-baseline gap-2">
             <span className="font-metric tabular-nums text-metric-sm text-navy dark:text-blue-light">
@@ -194,7 +194,7 @@ export function ImportarMatrizIAPanel({
             setErroUpload(null);
           }}
           placeholder='{"curso": "Engenharia de Software", "periodos": [...]}'
-          className="w-full rounded-xl bg-offwhite dark:bg-canvas border border-outline-light dark:border-outline-dark p-3.5 font-metric text-[12px] leading-relaxed text-on-offwhite dark:text-blue-tint focus:outline-none focus:ring-1 focus:ring-navy dark:focus:ring-blue-tint"
+          className="w-full rounded-xl bg-offwhite dark:bg-canvas border border-outline-light dark:border-transparent p-3.5 font-metric text-[12px] leading-relaxed text-on-offwhite dark:text-blue-tint focus:outline-none focus:ring-1 focus:ring-navy dark:focus:ring-blue-tint"
         />
 
         {erroUpload && (

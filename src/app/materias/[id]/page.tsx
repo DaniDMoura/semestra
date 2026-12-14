@@ -57,7 +57,7 @@ function DetalheMateriaContent() {
 
   if (!materia) {
     return (
-      <div className="flex flex-col gap-gutter-md rounded-2xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl">
+      <div className="flex flex-col gap-gutter-md rounded-2xl border border-outline-light dark:border-transparent bg-white dark:bg-charcoal p-gutter-xl">
         <h1 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
           Matéria não encontrada
         </h1>

@@ -300,7 +300,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
 
   if (isEdicao && (loading || (materiaExistente && !inicializado))) {
     return (
-      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl">
+      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-white dark:bg-charcoal p-gutter-xl">
         <span className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
           Carregando matéria...
         </span>
@@ -310,7 +310,7 @@ export function MateriaForm({ materiaId }: MateriaFormProps) {
 
   if (isEdicao && !loading && !materiaExistente) {
     return (
-      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-light dark:border-outline-dark bg-white dark:bg-charcoal p-gutter-xl">
+      <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-light dark:border-transparent bg-white dark:bg-charcoal p-gutter-xl">
         <h1 className="font-headline text-headline-md text-on-offwhite dark:text-on-charcoal">
           Matéria não encontrada
         </h1>

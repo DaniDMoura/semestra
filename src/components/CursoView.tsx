@@ -377,7 +377,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
             <button
               type="button"
               onClick={handleExportarMatriz}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal py-2 px-3 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal py-2 px-3 font-label text-label-sm hover:border-navy dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change whitespace-nowrap"
             >
               <MaterialIcon name="download" className="text-[15px]" />
               <span>exportar matriz</span>
@@ -437,7 +437,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
               </section>
 
               {/* Como funciona */}
-              <section className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-lg flex flex-col gap-gutter-sm">
+              <section className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-lg flex flex-col gap-gutter-sm">
                 <h3 className="font-title text-title-md text-on-offwhite dark:text-on-charcoal">
                   como funciona
                 </h3>
@@ -472,7 +472,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
               {/* Barra compacta de progresso no rodapé */}
               <section
                 aria-label="Progresso da matriz"
-                className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark px-gutter-lg py-gutter-md flex flex-col gap-2"
+                className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal px-gutter-lg py-gutter-md flex flex-col gap-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-body text-body-sm text-offwhite-muted dark:text-on-canvas-muted">
@@ -580,7 +580,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                   <button
                     type="button"
                     onClick={handleExportarMatriz}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-charcoal py-2.5 px-3.5 font-label text-label-sm hover:border-navy dark:hover:border-blue-light transition-colors duration-state-change ease-state-change whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-outline-light text-on-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-charcoal py-2.5 px-3.5 font-label text-label-sm hover:border-navy dark:hover:bg-charcoal-elevated transition-colors duration-state-change ease-state-change whitespace-nowrap"
                   >
                     <MaterialIcon name="download" className="text-[16px]" />
                     <span>exportar matriz</span>
@@ -630,7 +630,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                 {avisoExportacao && (
                   <p
                     role="status"
-                    className="rounded-xl border border-outline-light dark:border-outline-dark bg-offwhite dark:bg-charcoal px-gutter-md py-gutter-sm font-body text-body-sm text-navy dark:text-blue-tint"
+                    className="rounded-xl border border-outline-light dark:border-transparent bg-offwhite dark:bg-charcoal px-gutter-md py-gutter-sm font-body text-body-sm text-navy dark:text-blue-tint"
                   >
                     {avisoExportacao}
                   </p>
@@ -650,7 +650,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
 
                 {/* Lista vertical de Períodos colapsáveis + Optativas */}
                 {filtroSemResultados ? (
-                  <div className="rounded-2xl bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark p-gutter-xl flex flex-col items-start gap-gutter-sm">
+                  <div className="rounded-2xl bg-white border border-outline-light dark:border-transparent dark:bg-charcoal p-gutter-xl flex flex-col items-start gap-gutter-sm">
                     <p className="font-body text-body-md text-offwhite-muted dark:text-on-canvas-muted">
                       Nenhuma matéria encontrada para este filtro.
                     </p>
@@ -706,20 +706,20 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                     <button
                       type="button"
                       onClick={abrirNovoPeriodo}
-                      className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas px-3.5 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change"
+                      className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-canvas-muted dark:hover:bg-charcoal-elevated dark:hover:text-on-canvas px-3.5 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change"
                     >
                       + Período
                     </button>
                     <button
                       type="button"
                       onClick={() => abrirNovoItem(matriz?.periodos[0]?.numero ?? null, false)}
-                      className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:bg-charcoal dark:border-outline-dark dark:text-on-canvas-muted dark:hover:text-on-canvas px-3.5 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change"
+                      className="inline-flex items-center justify-center gap-1 rounded-full bg-white border border-outline-light text-offwhite-muted hover:text-on-offwhite dark:border-transparent dark:bg-charcoal dark:text-on-canvas-muted dark:hover:bg-charcoal-elevated dark:hover:text-on-canvas px-3.5 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change"
                     >
                       + Matéria
                     </button>
                   </div>
                   {matriz?.origem === 'auto' && (
-                    <span className="rounded-full bg-offwhite dark:bg-charcoal border border-outline-light dark:border-outline-dark px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
+                    <span className="rounded-full bg-offwhite border border-outline-light dark:border-transparent dark:bg-charcoal px-3 py-1 font-label text-label-sm text-offwhite-muted dark:text-on-canvas-muted">
                       Gerada automaticamente dos seus semestres
                     </span>
                   )}
