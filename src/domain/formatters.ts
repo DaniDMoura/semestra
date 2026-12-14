@@ -1,12 +1,17 @@
 import { DiaSemana, SituacaoMateria } from './types';
 
-export const DIAS_SEMANA_OPTIONS: { id: DiaSemana; curto: string; completo: string }[] = [
-  { id: 1, curto: 'Seg', completo: 'Segunda' },
-  { id: 2, curto: 'Ter', completo: 'Terça' },
-  { id: 3, curto: 'Qua', completo: 'Quarta' },
-  { id: 4, curto: 'Qui', completo: 'Quinta' },
-  { id: 5, curto: 'Sex', completo: 'Sexta' },
-  { id: 6, curto: 'Sáb', completo: 'Sábado' },
+export const DIAS_SEMANA_OPTIONS: {
+  id: DiaSemana;
+  inicial: string;
+  curto: string;
+  completo: string;
+}[] = [
+  { id: 1, inicial: 'S', curto: 'Seg', completo: 'Segunda' },
+  { id: 2, inicial: 'T', curto: 'Ter', completo: 'Terça' },
+  { id: 3, inicial: 'Q', curto: 'Qua', completo: 'Quarta' },
+  { id: 4, inicial: 'Q', curto: 'Qui', completo: 'Quinta' },
+  { id: 5, inicial: 'S', curto: 'Sex', completo: 'Sexta' },
+  { id: 6, inicial: 'S', curto: 'Sáb', completo: 'Sábado' },
 ];
 
 export function nomeDiaSemana(dia: DiaSemana): string {

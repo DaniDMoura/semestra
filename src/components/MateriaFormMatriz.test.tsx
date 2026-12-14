@@ -143,9 +143,13 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     );
 
     const seletor = await screen.findByLabelText(/Item da Matriz Curricular/i);
+    const nomeInput = screen.getByLabelText(/Nome da matéria/i);
+    expect(
+      seletor.compareDocumentPosition(nomeInput) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     await user.selectOptions(seletor, 'item_ed');
 
-    expect(screen.getByLabelText(/Nome da matéria/i)).toHaveValue('Estrutura de Dados');
+    expect(nomeInput).toHaveValue('Estrutura de Dados');
     expect(screen.getByLabelText(/Carga horária/i)).toHaveValue(90);
 
     await user.click(screen.getByRole('button', { name: /Salvar matéria/i }));
