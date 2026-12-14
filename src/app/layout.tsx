@@ -6,9 +6,13 @@ import { AppShell } from '@/components/AppShell';
 import { MotionProvider } from '@/components/MotionProvider';
 import { PwaRegistrar } from '@/components/PwaRegistrar';
 import { loadReleasesData } from '@/lib/releases-server';
+import { APP_TITLE, APP_TITLE_TEMPLATE } from '@/lib/page-title';
 
 export const metadata: Metadata = {
-  title: 'Semestra — Planejador Acadêmico',
+  title: {
+    default: APP_TITLE,
+    template: APP_TITLE_TEMPLATE,
+  },
   description:
     'Planejador acadêmico 100% local-first para acompanhar progresso do Curso, CR, Faltas, Avaliações, Grade Semanal e Agenda.',
   manifest: '/manifest.webmanifest',

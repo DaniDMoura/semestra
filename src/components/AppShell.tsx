@@ -1,11 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSemestra } from '@/context/SemestraProvider';
 import { obterItensPlanejadosMatriz } from '@/domain/matriz';
+import { resolveDocumentTitle } from '@/lib/page-title';
 import { MaterialIcon } from './MaterialIcon';
 import { MatriculaPlanejadasBanner } from './MatriculaPlanejadasBanner';
 import { NovidadesModal } from './NovidadesModal';
@@ -89,6 +90,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     () => obterItensPlanejadosMatriz(state.matrizCurricular, state.materias),
     [state.matrizCurricular, state.materias],
   );
+
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+    document.title = resolveDocumentTitle(pathname, {
+      onboardingConcluido: state.preferencias.onboardingConcluido,
+      materias: state.materias,
+    });
+  }, [loading, pathname, state.preferencias.onboardingConcluido, state.materias]);
 
   if (loading) {
     return (

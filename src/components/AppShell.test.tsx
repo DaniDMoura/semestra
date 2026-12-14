@@ -297,6 +297,7 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
 
   afterEach(() => {
     mockPathname = '/';
+    document.title = '';
   });
 
   it('posiciona Ajustes à esquerda e + à direita lado a lado no cabeçalho das telas principais', async () => {
@@ -455,5 +456,84 @@ describe('Fluxo de Onboarding e Shell Principal', () => {
     await user.click(within(tablistHeader).getByRole('tab', { name: /horas complementares/i }));
     expect(within(header).queryByRole('link', { name: /importar com ia/i })).not.toBeInTheDocument();
     expect(within(header).queryByRole('button', { name: /exportar matriz/i })).not.toBeInTheDocument();
+  });
+
+  it('sincroniza document.title conforme a aba ativa, mantendo apenas "Semestra" no Início', async () => {
+    const casos: Array<[string, string]> = [
+      ['/', 'Semestra'],
+      ['/grade', 'Semestra - Grade & Agenda'],
+      ['/curso', 'Semestra - Curso'],
+      ['/historico', 'Semestra - Histórico'],
+      ['/ajustes', 'Semestra - Ajustes'],
+    ];
+
+    for (const [rota, tituloEsperado] of casos) {
+      mockPathname = rota;
+      const idb = new IDBFactory();
+      const repository = createSemestraRepository({
+        indexedDB: idb,
+        dbName: `ui-test-title-${rota}`,
+      });
+      await repository.carregarDadosDemonstracao();
+
+      const { unmount } = render(
+        <SemestraProvider repository={repository}>
+          <AppShell>
+            <div>Tela {rota}</div>
+          </AppShell>
+        </SemestraProvider>,
+      );
+
+      expect(await screen.findByText(`Tela ${rota}`)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(document.title).toBe(tituloEsperado);
+      });
+      unmount();
+    }
+  });
+
+  it('mantém document.title como "Semestra" durante o Onboarding mesmo em outra rota', async () => {
+    mockPathname = '/grade';
+    renderApp('ui-test-title-onboarding');
+
+    expect(await screen.findByText(/Seu semestre sem surpresas/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.title).toBe('Semestra');
+    });
+  });
+
+  it('sincroniza document.title nas rotas secundárias e exibe o nome da matéria em /materias/[id]', async () => {
+    const casos: Array<[string, string]> = [
+      ['/curso/importar', 'Semestra - Importar Matriz'],
+      ['/materias/nova', 'Semestra - Nova Matéria'],
+      ['/materias/mat_demo_ed2', 'Semestra - Estruturas de Dados II'],
+      ['/materias/inexistente', 'Semestra - Matéria'],
+      ['/materias/mat_demo_ed2/editar', 'Semestra - Editar Matéria'],
+      ['/semestres/fechar', 'Semestra - Fechar Semestre'],
+    ];
+
+    for (const [rota, tituloEsperado] of casos) {
+      mockPathname = rota;
+      const idb = new IDBFactory();
+      const repository = createSemestraRepository({
+        indexedDB: idb,
+        dbName: `ui-test-secondary-title-${rota}`,
+      });
+      await repository.carregarDadosDemonstracao();
+
+      const { unmount } = render(
+        <SemestraProvider repository={repository}>
+          <AppShell>
+            <div>Rota {rota}</div>
+          </AppShell>
+        </SemestraProvider>,
+      );
+
+      expect(await screen.findByText(`Rota ${rota}`)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(document.title).toBe(tituloEsperado);
+      });
+      unmount();
+    }
   });
 });
