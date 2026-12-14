@@ -371,13 +371,13 @@ export function HorasComplementaresPanel() {
                       <span className="rounded-full bg-blue-tint text-navy dark:bg-blue-deep dark:text-blue-tint px-2.5 py-0.5 font-label text-label-sm truncate">
                         {atividade.categoria}
                       </span>
-                      <span className="font-metric tabular-nums text-metric-md lg:text-metric-lg text-navy dark:text-blue-tint shrink-0">
+                      <span className="font-metric tabular-nums text-title-lg lg:text-metric-lg text-navy dark:text-blue-tint shrink-0">
                         {formatarHoras(atividade.horas)}
                       </span>
                     </div>
 
                     <div className="flex flex-col gap-1 min-w-0">
-                      <span className="font-title text-title-sm lg:text-title-md text-on-offwhite dark:text-on-charcoal">
+                      <span className="font-title text-label-lg lg:text-title-md text-on-offwhite dark:text-on-charcoal">
                         {atividade.titulo}
                       </span>
                       {atividade.observacao && (

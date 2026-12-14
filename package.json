@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "screenshot": "node scripts/capture-screenshots.mjs",
+    "worktree:bootstrap": "node scripts/bootstrap-worktree.mjs",
     "verify": "pnpm lint && pnpm lint:conventions && pnpm typecheck && pnpm test && pnpm build",
     "verify:ci": "pnpm install --frozen-lockfile && pnpm verify"
   },

@@ -1,11 +1,11 @@
 # Coding Standards
 
-Judgement-call standards for code review. Mechanical checks (lint, TypeScript, arbitrary Tailwind hex classes, avoided `GLOSSARY.md` terms) are enforced automatically by `pnpm verify` and CI.
+Judgement-call standards for code review. Mechanical checks (lint, TypeScript, arbitrary Tailwind hex classes, raw hex literals, undefined typography tokens, deprecated color aliases, retired fonts, and avoided `GLOSSARY.md` terms) are enforced automatically by `pnpm verify` and CI.
 
 ## Architecture & Module Boundaries
 
 - **Split storage by domain area.** Keep `src/storage/semestra-repository.ts` as a thin composition root; place new aggregate persistence helpers in dedicated modules under `src/storage/` rather than growing a single repository factory monolithically.
-- **Centralize pure domain logic in `src/domain/`.** Graph algorithms (e.g., prerequisite cycle detection), academic formulas, and canonical enum-to-label maps belong in `src/domain/` and should be reused across UI components and I/O layers instead of reimplemented per view.
+- **Centralize pure domain logic in `src/domain/`.** Graph algorithms (e.g., prerequisite cycle detection), academic formulas, canonical enum-to-label / status-to-badge class maps, and bidirectional pt-BR formatters/parsers (any input accepting formatted pt-BR numbers like `3.200h` or `6,0` must use a shared parser in `src/domain/formatters.ts`) belong in `src/domain/` and should be reused across UI components and I/O layers instead of reimplemented per view.
 - **Preserve local-first & ADR boundaries.** All state persists locally in IndexedDB (`docs/adr/0001-local-first-indexeddb-storage.md`), curriculum catalog stays separate from enrolled subjects (`docs/adr/0002-separate-curriculum-matrix-from-enrolled-subjects.md`), and AI import stays BYO-chatbot (`docs/adr/0003-byo-chatbot-curriculum-import.md`).
 
 ## UI & Visual Consistency

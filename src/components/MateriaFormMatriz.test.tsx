@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { createTestUser } from '@/test/user';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
@@ -135,7 +135,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     'seleciona Item da Matriz disponível, preenche nome e carga horária, vincula itemMatrizId e reflete Em curso na aba Curso',
     async () => {
       pushMock.mockReset();
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
     const { repository } = await setupComMatriz('ui-test-matriz-picker-link');
 
     const { unmount } = render(
@@ -187,7 +187,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     'permite cadastrar uma Matéria avulsa fora da Matriz Curricular mesmo quando a Matriz existe',
     async () => {
       pushMock.mockReset();
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
     const { repository } = await setupComMatriz('ui-test-matriz-picker-freeform');
 
     render(
@@ -226,7 +226,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
     'exibe aviso não bloqueante com pré-requisitos pendentes ao selecionar Item Bloqueado e permite confirmar a matrícula (soft override)',
     async () => {
       pushMock.mockReset();
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
     const { repository } = await setupComMatriz('ui-test-matriz-picker-soft-override');
 
     const { unmount } = render(
@@ -283,7 +283,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
   it(
     'oculta o seletor quando não há Matriz Curricular e remove o aviso ao trocar para item disponível ou avulso',
     async () => {
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
 
     // 1. Sem Matriz Curricular → seletor não aparece
     const idbSemMatriz = new IDBFactory();

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { createTestUser } from '@/test/user';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
@@ -32,7 +32,7 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
     'cadastra Matéria com múltiplos Encontros, cópia de horário entre dias e segundo bloco no mesmo dia',
     async () => {
       pushMock.mockReset();
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
     const { repository } = await setupComSemestre('ui-test-materia-create');
 
     render(
@@ -158,7 +158,7 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
     'permite editar e excluir uma Matéria existente persistindo no IndexedDB',
     async () => {
       pushMock.mockReset();
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
     const { repository, semestreId } = await setupComSemestre('ui-test-materia-edit-delete');
 
     const materia = await repository.criarMateria({
@@ -217,7 +217,7 @@ describe('MateriaForm — Cadastro, edição e exclusão de Matéria com múltip
     'exibe os campos na ordem Stitch com vocabulário Matéria, pills S T Q Q S S e preserva opções avançadas na edição',
     async () => {
       pushMock.mockReset();
-      const user = userEvent.setup({ delay: null });
+      const user = createTestUser();
     const { repository, semestreId } = await setupComSemestre('ui-test-materia-order-advanced');
 
     const { unmount } = render(

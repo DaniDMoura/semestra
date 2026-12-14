@@ -68,5 +68,5 @@
    pnpm screenshot -- --render-html .stitch-ref/<screen>-desktop.html .stitch-ref/<screen>-desktop.png --width 1280 --height 900
    ```
    Open the generated `.stitch-ref/*.png` with `read_file` and list every structural difference (card hierarchy, grid proportions, typography scale, section order, density) against the current view before editing.
-2. **Capture and inspect the built app:** After implementing, run `pnpm build && pnpm screenshot` to generate Dark Mode and White Mode screenshots (mobile + desktop + secondary tabs) in `.screenshots/`.
-3. **Side-by-side visual sign-off:** Open the relevant `.screenshots/*.png` and `.stitch-ref/*.png` with `read_file` and verify layout structure, hierarchy, contrast, and White Mode parity before completing the ticket or marking a PR ready.
+2. **Capture and inspect the built app:** After implementing, run `pnpm build && pnpm screenshot` (or `pnpm screenshot -- --only <group>` during fast per-ticket iteration; run `--help` to list groups) to generate Dark Mode and White Mode screenshots (mobile + desktop + secondary tabs) in `.screenshots/`. Ports are selected dynamically unless `SCREENSHOT_PORT`/`SCREENSHOT_CDP_PORT` are set, so parallel worktrees can run captures concurrently.
+3. **Side-by-side visual sign-off:** Open the relevant `.screenshots/*.png` and `.stitch-ref/*.png` with `read_file` and verify layout structure, hierarchy, contrast, and White Mode parity before completing the ticket or marking a PR ready. Run the full unfiltered `pnpm screenshot` before marking a PR ready.

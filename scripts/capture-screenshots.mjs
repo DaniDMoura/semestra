@@ -1,12 +1,10 @@
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 
-const PORT = Number(process.env.SCREENSHOT_PORT || 3199);
-const CDP_PORT = Number(process.env.SCREENSHOT_CDP_PORT || 9229);
 const OUT_DIR = path.resolve(process.env.SCREENSHOT_OUT_DIR || '.screenshots');
-const BASE_URL = `http://127.0.0.1:${PORT}`;
 const CHROMIUM_CANDIDATES = [
   process.env.CHROMIUM_BIN,
   '/usr/bin/chromium',
@@ -16,6 +14,71 @@ const CHROMIUM_CANDIDATES = [
   '/usr/bin/brave',
 ].filter(Boolean);
 
+const SAMPLE_MATRIZ_JSON = JSON.stringify({
+  curso: 'Engenharia de Software',
+  cargaHorariaTotal: 3200,
+  metaHorasComplementares: 200,
+  periodos: [
+    {
+      numero: 1,
+      materias: [
+        { nome: 'Programação I', ch: 60, prereq: [] },
+        { nome: 'Cálculo I', ch: 60, prereq: [] },
+      ],
+    },
+    {
+      numero: 2,
+      materias: [
+        { nome: 'Estruturas de Dados II', ch: 60, prereq: ['Programação I'] },
+        { nome: 'Banco de Dados I', ch: 60, prereq: ['Programação I'] },
+        { nome: 'Cálculo Numérico', ch: 60, prereq: ['Cálculo I'] },
+        { nome: 'Redes de Computadores', ch: 60, prereq: [] },
+      ],
+    },
+  ],
+  optativas: [{ nome: 'Tópicos em IA', ch: 60, prereq: [] }],
+});
+
+/**
+ * Declarative capture registry for demo-seeded routes.
+ * Add or edit entries here so parallel feature branches stay isolated.
+ */
+const DEMO_ROUTE_CAPTURES = [
+  { group: 'inicio', route: '/', prefix: 'inicio', desktop: true },
+  { group: 'grade', route: '/grade', prefix: 'grade', desktop: true, captureAgendaTab: true },
+  { group: 'curso', route: '/curso', prefix: 'curso', desktop: true },
+  {
+    group: 'curso-importar',
+    route: '/curso/importar',
+    prefix: 'curso-importar',
+    desktop: false,
+    fillMatrizJson: true,
+  },
+  { group: 'historico', route: '/historico', prefix: 'historico-1periodo', desktop: true },
+  {
+    group: 'fechar-semestre',
+    route: '/semestres/fechar',
+    prefix: 'fechar-semestre',
+    desktop: true,
+  },
+  { group: 'ajustes', route: '/ajustes', prefix: 'ajustes', desktop: true },
+  { group: 'materias', route: '/materias/nova', prefix: 'materia-nova', desktop: true },
+  {
+    group: 'materias',
+    route: '/materias/mat_demo_ed2',
+    prefix: 'materia-detalhe',
+    desktop: true,
+  },
+];
+
+const ALL_GROUPS = new Set([
+  'onboarding',
+  ...DEMO_ROUTE_CAPTURES.map((c) => c.group),
+  'historico-multi',
+  'curso-horas',
+  'curso-vazio',
+]);
+
 function resolveChromiumBin() {
   for (const candidate of CHROMIUM_CANDIDATES) {
     if (fs.existsSync(candidate)) return candidate;
@@ -23,6 +86,26 @@ function resolveChromiumBin() {
   throw new Error(
     `No Chromium/Chrome binary found. Tried: ${CHROMIUM_CANDIDATES.join(', ')}. Set CHROMIUM_BIN to override.`,
   );
+}
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+async function resolvePort(envVarName) {
+  if (process.env[envVarName]) {
+    return Number(process.env[envVarName]);
+  }
+  return getFreePort();
 }
 
 function sleep(ms) {
@@ -73,6 +156,7 @@ class CDPClient {
 }
 
 async function withChromiumCdp(run) {
+  const cdpPort = await resolvePort('SCREENSHOT_CDP_PORT');
   const userDataDir = `/tmp/semestra-screenshot-chrome-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   let chrome = null;
 
@@ -85,15 +169,15 @@ async function withChromiumCdp(run) {
         '--headless=new',
         '--no-sandbox',
         '--disable-gpu',
-        `--remote-debugging-port=${CDP_PORT}`,
+        `--remote-debugging-port=${cdpPort}`,
         `--user-data-dir=${userDataDir}`,
         'about:blank',
       ],
       { stdio: 'ignore' },
     );
 
-    await waitForUrl(`http://127.0.0.1:${CDP_PORT}/json/list`);
-    const targets = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json();
+    await waitForUrl(`http://127.0.0.1:${cdpPort}/json/list`);
+    const targets = await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json();
     const pageTarget = targets.find((t) => t.type === 'page');
     if (!pageTarget) throw new Error('No Chromium page target found');
 
@@ -182,6 +266,45 @@ function parseRenderHtmlArgs(argv) {
   };
 }
 
+function parseOnlyGroups(argv) {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(
+      [
+        'Usage:',
+        '  pnpm screenshot [-- --only <groups>]',
+        '  pnpm screenshot -- --render-html <input.html> <output.png> [--width 390] [--height 844]',
+        '',
+        `Available --only groups (comma-separated): ${[...ALL_GROUPS].join(', ')}`,
+      ].join('\n'),
+    );
+    process.exit(0);
+  }
+
+  const idx = argv.indexOf('--only');
+  if (idx === -1) return null;
+
+  const raw = argv[idx + 1];
+  if (!raw || raw.startsWith('--')) {
+    console.error(`Missing value for --only. Valid groups: ${[...ALL_GROUPS].join(', ')}`);
+    process.exit(1);
+  }
+
+  const selected = new Set(
+    raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  const invalid = [...selected].filter((g) => !ALL_GROUPS.has(g));
+  if (invalid.length > 0) {
+    console.error(
+      `Unknown --only group(s): ${invalid.join(', ')}. Valid groups: ${[...ALL_GROUPS].join(', ')}`,
+    );
+    process.exit(1);
+  }
+  return selected;
+}
+
 async function renderHtmlFile({ inputPath, outputPath, width, height }) {
   if (!fs.existsSync(inputPath)) {
     console.error(`HTML file not found: ${inputPath}`);
@@ -198,21 +321,28 @@ async function renderHtmlFile({ inputPath, outputPath, width, height }) {
   });
 }
 
-async function captureAppScreenshots() {
+async function captureAppScreenshots(onlyGroups) {
   if (!fs.existsSync(path.resolve('.next'))) {
     console.error('Build output ".next" not found. Run "pnpm build" first.');
     process.exit(1);
   }
 
+  const shouldRun = (group) => !onlyGroups || onlyGroups.has(group);
+  const selectedDemoRoutes = DEMO_ROUTE_CAPTURES.filter((c) => shouldRun(c.group));
+  const needsDemoSeed =
+    selectedDemoRoutes.length > 0 || shouldRun('historico-multi') || shouldRun('curso-horas');
+
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  const server = spawn('pnpm', ['start', '-p', String(PORT)], {
+  const port = await resolvePort('SCREENSHOT_PORT');
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const server = spawn('pnpm', ['start', '-p', String(port)], {
     stdio: 'ignore',
     detached: false,
   });
 
   try {
-    await waitForUrl(BASE_URL);
+    await waitForUrl(baseUrl);
 
     await withChromiumCdp(async ({ cdp, setViewport, navigateAndWait, captureTo }) => {
       // Fix browser clock to a weekday (Wed 2026-12-02 09:00 local) so demo data always
@@ -236,7 +366,7 @@ async function captureAppScreenshots() {
       });
 
       async function gotoRoute(route) {
-        await navigateAndWait(`${BASE_URL}${route}`);
+        await navigateAndWait(`${baseUrl}${route}`);
       }
 
       async function capture(filename, fullHeight = false) {
@@ -308,311 +438,255 @@ async function captureAppScreenshots() {
       }
 
       // 1. Onboarding — Etapas 1, 2, 2-IA e 3 (Dark + White Mode, Mobile + Desktop)
-      await setViewport(390, 844, true);
-      await gotoRoute('/');
-      await captureOnboardingStep('onboarding-1');
-
-      // Preencher Etapa 1 e avançar para Etapa 2
-      await setViewport(390, 844, true);
-      await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
-      await setInputValue('#onboarding-curso', 'Engenharia de Software');
-      await setInputValue('#onboarding-semestre', '2026.2');
-      await setInputValue('#onboarding-limite-faltas', '25');
-      await sleep(150);
-      await clickButtonMatching('continuar');
-      await sleep(400);
-      await captureOnboardingStep('onboarding-2');
-
-      // Abrir sub-etapa de importação IA e colar JSON de exemplo
-      await setViewport(390, 844, true);
-      await clickButtonMatching('continuar');
-      await sleep(400);
-      const sampleMatrizJson = JSON.stringify({
-        curso: 'Engenharia de Software',
-        cargaHorariaTotal: 3200,
-        metaHorasComplementares: 200,
-        periodos: [
-          {
-            numero: 1,
-            materias: [
-              { nome: 'Programação I', ch: 60, prereq: [] },
-              { nome: 'Cálculo I', ch: 60, prereq: [] },
-            ],
-          },
-          {
-            numero: 2,
-            materias: [
-              { nome: 'Estruturas de Dados II', ch: 60, prereq: ['Programação I'] },
-              { nome: 'Banco de Dados I', ch: 60, prereq: ['Programação I'] },
-              { nome: 'Cálculo Numérico', ch: 60, prereq: ['Cálculo I'] },
-              { nome: 'Redes de Computadores', ch: 60, prereq: [] },
-            ],
-          },
-        ],
-        optativas: [{ nome: 'Tópicos em IA', ch: 60, prereq: [] }],
-      });
-      await setInputValue('#onboarding-matriz-json-input', sampleMatrizJson);
-      await sleep(300);
-      await setThemeDark(true);
-      await setViewport(390, 844, true);
-      await capture('onboarding-2-ia-mobile.png', true);
-      await setThemeDark(false);
-      await setViewport(390, 844, true);
-      await capture('onboarding-2-ia-mobile-light.png', true);
-      await setThemeDark(true);
-
-      // Avançar para Etapa 3 e selecionar matérias do 2º período
-      await clickButtonMatching('continuar');
-      await sleep(400);
-      for (const nome of [
-        'Estruturas de Dados II',
-        'Banco de Dados I',
-        'Cálculo Numérico',
-        'Redes de Computadores',
-      ]) {
-        await clickButtonMatching(nome);
-      }
-      await sleep(250);
-      await captureOnboardingStep('onboarding-3');
-
-      // Recarregar Onboarding limpo e carregar demonstração
-      await setViewport(390, 844, true);
-      await gotoRoute('/');
-      const loadedDemo = await clickButtonMatching(
-        'explorar demonstração|carregar dados de demonstração',
-      );
-      if (!loadedDemo) {
-        console.warn('Warning: demo seed button not found on onboarding screen.');
-      }
-      await sleep(1400);
-
-      // Dismiss release notes modal if shown
-      await clickButtonMatching('entendi|fechar');
-      await sleep(400);
-
-      // 2. Dark Mode — Mobile screens
-      await setViewport(390, 844, true);
-      await capture('inicio-mobile.png', true);
-
-      await setViewport(390, 844, true);
-      await gotoRoute('/grade');
-      await capture('grade-mobile.png', true);
-      if (await clickButtonMatching('^agenda$')) {
-        await sleep(500);
+      if (shouldRun('onboarding')) {
         await setViewport(390, 844, true);
-        await capture('agenda-mobile.png', true);
-      }
+        await gotoRoute('/');
+        await captureOnboardingStep('onboarding-1');
 
-      await setViewport(390, 844, true);
-      await gotoRoute('/curso');
-      await capture('curso-mobile.png', true);
-
-      await setViewport(390, 844, true);
-      await gotoRoute('/curso/importar');
-      await setInputValue('#matriz-json-input', sampleMatrizJson);
-      await sleep(300);
-      await capture('curso-importar-mobile.png', true);
-
-      for (const [route, file] of [
-        ['/historico', 'historico-1periodo-mobile.png'],
-        ['/semestres/fechar', 'fechar-semestre-mobile.png'],
-        ['/ajustes', 'ajustes-mobile.png'],
-        ['/materias/nova', 'materia-nova-mobile.png'],
-        ['/materias/mat_demo_ed2', 'materia-detalhe-mobile.png'],
-      ]) {
         await setViewport(390, 844, true);
-        await gotoRoute(route);
-        await capture(file, true);
-      }
+        await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
+        await setInputValue('#onboarding-curso', 'Engenharia de Software');
+        await setInputValue('#onboarding-semestre', '2026.2');
+        await setInputValue('#onboarding-limite-faltas', '25');
+        await sleep(150);
+        await clickButtonMatching('continuar');
+        await sleep(400);
+        await captureOnboardingStep('onboarding-2');
 
-      // 3. Dark Mode — Desktop screens
-      for (const [route, file] of [
-        ['/', 'inicio-desktop.png'],
-        ['/grade', 'grade-desktop.png'],
-        ['/curso', 'curso-desktop.png'],
-        ['/historico', 'historico-1periodo-desktop.png'],
-        ['/semestres/fechar', 'fechar-semestre-desktop.png'],
-        ['/materias/nova', 'materia-nova-desktop.png'],
-        ['/materias/mat_demo_ed2', 'materia-detalhe-desktop.png'],
-        ['/ajustes', 'ajustes-desktop.png'],
-      ]) {
-        await setViewport(1280, 900, false);
-        await gotoRoute(route);
-        await capture(file, false);
-      }
-
-      // 4. Switch to White Mode via Ajustes theme toggle
-      const switchedLight = await clickButtonMatching(
-        'claro',
-        'i',
-        '[aria-label="Tema da interface"]',
-      );
-      if (!switchedLight) {
-        console.warn('Warning: White Mode toggle ("Claro") not found on /ajustes.');
-      }
-      await sleep(500);
-
-      // 5. White Mode — Mobile screens
-      await setViewport(390, 844, true);
-      await capture('ajustes-mobile-light.png', true);
-
-      for (const [route, file] of [
-        ['/', 'inicio-mobile-light.png'],
-        ['/grade', 'grade-mobile-light.png'],
-        ['/curso', 'curso-mobile-light.png'],
-        ['/curso/importar', 'curso-importar-mobile-light.png'],
-        ['/historico', 'historico-1periodo-mobile-light.png'],
-        ['/semestres/fechar', 'fechar-semestre-mobile-light.png'],
-        ['/materias/nova', 'materia-nova-mobile-light.png'],
-        ['/materias/mat_demo_ed2', 'materia-detalhe-mobile-light.png'],
-      ]) {
         await setViewport(390, 844, true);
-        await gotoRoute(route);
-        if (route === '/curso/importar') {
-          await setInputValue('#matriz-json-input', sampleMatrizJson);
-          await sleep(300);
+        await clickButtonMatching('continuar');
+        await sleep(400);
+        await setInputValue('#onboarding-matriz-json-input', SAMPLE_MATRIZ_JSON);
+        await sleep(300);
+        await setThemeDark(true);
+        await setViewport(390, 844, true);
+        await capture('onboarding-2-ia-mobile.png', true);
+        await setThemeDark(false);
+        await setViewport(390, 844, true);
+        await capture('onboarding-2-ia-mobile-light.png', true);
+        await setThemeDark(true);
+
+        await clickButtonMatching('continuar');
+        await sleep(400);
+        for (const nome of [
+          'Estruturas de Dados II',
+          'Banco de Dados I',
+          'Cálculo Numérico',
+          'Redes de Computadores',
+        ]) {
+          await clickButtonMatching(nome);
         }
-        await capture(file, true);
-        if (route === '/grade' && (await clickButtonMatching('^agenda$'))) {
-          await sleep(500);
+        await sleep(250);
+        await captureOnboardingStep('onboarding-3');
+      }
+
+      // Load demo seed for main app routes
+      if (needsDemoSeed) {
+        await setViewport(390, 844, true);
+        await gotoRoute('/');
+        const loadedDemo = await clickButtonMatching(
+          'explorar demonstração|carregar dados de demonstração',
+        );
+        if (!loadedDemo) {
+          console.warn('Warning: demo seed button not found on onboarding screen.');
+        }
+        await sleep(1400);
+
+        // Dismiss release notes modal if shown
+        await clickButtonMatching('entendi|fechar');
+        await sleep(400);
+      }
+
+      // 2 & 3. Demo routes — Dark Mode (Mobile + Desktop)
+      if (selectedDemoRoutes.length > 0) {
+        for (const entry of selectedDemoRoutes) {
           await setViewport(390, 844, true);
-          await capture('agenda-mobile-light.png', true);
+          await gotoRoute(entry.route);
+          if (entry.fillMatrizJson) {
+            await setInputValue('#matriz-json-input', SAMPLE_MATRIZ_JSON);
+            await sleep(300);
+          }
+          await capture(`${entry.prefix}-mobile.png`, true);
+          if (entry.captureAgendaTab && (await clickButtonMatching('^agenda$'))) {
+            await sleep(500);
+            await setViewport(390, 844, true);
+            await capture('agenda-mobile.png', true);
+          }
         }
-      }
 
-      // 6. White Mode — Desktop screens
-      for (const [route, file] of [
-        ['/', 'inicio-desktop-light.png'],
-        ['/grade', 'grade-desktop-light.png'],
-        ['/curso', 'curso-desktop-light.png'],
-        ['/historico', 'historico-1periodo-desktop-light.png'],
-        ['/semestres/fechar', 'fechar-semestre-desktop-light.png'],
-        ['/materias/nova', 'materia-nova-desktop-light.png'],
-        ['/materias/mat_demo_ed2', 'materia-detalhe-desktop-light.png'],
-        ['/ajustes', 'ajustes-desktop-light.png'],
-      ]) {
+        for (const entry of selectedDemoRoutes) {
+          if (!entry.desktop) continue;
+          await setViewport(1280, 900, false);
+          await gotoRoute(entry.route);
+          await capture(`${entry.prefix}-desktop.png`, false);
+        }
+
+        // 4. Switch to White Mode via Ajustes theme toggle (exercises real theme persistence + toast)
         await setViewport(1280, 900, false);
-        await gotoRoute(route);
-        await capture(file, false);
+        await gotoRoute('/ajustes');
+        const switchedLight = await clickButtonMatching(
+          'claro',
+          'i',
+          '[aria-label="Tema da interface"]',
+        );
+        if (!switchedLight) {
+          console.warn('Warning: White Mode toggle ("Claro") not found on /ajustes.');
+        }
+        await sleep(500);
+
+        // 5. White Mode — Mobile screens (capture /ajustes first while theme-change toast is visible)
+        const ajustesEntry = selectedDemoRoutes.find((e) => e.group === 'ajustes');
+        if (ajustesEntry) {
+          await setViewport(390, 844, true);
+          await capture('ajustes-mobile-light.png', true);
+        }
+
+        for (const entry of selectedDemoRoutes) {
+          if (entry.group === 'ajustes') continue;
+          await setViewport(390, 844, true);
+          await gotoRoute(entry.route);
+          if (entry.fillMatrizJson) {
+            await setInputValue('#matriz-json-input', SAMPLE_MATRIZ_JSON);
+            await sleep(300);
+          }
+          await capture(`${entry.prefix}-mobile-light.png`, true);
+          if (entry.captureAgendaTab && (await clickButtonMatching('^agenda$'))) {
+            await sleep(500);
+            await setViewport(390, 844, true);
+            await capture('agenda-mobile-light.png', true);
+          }
+        }
+
+        // 6. White Mode — Desktop screens
+        for (const entry of selectedDemoRoutes) {
+          if (!entry.desktop) continue;
+          await setViewport(1280, 900, false);
+          await gotoRoute(entry.route);
+          await capture(`${entry.prefix}-desktop-light.png`, false);
+        }
       }
 
       // 7. Histórico multi-semestre (lança 2 semestres adicionais e captura Dark + White Mode)
-      await setViewport(1280, 900, false);
-      await gotoRoute('/historico');
-      for (const registro of [
-        { nome: 'Estruturas de Dados I', semestre: '2025.2', nota: '7.8' },
-        { nome: 'Cálculo I', semestre: '2025.1', nota: '7.4' },
-      ]) {
-        if (await clickButtonMatching('lançar histórico')) {
-          await sleep(250);
-          await setInputValue('#rapido-nome', registro.nome);
-          await setInputValue('#rapido-semestre', registro.semestre);
-          await setInputValue('#rapido-nota', registro.nota);
-          await sleep(150);
-          await clickButtonMatching('salvar no histórico');
-          await sleep(350);
+      if (shouldRun('historico-multi')) {
+        await setViewport(1280, 900, false);
+        await gotoRoute('/historico');
+        for (const registro of [
+          { nome: 'Estruturas de Dados I', semestre: '2025.2', nota: '7.8' },
+          { nome: 'Cálculo I', semestre: '2025.1', nota: '7.4' },
+        ]) {
+          if (await clickButtonMatching('lançar histórico')) {
+            await sleep(250);
+            await setInputValue('#rapido-nome', registro.nome);
+            await setInputValue('#rapido-semestre', registro.semestre);
+            await setInputValue('#rapido-nota', registro.nota);
+            await sleep(150);
+            await clickButtonMatching('salvar no histórico');
+            await sleep(350);
+          }
         }
+
+        await setThemeDark(false);
+        await setViewport(390, 844, true);
+        await capture('historico-mobile-light.png', true);
+        await setViewport(1280, 900, false);
+        await capture('historico-desktop-light.png', false);
+
+        await setThemeDark(true);
+        await setViewport(390, 844, true);
+        await capture('historico-mobile.png', true);
+        await setViewport(1280, 900, false);
+        await capture('historico-desktop.png', false);
       }
-
-      // Multi-semestre — White Mode
-      await setThemeDark(false);
-      await setViewport(390, 844, true);
-      await capture('historico-mobile-light.png', true);
-      await setViewport(1280, 900, false);
-      await capture('historico-desktop-light.png', false);
-
-      // Multi-semestre — Dark Mode
-      await setThemeDark(true);
-      await setViewport(390, 844, true);
-      await capture('historico-mobile.png', true);
-      await setViewport(1280, 900, false);
-      await capture('historico-desktop.png', false);
 
       // 7b. Horas Complementares populado (cadastra 3 atividades e captura Dark + White Mode, Mobile + Desktop)
-      await setViewport(1280, 900, false);
-      await gotoRoute('/curso?tab=complementares');
-      for (const atividade of [
-        {
-          titulo: 'Monitoria de Estruturas de Dados',
-          categoria: 'Ensino',
-          horas: '60',
-          data: '2025-11-12',
-          link: 'https://comprovantes.uff.br/monitoria-ed',
-        },
-        {
-          titulo: 'Curso de TypeScript Avançado',
-          categoria: 'Curso',
-          horas: '40',
-          data: '2026-03-02',
-          link: 'https://comprovantes.uff.br/ts-avancado',
-        },
-        {
-          titulo: 'Semana da Computação UFF',
-          categoria: 'Evento',
-          horas: '20',
-          data: '2026-05-14',
-          link: '',
-        },
-      ]) {
-        if (await clickButtonMatching('registrar atividade')) {
-          await sleep(250);
-          await setInputValue('#ac-titulo', atividade.titulo);
-          await setInputValue('#ac-categoria', atividade.categoria);
-          await setInputValue('#ac-horas', atividade.horas);
-          await setInputValue('#ac-data', atividade.data);
-          if (atividade.link) {
-            await setInputValue('#ac-comprovante', atividade.link);
+      if (shouldRun('curso-horas')) {
+        await setViewport(1280, 900, false);
+        await gotoRoute('/curso?tab=complementares');
+        for (const atividade of [
+          {
+            titulo: 'Monitoria de Estruturas de Dados',
+            categoria: 'Ensino',
+            horas: '60',
+            data: '2025-11-12',
+            link: 'https://comprovantes.uff.br/monitoria-ed',
+          },
+          {
+            titulo: 'Curso de TypeScript Avançado',
+            categoria: 'Curso',
+            horas: '40',
+            data: '2026-03-02',
+            link: 'https://comprovantes.uff.br/ts-avancado',
+          },
+          {
+            titulo: 'Semana da Computação UFF',
+            categoria: 'Evento',
+            horas: '20',
+            data: '2026-05-14',
+            link: '',
+          },
+        ]) {
+          if (await clickButtonMatching('registrar atividade')) {
+            await sleep(250);
+            await setInputValue('#ac-titulo', atividade.titulo);
+            await setInputValue('#ac-categoria', atividade.categoria);
+            await setInputValue('#ac-horas', atividade.horas);
+            await setInputValue('#ac-data', atividade.data);
+            if (atividade.link) {
+              await setInputValue('#ac-comprovante', atividade.link);
+            }
+            await sleep(150);
+            await clickButtonMatching('salvar atividade');
+            await sleep(350);
           }
-          await sleep(150);
-          await clickButtonMatching('salvar atividade');
-          await sleep(350);
         }
+
+        await setThemeDark(true);
+        await setViewport(390, 844, true);
+        await capture('curso-horas-mobile.png', true);
+        await setViewport(1280, 900, false);
+        await capture('curso-horas-desktop.png', false);
+
+        await setThemeDark(false);
+        await setViewport(390, 844, true);
+        await capture('curso-horas-mobile-light.png', true);
+        await setViewport(1280, 900, false);
+        await capture('curso-horas-desktop-light.png', false);
+        await setThemeDark(true);
       }
 
-      await setThemeDark(true);
-      await setViewport(390, 844, true);
-      await capture('curso-horas-mobile.png', true);
-      await setViewport(1280, 900, false);
-      await capture('curso-horas-desktop.png', false);
-
-      await setThemeDark(false);
-      await setViewport(390, 844, true);
-      await capture('curso-horas-mobile-light.png', true);
-      await setViewport(1280, 900, false);
-      await capture('curso-horas-desktop-light.png', false);
-      await setThemeDark(true);
-
       // 8. Estado Vazio de /curso (sem matriz importada — Dark + Light)
-      await cdp.send('Runtime.evaluate', {
-        expression: `new Promise((resolve) => {
-          const req = indexedDB.deleteDatabase('semestra-db');
-          req.onsuccess = () => resolve(true);
-          req.onerror = () => resolve(false);
-          req.onblocked = () => resolve(false);
-        })`,
-        awaitPromise: true,
-      });
-      await setViewport(390, 844, true);
-      await gotoRoute('/');
-      await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
-      await setInputValue('#onboarding-curso', 'Engenharia de Software');
-      await setInputValue('#onboarding-semestre', '2026.2');
-      await sleep(150);
-      await clickButtonMatching('continuar');
-      await sleep(400);
-      await clickButtonMatching('adicionar matérias depois');
-      await sleep(250);
-      await clickButtonMatching('começar semestre');
-      await sleep(900);
-      await clickButtonMatching('entendi|fechar');
-      await sleep(300);
-      await gotoRoute('/curso');
-      await setThemeDark(true);
-      await setViewport(390, 844, true);
-      await capture('curso-vazio-mobile.png', true);
-      await setThemeDark(false);
-      await setViewport(390, 844, true);
-      await capture('curso-vazio-mobile-light.png', true);
+      if (shouldRun('curso-vazio')) {
+        await cdp.send('Runtime.evaluate', {
+          expression: `new Promise((resolve) => {
+            const req = indexedDB.deleteDatabase('semestra-db');
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => resolve(false);
+            req.onblocked = () => resolve(false);
+          })`,
+          awaitPromise: true,
+        });
+        await setViewport(390, 844, true);
+        await gotoRoute('/');
+        await setInputValue('#onboarding-faculdade', 'Universidade Federal Fluminense');
+        await setInputValue('#onboarding-curso', 'Engenharia de Software');
+        await setInputValue('#onboarding-semestre', '2026.2');
+        await sleep(150);
+        await clickButtonMatching('continuar');
+        await sleep(400);
+        await clickButtonMatching('adicionar matérias depois');
+        await sleep(250);
+        await clickButtonMatching('começar semestre');
+        await sleep(900);
+        await clickButtonMatching('entendi|fechar');
+        await sleep(300);
+        await gotoRoute('/curso');
+        await setThemeDark(true);
+        await setViewport(390, 844, true);
+        await capture('curso-vazio-mobile.png', true);
+        await setThemeDark(false);
+        await setViewport(390, 844, true);
+        await capture('curso-vazio-mobile-light.png', true);
+      }
     });
   } finally {
     server.kill('SIGTERM');
@@ -621,12 +695,14 @@ async function captureAppScreenshots() {
 }
 
 async function main() {
-  const renderHtmlOpts = parseRenderHtmlArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const renderHtmlOpts = parseRenderHtmlArgs(argv);
   if (renderHtmlOpts) {
     await renderHtmlFile(renderHtmlOpts);
     return;
   }
-  await captureAppScreenshots();
+  const onlyGroups = parseOnlyGroups(argv);
+  await captureAppScreenshots(onlyGroups);
 }
 
 main().catch((err) => {

@@ -18,4 +18,4 @@ Before reviewing changes or marking a PR ready, read `CODING_STANDARDS.md` and r
 
 ### Design system
 
-Before creating or modifying screens, themes, or visual components, read `docs/design-system.md` and inspect the authoritative Google Stitch screen (`projects/808615340233074606`, screen IDs indexed in `docs/design-system.md`) visually — when Stitch returns HTML without a screenshot, render it to `.stitch-ref/*.png` via `pnpm screenshot -- --render-html`. Before completing any UI ticket or marking a PR ready, run `pnpm build && pnpm screenshot` and visually compare the rendered Dark + White Mode PNGs in `.screenshots/` against `.stitch-ref/*.png` with `read_file`.
+Before creating or modifying screens, themes, or visual components, follow `docs/design-system.md` (Stitch screen index and Dark + White Mode visual verification workflow). In isolated git worktrees, run `pnpm worktree:bootstrap` first to link `node_modules` and `.stitch-ref`.
