@@ -204,6 +204,16 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
     }));
   }
 
+  // No mobile, o seletor rápido funciona como abas: exibe apenas os Períodos abertos
+  // (desde que haja ao menos um aberto); no desktop todos os accordions ficam visíveis.
+  const algumPeriodoAberto =
+    periodosVisiveis.some((entry) => isPeriodoExpandido(entry.chave)) ||
+    (exibirOptativas && isPeriodoExpandido('optativas'));
+
+  function classeFocoMobile(chave: string): string | undefined {
+    return algumPeriodoAberto && !isPeriodoExpandido(chave) ? 'hidden lg:block' : undefined;
+  }
+
   function focarPeriodoRapido(chave: string) {
     const proximo: Record<string, boolean> = { optativas: chave === 'optativas' };
     for (const p of periodosOrdenados) {
@@ -663,8 +673,8 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                 ) : (
                   <div className="flex flex-col gap-gutter-sm">
                     {periodosVisiveis.map((entry) => (
+                      <div key={entry.chave} className={classeFocoMobile(entry.chave)}>
                       <CursoPeriodoCard
-                        key={entry.chave}
                         titulo={entry.titulo}
                         periodoNumero={entry.periodo.numero}
                         itens={entry.itensVisiveis}
@@ -677,9 +687,11 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                         onExcluirPeriodo={() => void excluirPeriodoMatriz(entry.periodo.numero)}
                         onAdicionarItem={() => abrirNovoItem(entry.periodo.numero, false)}
                       />
+                      </div>
                     ))}
 
                     {exibirOptativas && (
+                      <div className={classeFocoMobile('optativas')}>
                       <CursoPeriodoCard
                         titulo="optativas"
                         itens={optativas.itensVisiveis}
@@ -691,6 +703,7 @@ export function CursoView({ abaInicial = 'grade' }: CursoViewProps) {
                         vazioMensagem="Nenhuma matéria optativa cadastrada."
                         onAdicionarItem={() => abrirNovoItem(null, true)}
                       />
+                      </div>
                     )}
                   </div>
                 )}

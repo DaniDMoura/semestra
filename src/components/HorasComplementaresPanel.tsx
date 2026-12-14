@@ -283,7 +283,7 @@ export function HorasComplementaresPanel() {
           </h2>
         </header>
 
-        <div className="flex flex-col lg:flex-row lg:items-center gap-gutter-sm">
+        <div className="flex flex-col gap-gutter-sm">
           <div className="hidden lg:flex items-center gap-2 flex-1 min-w-0 rounded-full bg-white border border-outline-light dark:bg-charcoal dark:border-outline-dark px-3.5 py-1.5">
             <MaterialIcon
               name="search"

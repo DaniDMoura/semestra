@@ -163,7 +163,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
       expect(criada?.situacao).toBe('Em curso');
     });
 
-    expect(pushMock).toHaveBeenCalledWith('/');
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'));
     unmount();
 
     // Verifica reflexo imediato como "Em curso" na aba Curso
@@ -211,7 +211,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
       expect(criada?.situacao).toBe('Em curso');
     });
 
-    expect(pushMock).toHaveBeenCalledWith('/');
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'));
   });
 
   it('exibe aviso não bloqueante com pré-requisitos pendentes ao selecionar Item Bloqueado e permite confirmar a matrícula (soft override)', async () => {
@@ -252,7 +252,7 @@ describe('MateriaForm + CursoView — Seletor de Item da Matriz e Soft Override'
       expect(criada?.situacao).toBe('Em curso');
     });
 
-    expect(pushMock).toHaveBeenCalledWith('/');
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'));
     unmount();
 
     // Verifica reflexo imediato como "Em curso" na aba Curso

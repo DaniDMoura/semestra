@@ -14,7 +14,7 @@ export function CursoFiltroPills({ filtroAtivo, onSelecionar }: CursoFiltroPills
     <div
       role="group"
       aria-label="Filtrar matérias por status"
-      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 flex-wrap"
+      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap"
     >
       {FILTROS_STATUS_MATRIZ.map((filtro) => {
         const ativo = filtroAtivo === filtro.id;
