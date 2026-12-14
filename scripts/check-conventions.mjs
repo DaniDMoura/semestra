@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const STYLE_DIRS = ['src/app', 'src/components', 'src/domain'];
-const COPY_DIRS = ['src/app', 'src/components'];
+const COPY_DIRS = ['src/app', 'src/components', 'src/lib'];
 const FILE_EXTS = new Set(['.ts', '.tsx']);
 const IGNORE_MARKER = 'conventions-ignore';
 
@@ -17,6 +17,10 @@ const DEPRECATED_ALIAS_CLASS_RE =
 // Retired v1.0 fonts replaced by Mulish + Radio Canada Big + Spline Sans Mono in v1.1.
 const RETIRED_FONTS_RE = /\b(?:Crimson\+Pro|Crimson Pro|crimson-pro|family=Lato|font-lato)\b/g;
 const FONT_CHECK_FILES = ['tailwind.config.ts', 'src/app/layout.tsx', 'src/app/globals.css'];
+
+// Direct usage of Google Fonts' unlayered `.material-symbols-outlined` class forces `font-size: 24px`
+// over Tailwind size utilities; components must use `<MaterialIcon>` / `.material-icon` instead.
+const DIRECT_MATERIAL_SYMBOLS_CLASS_RE = /\bmaterial-symbols-outlined\b/g;
 
 // High-precision avoided terms from GLOSSARY.md for user-facing UI copy.
 const AVOIDED_GLOSSARY_TERMS = [
@@ -135,8 +139,30 @@ for (const dir of STYLE_DIRS) {
           );
         }
       }
+
+      const materialClassMatches = line.match(DIRECT_MATERIAL_SYMBOLS_CLASS_RE);
+      if (materialClassMatches) {
+        for (const match of materialClassMatches) {
+          violations.push(
+            `${file}:${lineNumber} — direct "${match}" class (use <MaterialIcon> / .material-icon so Tailwind icon sizes are not overridden by Google Fonts' 24px rule)`,
+          );
+        }
+      }
     });
   }
+}
+
+if (fs.existsSync('src/app/globals.css')) {
+  const lines = fs.readFileSync('src/app/globals.css', 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    if (line.includes(IGNORE_MARKER)) return;
+    if (DIRECT_MATERIAL_SYMBOLS_CLASS_RE.test(line)) {
+      violations.push(
+        `src/app/globals.css:${index + 1} — direct "material-symbols-outlined" rule (use ".material-icon" inside @layer components to avoid colliding with Google Fonts' unlayered 24px rule)`,
+      );
+    }
+    DIRECT_MATERIAL_SYMBOLS_CLASS_RE.lastIndex = 0;
+  });
 }
 
 for (const dir of COPY_DIRS) {
@@ -187,5 +213,5 @@ if (violations.length > 0) {
 }
 
 console.log(
-  `Convention check passed (0 arbitrary Tailwind hex classes, 0 raw hex literals, 0 undefined typography tokens [${registeredFontSizeTokens.size} registered], 0 deprecated alias tokens, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts).`,
+  `Convention check passed (0 arbitrary Tailwind hex classes, 0 raw hex literals, 0 undefined typography tokens [${registeredFontSizeTokens.size} registered], 0 deprecated alias tokens, 0 direct material-symbols-outlined classes, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts).`,
 );

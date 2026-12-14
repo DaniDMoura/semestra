@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 
 const OUT_DIR = path.resolve(process.env.SCREENSHOT_OUT_DIR || '.screenshots');
+const DIST_DIR = process.env.NEXT_DIST_DIR || '.next';
 const CHROMIUM_CANDIDATES = [
   process.env.CHROMIUM_BIN,
   '/usr/bin/chromium',
@@ -44,31 +45,69 @@ const SAMPLE_MATRIZ_JSON = JSON.stringify({
  * Add or edit entries here so parallel feature branches stay isolated.
  */
 const DEMO_ROUTE_CAPTURES = [
-  { group: 'inicio', route: '/', prefix: 'inicio', desktop: true },
-  { group: 'grade', route: '/grade', prefix: 'grade', desktop: true, captureAgendaTab: true },
-  { group: 'curso', route: '/curso', prefix: 'curso', desktop: true },
+  { group: 'inicio', route: '/', prefix: 'inicio', expectedTitle: 'Semestra', desktop: true },
+  {
+    group: 'grade',
+    route: '/grade',
+    prefix: 'grade',
+    expectedTitle: 'Semestra - Grade & Agenda',
+    desktop: true,
+    captureAgendaTab: true,
+  },
+  {
+    group: 'curso',
+    route: '/curso',
+    prefix: 'curso',
+    expectedTitle: 'Semestra - Curso',
+    desktop: true,
+  },
   {
     group: 'curso-importar',
     route: '/curso/importar',
     prefix: 'curso-importar',
+    expectedTitle: 'Semestra - Importar Matriz',
     desktop: false,
     fillMatrizJson: true,
   },
-  { group: 'historico', route: '/historico', prefix: 'historico-1periodo', desktop: true },
+  {
+    group: 'historico',
+    route: '/historico',
+    prefix: 'historico-1periodo',
+    expectedTitle: 'Semestra - Histórico',
+    desktop: true,
+  },
   {
     group: 'fechar-semestre',
     route: '/semestres/fechar',
     prefix: 'fechar-semestre',
+    expectedTitle: 'Semestra - Fechar Semestre',
     desktop: true,
   },
-  { group: 'ajustes', route: '/ajustes', prefix: 'ajustes', desktop: true },
-  { group: 'materias', route: '/materias/nova', prefix: 'materia-nova', desktop: true },
+  {
+    group: 'ajustes',
+    route: '/ajustes',
+    prefix: 'ajustes',
+    expectedTitle: 'Semestra - Ajustes',
+    desktop: true,
+  },
+  {
+    group: 'materias',
+    route: '/materias/nova',
+    prefix: 'materia-nova',
+    expectedTitle: 'Semestra - Nova Matéria',
+    desktop: true,
+  },
   {
     group: 'materias',
     route: '/materias/mat_demo_ed2',
     prefix: 'materia-detalhe',
+    expectedTitle: 'Semestra - Estruturas de Dados II',
     desktop: true,
   },
+];
+
+const EXTRA_TITLE_CHECK_ROUTES = [
+  { route: '/materias/mat_demo_ed2/editar', expectedTitle: 'Semestra - Editar Matéria' },
 ];
 
 const ALL_GROUPS = new Set([
@@ -112,16 +151,51 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForUrl(url, timeoutMs = 20000) {
+function resolveNextBin() {
+  const localBin = path.resolve('node_modules/.bin/next');
+  return fs.existsSync(localBin) ? localBin : 'next';
+}
+
+function attachProcessDiagnostics(child) {
+  let stderr = '';
+  let exitInfo = null;
+  child.stderr?.on('data', (chunk) => {
+    stderr += String(chunk);
+    if (stderr.length > 4096) {
+      stderr = stderr.slice(-4096);
+    }
+  });
+  child.on('exit', (code, signal) => {
+    exitInfo = { code, signal };
+  });
+  return {
+    getStderr: () => stderr.trim(),
+    getExitInfo: () => exitInfo,
+  };
+}
+
+async function waitForUrl(url, { timeoutMs = 20000, diagnostics = null } = {}) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    const exitInfo = diagnostics?.getExitInfo();
+    if (exitInfo) {
+      const stderr = diagnostics.getStderr();
+      throw new Error(
+        `Process exited before ${url} became ready (code=${exitInfo.code}, signal=${exitInfo.signal}).${
+          stderr ? `\nStderr:\n${stderr}` : ''
+        }`,
+      );
+    }
     try {
       const res = await fetch(url);
       if (res.ok) return;
     } catch {}
     await sleep(250);
   }
-  throw new Error(`Timeout waiting for ${url}`);
+  const stderr = diagnostics?.getStderr();
+  throw new Error(
+    `Timeout waiting for ${url}.${stderr ? `\nStderr:\n${stderr}` : ''}`,
+  );
 }
 
 class CDPClient {
@@ -173,10 +247,13 @@ async function withChromiumCdp(run) {
         `--user-data-dir=${userDataDir}`,
         'about:blank',
       ],
-      { stdio: 'ignore' },
+      { stdio: ['ignore', 'ignore', 'pipe'] },
     );
+    const chromeDiagnostics = attachProcessDiagnostics(chrome);
 
-    await waitForUrl(`http://127.0.0.1:${cdpPort}/json/list`);
+    await waitForUrl(`http://127.0.0.1:${cdpPort}/json/list`, {
+      diagnostics: chromeDiagnostics,
+    });
     const targets = await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json();
     const pageTarget = targets.find((t) => t.type === 'page');
     if (!pageTarget) throw new Error('No Chromium page target found');
@@ -272,6 +349,7 @@ function parseOnlyGroups(argv) {
       [
         'Usage:',
         '  pnpm screenshot [-- --only <groups>]',
+        '  pnpm screenshot -- --check-titles',
         '  pnpm screenshot -- --render-html <input.html> <output.png> [--width 390] [--height 844]',
         '',
         `Available --only groups (comma-separated): ${[...ALL_GROUPS].join(', ')}`,
@@ -321,28 +399,41 @@ async function renderHtmlFile({ inputPath, outputPath, width, height }) {
   });
 }
 
-async function captureAppScreenshots(onlyGroups) {
-  if (!fs.existsSync(path.resolve('.next'))) {
-    console.error('Build output ".next" not found. Run "pnpm build" first.');
+async function captureAppScreenshots(onlyGroups, { checkTitlesOnly = false } = {}) {
+  if (!fs.existsSync(path.resolve(DIST_DIR))) {
+    console.error(
+      `Build output "${DIST_DIR}" not found. Run "${
+        DIST_DIR === '.next' ? 'pnpm build' : `NEXT_DIST_DIR=${DIST_DIR} pnpm build`
+      }" first.`,
+    );
     process.exit(1);
   }
 
   const shouldRun = (group) => !onlyGroups || onlyGroups.has(group);
-  const selectedDemoRoutes = DEMO_ROUTE_CAPTURES.filter((c) => shouldRun(c.group));
+  const selectedDemoRoutes = checkTitlesOnly
+    ? DEMO_ROUTE_CAPTURES
+    : DEMO_ROUTE_CAPTURES.filter((c) => shouldRun(c.group));
   const needsDemoSeed =
-    selectedDemoRoutes.length > 0 || shouldRun('historico-multi') || shouldRun('curso-horas');
+    checkTitlesOnly ||
+    selectedDemoRoutes.length > 0 ||
+    shouldRun('historico-multi') ||
+    shouldRun('curso-horas');
 
-  fs.mkdirSync(OUT_DIR, { recursive: true });
+  if (!checkTitlesOnly) {
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+  }
 
   const port = await resolvePort('SCREENSHOT_PORT');
   const baseUrl = `http://127.0.0.1:${port}`;
-  const server = spawn('pnpm', ['start', '-p', String(port)], {
-    stdio: 'ignore',
+  const server = spawn(resolveNextBin(), ['start', '-H', '127.0.0.1', '-p', String(port)], {
+    stdio: ['ignore', 'ignore', 'pipe'],
     detached: false,
+    env: process.env,
   });
+  const serverDiagnostics = attachProcessDiagnostics(server);
 
   try {
-    await waitForUrl(baseUrl);
+    await waitForUrl(baseUrl, { diagnostics: serverDiagnostics });
 
     await withChromiumCdp(async ({ cdp, setViewport, navigateAndWait, captureTo }) => {
       // Fix browser clock to a weekday (Wed 2026-12-02 09:00 local) so demo data always
@@ -367,6 +458,37 @@ async function captureAppScreenshots(onlyGroups) {
 
       async function gotoRoute(route) {
         await navigateAndWait(`${baseUrl}${route}`);
+        const { result } = await cdp.send('Runtime.evaluate', {
+          expression: `(() => {
+            const hasNextError = Boolean(document.getElementById('__next_error__'));
+            const bodyText = (document.body?.innerText || '').trim();
+            const is404 =
+              bodyText.includes('This page could not be found.') ||
+              /^404\\b/.test(bodyText);
+            return hasNextError || is404 ? bodyText.slice(0, 160) : '';
+          })()`,
+          returnByValue: true,
+        });
+        if (result?.value) {
+          throw new Error(
+            `Route "${route}" rendered an error/404 page ("${result.value}"). Rebuild cleanly (or set NEXT_DIST_DIR=.next-screenshot if "next dev" is running concurrently).`,
+          );
+        }
+      }
+
+      async function assertDocumentTitle(route, expectedTitle) {
+        if (!expectedTitle) return;
+        const { result } = await cdp.send('Runtime.evaluate', {
+          expression: 'document.title',
+          returnByValue: true,
+        });
+        const actual = String(result?.value ?? '');
+        if (actual !== expectedTitle) {
+          throw new Error(
+            `Title mismatch on ${route}: expected "${expectedTitle}", received "${actual}"`,
+          );
+        }
+        console.log(`Title OK ${route} -> "${actual}"`);
       }
 
       async function capture(filename, fullHeight = false) {
@@ -437,10 +559,34 @@ async function captureAppScreenshots(onlyGroups) {
         await setThemeDark(true);
       }
 
+      if (checkTitlesOnly) {
+        await setViewport(1280, 900, false);
+        await gotoRoute('/grade');
+        await assertDocumentTitle('/grade (onboarding)', 'Semestra');
+
+        await gotoRoute('/');
+        const loadedDemo = await clickButtonMatching(
+          'explorar demonstração|carregar dados de demonstração',
+        );
+        if (!loadedDemo) {
+          throw new Error('Demo seed button not found on onboarding screen.');
+        }
+        await sleep(1400);
+        await clickButtonMatching('entendi|fechar');
+        await sleep(400);
+
+        for (const entry of [...DEMO_ROUTE_CAPTURES, ...EXTRA_TITLE_CHECK_ROUTES]) {
+          await gotoRoute(entry.route);
+          await assertDocumentTitle(entry.route, entry.expectedTitle);
+        }
+        return;
+      }
+
       // 1. Onboarding — Etapas 1, 2, 2-IA e 3 (Dark + White Mode, Mobile + Desktop)
       if (shouldRun('onboarding')) {
         await setViewport(390, 844, true);
         await gotoRoute('/');
+        await assertDocumentTitle('/ (onboarding)', 'Semestra');
         await captureOnboardingStep('onboarding-1');
 
         await setViewport(390, 844, true);
@@ -502,6 +648,7 @@ async function captureAppScreenshots(onlyGroups) {
         for (const entry of selectedDemoRoutes) {
           await setViewport(390, 844, true);
           await gotoRoute(entry.route);
+          await assertDocumentTitle(entry.route, entry.expectedTitle);
           if (entry.fillMatrizJson) {
             await setInputValue('#matriz-json-input', SAMPLE_MATRIZ_JSON);
             await sleep(300);
@@ -530,7 +677,9 @@ async function captureAppScreenshots(onlyGroups) {
           '[aria-label="Tema da interface"]',
         );
         if (!switchedLight) {
-          console.warn('Warning: White Mode toggle ("Claro") not found on /ajustes.');
+          throw new Error(
+            'White Mode toggle ("Claro") not found on /ajustes — aborting to avoid saving dark-mode screenshots as *-light.png.',
+          );
         }
         await sleep(500);
 
@@ -699,6 +848,10 @@ async function main() {
   const renderHtmlOpts = parseRenderHtmlArgs(argv);
   if (renderHtmlOpts) {
     await renderHtmlFile(renderHtmlOpts);
+    return;
+  }
+  if (argv.includes('--check-titles')) {
+    await captureAppScreenshots(null, { checkTitlesOnly: true });
     return;
   }
   const onlyGroups = parseOnlyGroups(argv);
