@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/DaniDMoura/semestra/compare/v1.2.0...v1.2.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **onboarding,ci:** sync onboarding version dynamically and harden release workflow ([4ee50e2](https://github.com/DaniDMoura/semestra/commit/4ee50e217feee63ef747317d2a9a944b009dc665))
+* **onboarding,ci:** sync onboarding version dynamically and harden release workflow ([9b7f1c9](https://github.com/DaniDMoura/semestra/commit/9b7f1c9c340af37ff7a7e765cadeb5ecf4e7c43a))
+
 ## [1.2.0](https://github.com/DaniDMoura/semestra/compare/v1.1.0...v1.2.0) (2026-12-14)
 
 
