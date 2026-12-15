@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   compararSemVer,
+  formatarVersaoCurta,
   obterReleasesNaoVistas,
   parseChangelog,
   type ReleaseEntry,
@@ -126,5 +127,13 @@ describe('obterReleasesNaoVistas', () => {
   it('excludes versions newer than currentVersion', () => {
     const unseen = obterReleasesNaoVistas(releases, '1.1.0', '1.0.0');
     expect(unseen.map((r) => r.version)).toEqual(['1.1.0']);
+  });
+});
+
+describe('formatarVersaoCurta', () => {
+  it('formats major.minor with leading v and strips patch or prerelease suffixes', () => {
+    expect(formatarVersaoCurta('1.2.0')).toBe('v1.2');
+    expect(formatarVersaoCurta('v1.10.3')).toBe('v1.10');
+    expect(formatarVersaoCurta('2.0.0-rc.1')).toBe('v2.0');
   });
 });

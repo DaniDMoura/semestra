@@ -4,16 +4,23 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { createSemestraRepository } from '@/storage/semestra-repository';
 import { SemestraProvider } from '@/context/SemestraProvider';
+import { ReleasesProvider } from '@/context/ReleasesProvider';
 import { MotionProvider } from './MotionProvider';
 import { OnboardingView } from './OnboardingView';
 
-function renderOnboarding(dbName: string) {
+function renderOnboarding(dbName: string, currentVersion?: string) {
   const idb = new IDBFactory();
   const repository = createSemestraRepository({ indexedDB: idb, dbName });
   render(
     <MotionProvider>
       <SemestraProvider repository={repository}>
-        <OnboardingView />
+        {currentVersion ? (
+          <ReleasesProvider currentVersion={currentVersion} releases={[]}>
+            <OnboardingView />
+          </ReleasesProvider>
+        ) : (
+          <OnboardingView />
+        )}
       </SemestraProvider>
     </MotionProvider>,
   );
@@ -416,5 +423,11 @@ describe('OnboardingView — fluxo em 3 etapas com Importação IA e atalhos', (
     await user.click(rowOptativa);
     expect(rowOptativa).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/2 matérias · 120h/i)).toBeInTheDocument();
+  });
+
+  it('exibe dinamicamente a versão major.minor do ReleasesProvider no cabeçalho', async () => {
+    renderOnboarding('ui-onboarding-dynamic-version', '2.4.1');
+
+    expect(await screen.findByText('semestra · v2.4')).toBeInTheDocument();
   });
 });

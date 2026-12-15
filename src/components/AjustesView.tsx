@@ -7,6 +7,7 @@ import { useReleases } from '@/context/ReleasesProvider';
 import { REGRAS_APROVACAO_PADRAO, SemestraBackup, TemaPreferencia } from '@/domain/types';
 import { calcularResumoArmazenamento, validarBackupJson } from '@/domain/backup';
 import { formatarHoras, formatarNotaPtBr, parseNumeroPtBr } from '@/domain/formatters';
+import { formatarVersaoCurta } from '@/domain/releases';
 import { MaterialIcon } from './MaterialIcon';
 import {
   baixarArquivoBackupJson,
@@ -107,7 +108,7 @@ export function AjustesView() {
   }
 
   const resumoArmazenamento = useMemo(() => calcularResumoArmazenamento(state), [state]);
-  const versaoPwa = `v${currentVersion.split('.').slice(0, 2).join('.')} PWA`;
+  const versaoPwa = `${formatarVersaoCurta(currentVersion)} PWA`;
 
   function handleBlurCargaHoraria() {
     const parsed = parseNumeroPtBr(cargaHorariaTotal, /h$/i);
