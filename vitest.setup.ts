@@ -2,6 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+if (!process.env.DEBUG_PRINT_LIMIT) {
+  process.env.DEBUG_PRINT_LIMIT = '1500';
+}
+
 if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
   window.scrollTo = () => {};
 }

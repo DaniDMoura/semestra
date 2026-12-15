@@ -22,6 +22,12 @@ const FONT_CHECK_FILES = ['tailwind.config.ts', 'src/app/layout.tsx', 'src/app/g
 // over Tailwind size utilities; components must use `<MaterialIcon>` / `.material-icon` instead.
 const DIRECT_MATERIAL_SYMBOLS_CLASS_RE = /\bmaterial-symbols-outlined\b/g;
 
+// Hardcoded app version strings in UI copy drift from package.json; use useReleases().currentVersion + formatarVersaoCurta.
+const HARDCODED_UI_VERSION_RE = /\bv\d+\.\d+(?:\.\d+)?\b/g;
+
+const CHANGELOG_TOP_VERSION_RE =
+  /^##\s+(?:\[v?([^\]]+)\]\([^)]+\)|v?(\d+\.\d+\.\d+[^\s]*))\s+\(\d{4}-\d{2}-\d{2}\)\s*$/m;
+
 // High-precision avoided terms from GLOSSARY.md for user-facing UI copy.
 const AVOIDED_GLOSSARY_TERMS = [
   { term: 'ementa', preferred: 'Matriz Curricular', re: /\bementas?\b/i },
@@ -171,7 +177,12 @@ for (const dir of COPY_DIRS) {
     lines.forEach((line, index) => {
       if (line.includes(IGNORE_MARKER)) return;
       const trimmed = line.trim();
-      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) {
+      if (
+        trimmed.startsWith('//') ||
+        trimmed.startsWith('*') ||
+        trimmed.startsWith('/*') ||
+        trimmed.startsWith('{/*')
+      ) {
         return;
       }
       const lineNumber = index + 1;
@@ -181,6 +192,17 @@ for (const dir of COPY_DIRS) {
           violations.push(
             `${file}:${lineNumber} — avoided GLOSSARY.md term "${term}" (use "${preferred}")`,
           );
+        }
+      }
+
+      if (!trimmed.startsWith('import ')) {
+        const versionMatches = line.match(HARDCODED_UI_VERSION_RE);
+        if (versionMatches) {
+          for (const match of versionMatches) {
+            violations.push(
+              `${file}:${lineNumber} — hardcoded app version "${match}" in UI code (derive dynamically from useReleases().currentVersion and formatarVersaoCurta)`,
+            );
+          }
         }
       }
     });
@@ -203,6 +225,36 @@ for (const file of FONT_CHECK_FILES) {
   });
 }
 
+let syncedReleaseVersion = null;
+if (
+  fs.existsSync('package.json') &&
+  fs.existsSync('.release-please-manifest.json') &&
+  fs.existsSync('CHANGELOG.md')
+) {
+  const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+  const manifestVersion = JSON.parse(
+    fs.readFileSync('.release-please-manifest.json', 'utf8'),
+  )['.'];
+  const changelogSource = fs.readFileSync('CHANGELOG.md', 'utf8');
+  const changelogMatch = changelogSource.match(CHANGELOG_TOP_VERSION_RE);
+  const changelogVersion = changelogMatch ? changelogMatch[1] ?? changelogMatch[2] : null;
+
+  if (pkgVersion !== manifestVersion) {
+    violations.push(
+      `package.json (${pkgVersion}) vs .release-please-manifest.json (${manifestVersion}) — release versions out of sync`,
+    );
+  }
+  if (changelogVersion && pkgVersion !== changelogVersion) {
+    violations.push(
+      `package.json (${pkgVersion}) vs CHANGELOG.md top entry (${changelogVersion}) — release versions out of sync`,
+    );
+  }
+  if (!changelogVersion) {
+    violations.push('CHANGELOG.md — could not parse top release version heading');
+  }
+  syncedReleaseVersion = pkgVersion;
+}
+
 if (violations.length > 0) {
   console.error('Convention check failed:\n');
   for (const v of violations) {
@@ -213,5 +265,5 @@ if (violations.length > 0) {
 }
 
 console.log(
-  `Convention check passed (0 arbitrary Tailwind hex classes, 0 raw hex literals, 0 undefined typography tokens [${registeredFontSizeTokens.size} registered], 0 deprecated alias tokens, 0 direct material-symbols-outlined classes, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts).`,
+  `Convention check passed (0 arbitrary Tailwind hex classes, 0 raw hex literals, 0 undefined typography tokens [${registeredFontSizeTokens.size} registered], 0 deprecated alias tokens, 0 direct material-symbols-outlined classes, 0 avoided GLOSSARY.md terms, 0 retired v1.0 fonts, 0 hardcoded UI versions, release metadata synced [v${syncedReleaseVersion}]).`,
 );

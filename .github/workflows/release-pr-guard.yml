@@ -1,0 +1,38 @@
+name: Release PR Guard
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  check-release-pr-title:
+    if: startsWith(github.head_ref, 'release-please--')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Release Please PR title matches manifest and package.json
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const title = process.env.PR_TITLE || "";
+            const match = title.match(/\b(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b/);
+            if (!match) {
+              console.error(`Release Please PR title "${title}" does not contain a SemVer version.`);
+              process.exit(1);
+            }
+            const titleVersion = match[1];
+            const manifestVersion = JSON.parse(fs.readFileSync(".release-please-manifest.json", "utf8"))["."];
+            const pkgVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            if (titleVersion !== manifestVersion || titleVersion !== pkgVersion) {
+              console.error(
+                `Release PR mismatch: title="${titleVersion}", .release-please-manifest.json="${manifestVersion}", package.json="${pkgVersion}".\n` +
+                `Keep Release Please PR titles aligned with the manifest; drive version changes via Conventional Commits or a "Release-As: X.Y.Z" commit footer on main.`
+              );
+              process.exit(1);
+            }
+            console.log(`Release PR guard passed (title, manifest, and package.json all at v${titleVersion}).`);
+          '
