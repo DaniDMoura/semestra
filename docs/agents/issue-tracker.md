@@ -13,6 +13,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
+- **PRs, releases & CI runs**: if GraphQL-backed `gh` commands (`gh pr edit`, `gh release delete`, etc.) time out, fall back to sequential REST calls via `gh api` with `--jq`. When watching Actions runs, use `gh run watch <run-id> --compact --exit-status` to avoid flooding context with redraw frames.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 

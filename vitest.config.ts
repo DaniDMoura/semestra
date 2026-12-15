@@ -10,6 +10,7 @@ export default defineConfig({
     globals: true,
     css: false,
     testTimeout: 15000,
+    reporters: ['dot'],
   },
   resolve: {
     alias: {
