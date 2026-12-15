@@ -105,6 +105,11 @@ export function compararSemVer(a: string, b: string): number {
   return aPatch - bPatch;
 }
 
+export function formatarVersaoCurta(version: string): string {
+  const [major, minor] = parseSemVerParts(version);
+  return `v${major}.${minor}`;
+}
+
 export function obterReleasesNaoVistas(
   releases: ReleaseEntry[],
   versaoAtual: string,

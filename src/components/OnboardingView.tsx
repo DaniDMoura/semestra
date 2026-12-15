@@ -3,9 +3,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSemestra } from '@/context/SemestraProvider';
+import { useReleases } from '@/context/ReleasesProvider';
 import { ItemMatriz, SemestraBackup } from '@/domain/types';
 import { validarBackupJson } from '@/domain/backup';
 import { formatarHoras } from '@/domain/formatters';
+import { formatarVersaoCurta } from '@/domain/releases';
 import { analisarJsonMatrizCurricular } from '@/domain/matriz-io';
 import {
   agruparItensMatrizPorPeriodo,
@@ -99,6 +101,8 @@ function OnboardingItemMatrizRow({
 
 export function OnboardingView() {
   const { state, concluirOnboarding, carregarDemonstracao, importarBackupJson } = useSemestra();
+  const { currentVersion } = useReleases();
+  const versaoCurta = formatarVersaoCurta(currentVersion);
 
   const defaults = useMemo(() => defaultsDoSemestreAtual(), []);
 
@@ -331,7 +335,7 @@ export function OnboardingView() {
         <header className="flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-navy dark:text-blue-light">
-              semestra · v1.1
+              semestra · {versaoCurta}
             </span>
             <span className="font-metric text-metric-sm tabular-nums text-offwhite-muted dark:text-on-canvas-muted">
               {etapa} / 3

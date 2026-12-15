@@ -17,3 +17,7 @@ Judgement-call standards for code review. Mechanical checks (lint, TypeScript, a
 ## Testing
 
 - **Test observable behavior through real boundaries.** Prefer integration tests mounting views inside `SemestraProvider` backed by `createSemestraRepository` + `fake-indexeddb` over mocking context or repository internals.
+
+## Releases
+
+- **Never rename Release Please PRs manually.** Editing the title/body of a Release Please PR without updating `.release-please-manifest.json`, `package.json`, and `CHANGELOG.md` creates a tag/manifest mismatch and causes Release Please to lose its release boundary. Follow Conventional Commits (`feat:` -> minor, `fix:` -> patch), or add a `Release-As: X.Y.Z` commit footer on `main` when an explicit version override is needed.
